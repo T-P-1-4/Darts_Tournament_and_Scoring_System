@@ -9,6 +9,10 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
 
+    defaults: 
+      run: 
+        working-directory: web_app/frontend
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,8 +30,15 @@ jobs:
       - name: Build Vue app
         run: npm run build
 
+      - name: Create Pages project
+        run: |
+          npx wrangler pages project create darts-tournament-and-scoring-system  --production-branch main|| true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.TEST_API_TOKEN_CLOUDFLARE }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
       - name: Deploy to Cloudflare Pages
-        run: npx wrangler pages deploy dist --project-name="Darts-Tournament-and-Scoring-System"
+        run: npx wrangler pages deploy dist --project-name="darts-tournament-and-scoring-system"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
