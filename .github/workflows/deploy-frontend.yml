@@ -34,7 +34,7 @@ jobs:
         run: |
           npx wrangler pages project create darts-tournament-and-scoring-system  --production-branch main|| true
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.TEST_API_TOKEN_CLOUDFLARE }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Deploy to Cloudflare Pages
