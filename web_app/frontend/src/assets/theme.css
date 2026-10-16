@@ -1,0 +1,135 @@
+/*KI generiert am 14.10.2026 mit ChatGPT Version GPT-6 Luna*/
+
+/*
+ * App Color System — Dark / Neon
+ * Für Vue-Komponenten global importieren, z. B. in main.js:
+ * import './assets/styles/theme.css';
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Hintergrund: von tiefem Schwarz bis zu erhöhten Oberflächen */
+  --color-bg: #080909;
+  --color-bg-subtle: #0D0F0E;
+  --color-surface: #121513;
+  --color-surface-raised: #191D1A;
+  --color-surface-hover: #222822;
+  --color-surface-active: #2B332B;
+  --color-border: #303830;
+  --color-border-subtle: #222822;
+
+  /* Hauptfarbe: Acid Lime */
+  --color-primary: #E8FF47;
+  --color-primary-hover: #F0FF78;
+  --color-primary-active: #D0E633;
+  --color-primary-soft: #333A13;
+  --color-primary-muted: #68752A;
+  --color-on-primary: #111407;
+
+  /* Knalliges Grün: Erfolg / positive Aktionen */
+  --color-success: #39FF88;
+  --color-success-hover: #6BFFA4;
+  --color-success-active: #20DB6B;
+  --color-success-soft: #103521;
+  --color-on-success: #071B10;
+
+  /* Kräftiges Rot: Fehler / destruktive Aktionen */
+  --color-danger: #FF4565;
+  --color-danger-hover: #FF7188;
+  --color-danger-active: #E82E4F;
+  --color-danger-soft: #3A151D;
+  --color-on-danger: #23070D;
+
+  /* Leuchtendes Orange: Warnungen / Aufmerksamkeit */
+  --color-warning: #FF8A32;
+  --color-warning-hover: #FFA45F;
+  --color-warning-active: #E8731D;
+  --color-warning-soft: #3B2414;
+  --color-on-warning: #241105;
+
+  /* Text und Icons */
+  --color-text: #F4F7F2;
+  --color-text-secondary: #B3BCB2;
+  --color-text-muted: #7D887D;
+  --color-text-disabled: #535C53;
+  --color-icon: #D9E0D7;
+  --color-icon-muted: #8D978C;
+
+  /* Fokus und Overlay */
+  --color-focus-ring: #E8FF47;
+  --color-overlay: rgb(0 0 0 / 72%);
+
+  /* Optionale Verläufe für größere Flächen */
+  --gradient-app:
+    radial-gradient(ellipse at 85% 0%, rgb(232 255 71 / 5%), transparent 38%),
+    linear-gradient(180deg, #0D0F0E 0%, #080909 60%);
+  --gradient-primary: linear-gradient(135deg, #F0FF78 0%, #E8FF47 100%);
+
+  /* Schatten für Tiefe */
+  --shadow-sm: 0 2px 8px rgb(0 0 0 / 24%);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 32%);
+  --shadow-lg: 0 16px 48px rgb(0 0 0 / 42%);
+  --shadow-glow-primary: 0 0 24px rgb(232 255 71 / 12%);
+
+  /* Optionale Radien als Design-Tokens */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+}
+
+/* Globale Basis: Farbgebung und Hintergrund, kein Layout-Reset */
+html,
+body,
+#app {
+  min-height: 100%;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, Haettenschweiler, 'Arial Narrow Bold', sans-serif, sans-serif; /*selbst hinzugefügt*/
+}
+
+body {
+  background-image: var(--gradient-app);
+  background-attachment: fixed;
+}
+
+/* Auswahl und Tastaturfokus */
+::selection {
+  color: var(--color-on-primary);
+  background-color: var(--color-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+/* Beispielhafte Utility-Klassen — optional verwendbar */
+.bg-app {
+  background-color: var(--color-bg);
+}
+
+.bg-surface {
+  background-color: var(--color-surface);
+}
+
+.bg-surface-raised {
+  background-color: var(--color-surface-raised);
+}
+
+.text-primary {
+  color: var(--color-primary);
+}
+
+.text-success {
+  color: var(--color-success);
+}
+
+.text-danger {
+  color: var(--color-danger);
+}
+
+.text-warning {
+  color: var(--color-warning);
+}
