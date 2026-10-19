@@ -1,12 +1,21 @@
 <template>
-  <ScoringInputLine :value="scoreInput"/>
+  <ScoringInputLine :value="inputScore"
+    @rest="handleRestEvent"
+    @undo="handleUndoEvent"
+  />
+  <div class="placeholder"></div>
   <div class="boards-container">
     <div class="board-left">
-      <ShortcutBoard />
+      <ShortcutBoard 
+        @shortcut-event="handleShortcutEvent"
+      />
     </div>
 
     <div class="board-right">
-      <ButtonBoard />
+      <ButtonBoard 
+        @board-event="handleBoardEvent" 
+        @number-event="handleNumberEvent"
+      />
     </div>
   </div>
   
@@ -24,13 +33,63 @@ export default {
     ButtonBoard,
     ScoringInputLine
   },
-  
+
+  data (){
+    return {
+      inputScore: ""
+    }
+  },
+   
+  methods: {
+    handleNumberEvent(value) {
+      if (this.inputScore.length < 3){
+      console.log("handleNumberEvent", value);
+      this.inputScore += value;
+      }
+    },
+
+    handleBoardEvent(value) {
+      console.log("handleBoardEvent", value);
+      if (value === "<" ){
+        //maybe optimizing with && this.inputScore.length > 0
+        this.inputScore = this.inputScore.slice(0,-1)
+      }
+      else{
+        this.$emit("check-input-event", this.inputScore);
+        this.inputScore = ""; 
+       }
+    },
+
+    handleUndoEvent(){
+      this.$emit("check-undo-event");
+      this.inputScore = ""; 
+    },
+
+    handleRestEvent(){
+      this.$emit("check-rest-event", this.inputScore);
+      this.inputScore = ""; 
+    },
+
+    handleShortcutEvent(value){
+      this.$emit("check-input-event", value);
+      this.inputScore = "";
+    },
+
+  },
+
+  emits: ["check-input-event", 
+          "check-rest-event", 
+          "check-undo-event"  
+        ]
 
 }
 
 </script>
 
 <style scoped>
+.placeholder {
+  margin: 0.2rem;
+}
 
 .boards-container {
   display: flex;
@@ -42,16 +101,18 @@ export default {
   min-width: 0;
   box-sizing: border-box;
 }
-
 .board-left,
 .board-right {
   flex: 1;
   min-width: 0;
 }
 
-/* Vertikale Trennlinie */
-.board-right {
-  border-left: 1px solid var(--color-primary);
-  padding-left: 16px;
+.board-left {
+  position: relative;  
+}
+
+.board-left :deep(.shortcut-board) {   
+  position: absolute;
+  inset: 0;
 }
 </style>
