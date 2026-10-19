@@ -1,0 +1,188 @@
+<template>
+  <div class="scoring-history" >
+    <div ref="historyScroll" class="scoring-history-scroll">
+      <div class="scoring-history-grid">
+
+        <div class="scoring-history-side">
+          <BaseTable
+            :columns="historyData.player1History.columns"
+            :rows="historyData.player1History.rows"
+            :reverse="true"
+          />
+        </div>
+
+        <div class="scoring-history-darts">
+          <table>
+            <thead>
+              <tr>
+                <th>Darts</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr
+                v-for="number in historyLength"
+                :key="number"
+              >
+                <td>{{ number *3}}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="scoring-history-side">
+          <BaseTable
+            :columns="historyData.player2History.columns"
+            :rows="historyData.player2History.rows"
+          />
+        </div>
+
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import BaseTable from '../atoms/BaseTable.vue';
+
+export default {
+  name: "ScoringHistory",
+
+  components: {
+    BaseTable
+  },
+
+  props: {
+    historyData : {
+      type: [Object],
+      required: true 
+    }
+  },
+
+  computed: {
+    historyLength() {
+      return Math.max(
+        this.historyData.player1History.rows.length,
+        this.historyData.player2History.rows.length
+      );
+    }
+  },
+
+  mounted() {
+  this.$nextTick(() => {
+    this.scrollToBottom();
+  });
+},
+
+updated() {
+  this.$nextTick(() => {
+    this.scrollToBottom();
+  });
+},
+
+methods: {
+  scrollToBottom() {
+    const container = this.$refs.historyScroll;
+
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
+  }
+}
+};
+</script>
+
+<style scoped>
+.scoring-history {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-primary);
+  background: var(--color-surface);
+}
+
+.scoring-history-scroll {
+  max-height: 180px;
+  overflow-x: hidden;
+  overflow-y: auto;   
+  scrollbar-color: var(--color-primary) var(--color-surface);
+  scrollbar-width: thin;
+}
+
+.scoring-history-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  width: 100%;
+}
+
+.scoring-history .scoring-history-side :deep(table) {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.scoring-history-darts table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.scoring-history .scoring-history-side :deep(th),
+.scoring-history .scoring-history-side :deep(td),
+.scoring-history-darts th,
+.scoring-history-darts td {
+  box-sizing: border-box;
+  height: 46px;
+  padding: 10px clamp(2px, 1.5vw, 12px);
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(0.8rem, 3.5vw, 1rem);
+  letter-spacing: 0;
+  border: 0;
+}
+
+.scoring-history .scoring-history-side :deep(th),
+.scoring-history-darts th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 44px;
+  color: var(--color-primary);
+  background: var(--color-surface-raised);
+  font-weight: 700;
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 var(--color-primary);
+}
+
+.scoring-history-side:first-child {
+  border-left: 1px solid var(--color-primary);
+}
+
+.scoring-history-side:last-child {
+  border-right: 1px solid var(--color-primary);
+}
+
+.scoring-history-darts {
+  border-left: 1px solid var(--color-primary);
+  border-right: 1px solid var(--color-primary);
+}
+
+.scoring-history-side :deep(tbody tr:nth-child(even)),
+.scoring-history-darts tbody tr:nth-child(even) {
+  background: var(--color-surface-raised);
+}
+
+.scoring-history-side {
+  min-width: 0;
+}
+
+.scoring-history-side :deep(.base-table) {
+  width: 100%;
+  min-width: 0;
+  overflow: visible;   
+  border: 0;
+}
+
+</style>
