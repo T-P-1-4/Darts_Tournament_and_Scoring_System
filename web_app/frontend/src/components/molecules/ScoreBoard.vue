@@ -11,6 +11,8 @@
       />
     </div>
 
+    <div class="placeholder"></div>
+
     <div class="current-status-and-game-mode">
       <CurrentScore
         :sets="gameData.gameMode.sets"
@@ -18,6 +20,8 @@
         :current-status="gameData.currentStatus"
       />
     </div>
+
+    <div class="placeholder"></div>
 
     <div class="player">
       <PlayerName :player-name="gameData.players.player2.name" />
@@ -56,6 +60,10 @@ export default {
 </script>
 
 <style scoped>
+.placeholder {
+  margin: 0.2rem;
+}
+
 .current-leg-container {
   display: flex;
   flex-direction: row;
@@ -68,6 +76,8 @@ export default {
 
 .player {
   flex: 1;
-  min-width: 0;
+  min-width: 100px;
+  min-height: 150px;
+
 }
 </style>

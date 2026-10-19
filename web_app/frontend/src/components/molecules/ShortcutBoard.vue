@@ -20,64 +20,72 @@ export default {
   },
 
   data() {
-    return {
-      shortcuts: [
-        '26', '81', '125', '51',
-        '41', '85', '140', '54',
-        '45', '100', '160', '55',
-        '60', '121', '180', '57'
-      ],
-      columns: 4,
-      resizeObserver: null
+  return {
+    shortcuts: [
+      '26', '81', '125', '51',
+      '41', '85', '140', '54',
+      '45', '100', '160', '55',
+      '60', '121', '180', '57'
+    ],
+    maxColumns: 4,
+    maxRows: 4,
+    columns: 4,
+    rows: 4,
+    resizeObserver: null
+  }
+},
+
+methods: {
+  handleScoreClick (value) {
+    this.$emit("shortcut-event", Number(value));
+  }
+},
+
+computed: {
+  visibleShortcuts() {
+    const result = []
+
+    for (let row = 0; row < this.rows; row++) {
+      const start = row * this.maxColumns
+      
+      result.push(...this.shortcuts.slice(start, start + this.columns))
     }
-  },
 
-  computed: {
-    visibleShortcuts() {
-      return this.shortcuts.slice(0, this.columns * 4)
-    }
-  },
+    return result
+  }
+},
 
-  mounted() {
-    this.resizeObserver = new ResizeObserver(([entry]) => {
-        const width = entry.contentRect.width
-        const gap = 8
-        const minButtonWidth = 70
+mounted() {
+  const gap = 8
+  const minButtonWidth = 70
 
-        const columns = Math.max(
-        1,
-        Math.min(4, Math.floor((width + gap) / (minButtonWidth + gap)))
-        )
+  this.resizeObserver = new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect
 
-        if (columns !== this.columns) {
-        requestAnimationFrame(() => {
-            if (columns !== this.columns) {
-            this.columns = columns
-            }
-        })
-        }
-    })
+    const columns = Math.max(
+      1,
+      Math.min(this.maxColumns, Math.floor((width + gap) / (minButtonWidth + gap)))
+    )
 
-    this.resizeObserver.observe(this.$refs.board)
-    },
+    
+    const buttonSize = (width - gap * (columns - 1)) / columns
 
-    beforeUnmount() {
-    this.resizeObserver?.disconnect()
-    },
+    const rows = Math.max(
+      1,
+      Math.min(this.maxRows, Math.floor((height + gap) / (buttonSize + gap)))
+    )
 
-  methods: {
-    handleScoreClick(value) {
-      if (/[0-9]/.test(value)) {
-        this.$emit('number-event', value)
-      } else {
-        this.$emit('board-event', value)
-      }
-    }
-  },
+    this.columns = columns
+    this.rows = rows
+  })
 
-  emits: ['board-event', 'number-event']
+  this.resizeObserver.observe(this.$refs.board)
+},
+
+  emits: ['shortcut-event']
 }
 </script>
+
 <style scoped>
 .shortcut-board {
   display: grid;
@@ -88,6 +96,8 @@ export default {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  overflow: hidden;
+  align-content: start;
 }
 
 .shortcut-board :deep(.scoring-btn) {
