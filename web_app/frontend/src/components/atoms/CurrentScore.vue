@@ -80,8 +80,8 @@ export default {
   justify-content: center;
   max-width: 100%;
   max-height: 100%;
-  min-width: 0;
-  min-height: 0;
+  min-width: 100px;
+  min-height: 50px;
   overflow: hidden;
 
   border: 4px solid var(--color-border);

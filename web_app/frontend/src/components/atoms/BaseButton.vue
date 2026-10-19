@@ -1,4 +1,3 @@
-```vue
 <template>
   <div class="base-button">
     <button
@@ -70,4 +69,3 @@ export default {
   outline-offset: 2px;
 }
 </style>
-```

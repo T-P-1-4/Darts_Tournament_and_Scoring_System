@@ -41,7 +41,7 @@ export default {
   max-width: 100%;
   max-height: 100%;
   min-width: 0;
-  min-height: 0;
+  min-height: 100px;
   box-sizing: border-box;
   height: auto;
 
