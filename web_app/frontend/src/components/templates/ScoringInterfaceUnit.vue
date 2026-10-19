@@ -1,47 +1,120 @@
 <template>
-  <ScoreBoard :game-data="gameData"/>
+  <ScoreBoard :game-data="data.data.gameData"/>
+  <div class="placeholder"></div>
+  <ScoringHistory :historyData="data.data.historyData"/>
+  <div class="placeholder"></div>
+  <ScoringBoards
+    @check-input-event="handleInputEvent"
+    @check-rest-event="handleRestEvent"
+    @check-undo-event="handleUndoEvent"
+  />
 </template>
 
 <script>
 // @ is an alias to /src
 import ScoreBoard from '@/components/molecules/ScoreBoard.vue';
-
+import ScoringHistory from '../molecules/ScoringHistory.vue';
+import ScoringBoards from '../organisms/ScoringBoards.vue';
 export default {
   name: 'ScoringInterfaceUnit',
   components: {
-    ScoreBoard
+    ScoreBoard,
+    ScoringHistory,
+    ScoringBoards
   },
 
-  data() {
-    return {
-      gameData: {
-        gameMode: {
-          name: 'BO5 Sets-BO3 Legs-SIDO',
-          sets: true
-        },
-        players: {
-          player1: {
-            name: 'Alexander',
-            score: 170,
-            isActive: true,
-            isCheckable: true,
-            isBogey: false
+  props: {
+    data: {
+      type: Object,
+      default: () => ({
+//example data for structure
+        data:{
+        gameData: {
+          gameMode: {
+            name: 'BO5 Sets-BO3 Legs-SIDO',
+            sets: true
           },
-          player2: {
-            name: 'Thomas',
-            score: 169,
-            isActive: false,
-            isCheckable: false,
-            isBogey: false
-          }
+          players: {
+            player1: {
+              name: 'Dummy1',
+              score: 170,
+              isActive: true,
+              isCheckable: true,
+              isBogey: false
+            },
+            player2: {
+              name: 'Dummy2',
+              score: 169,
+              isActive: false,
+              isCheckable: false,
+              isBogey: true
+            }
+          },
+          currentStatus: '2:1-0:0'
         },
-        currentStatus: '2:1-0:0'
+
+        historyData: {
+          player1History: {
+            columns: [
+              { key: "score", label: "Score" },
+              { key: "points", label: "Punkte" }
+            ],
+
+            rows: [
+              { id: 1, score: 180, points: 501 },
+              { id: 2, score: 140, points: 321 },
+              { id: 3, score: 100, points: 181 },
+              { id: 4, score: 81, points: 81 },
+              { id: 5, score: 60, points: 60 },
+              { id: 6, score: 45, points: 45 },
+              { id: 7, score: 26, points: 26 },
+              { id: 8, score: 100, points: 100 }
+            ]
+          },
+
+          player2History: {
+            columns: [
+              { key: "score", label: "Score" },
+              { key: "points", label: "Punkte" }
+            ],
+
+            rows: [
+              { id: 1, score: 100, points: 501 },
+              { id: 2, score: 140, points: 401 },
+              { id: 3, score: 60, points: 261 },
+              { id: 4, score: 180, points: 201 },
+              { id: 5, score: 85, points: 21 },
+              { id: 6, score: 85, points: 21 },
+              { id: 7, score: 85, points: 21 },
+              { id: 8, score: 21, points:  0}
+            ]
+          }
+        }
       }
+      })
+
     }
-  }
+  },
+
+  methods: {
+    handleInputEvent(){
+    
+    },
+    handleRestEvent(){
+      
+    },
+    handleUndoEvent(){
+      
+    }
+  },
+
+  
 }
 
 </script>
 
 <style scoped>
+.placeholder {
+  margin: 0.2rem;
+}
 </style>
