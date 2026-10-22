@@ -13,14 +13,14 @@ export class MatchConfig {
   static create(params: {
     gameMode: string;
   }): MatchConfig {
-    const legsToWin = this.readValueLegsToWin(params.gameMode);
-    const setsToWin = this.readValueSetsToWin(params.gameMode);
-
-    if (params.gameMode.length === 0) {
+    if (params.gameMode === "" || params.gameMode.length === 0) {
       throw new Error(
         "GameMode cant be empty."
       );
-    }
+    } 
+    
+    const legsToWin = this.readValueLegsToWin(params.gameMode);
+    const setsToWin = this.readValueSetsToWin(params.gameMode);
 
     if (
       !Number.isInteger(legsToWin) ||

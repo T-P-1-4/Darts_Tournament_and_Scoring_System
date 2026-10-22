@@ -10,7 +10,8 @@ import {
   PlayerId,
   TournamentId,
   LegOutcome,
-  MatchResult
+  MatchResult,
+  MatchConfig
 
  } from "../dist/shared/index.js";
 
@@ -207,9 +208,6 @@ describe("Shared Tests", () => {
     });
   });
 
-
-
-
   describe("Match Result Tests", () => {
     test("valid MatchResult", () => {
         const winner = ParticipantId.generate();
@@ -304,7 +302,99 @@ describe("Shared Tests", () => {
 
   });
 
+describe("Match Config Tests", () => {
+    test("create a valid MatchConfig", () => {
+        const config = MatchConfig.create({
+            gameMode: "BO5 Sets-BO3 Legs-SIDO-501"
+        });
 
+        assert.equal(config.gameMode, "BO5 Sets-BO3 Legs-SIDO-501");
+        assert.equal(config.legsToWin, 2);
+        assert.equal(config.setsToWin, 3);
+    });
+
+    test("calculate legsToWin", () => {
+        const config = MatchConfig.create({
+            gameMode: "BO5 Sets-BO3 Legs-SIDO-501"
+        });
+
+        assert.equal(config.legsToWin, 2);
+    });
+
+    test("calculate setsToWin", () => {
+        const config = MatchConfig.create({
+            gameMode: "BO5 Sets-BO3 Legs-SIDO-501"
+        });
+
+        assert.equal(config.setsToWin, 3);
+    });
+
+    test("accept a game mode without (only 1) sets", () => {
+        const config = MatchConfig.create({
+            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
+        });
+
+        assert.equal(config.legsToWin, 2);
+        assert.equal(config.setsToWin, 1);
+    });
+
+    test("reject an empty game mode", () => {
+        assert.throws(
+            () => MatchConfig.create({
+            gameMode: ""
+            }),
+            {
+                name: "Error"
+            }
+        );
+    });
+
+    test("reject a game mode with invalid legs", () => {
+        assert.throws(
+            () => MatchConfig.create({
+            gameMode: "BO5 Sets-BO0 Legs-SIDO-501"
+            }),
+            {
+                name: "Error"
+            }
+        );
+    });
+
+    test("reject a game mode with invalid sets", () => {
+        assert.throws(
+            () => MatchConfig.create({
+            gameMode: "BO0 Sets-BO3 Legs-SIDO-501"
+            }),
+            {
+                name: "Error"
+            }
+        );
+    });
+
+    test("return true for equal configurations", () => {
+        const configA = MatchConfig.create({
+            gameMode: "BO5 Sets-BO3 Legs-SIDO-501"
+        });
+
+        const configB = MatchConfig.create({
+            gameMode: "BO5 Sets-BO3 Legs-SIDO-501"
+        });
+
+        assert.equal(configA.equals(configB), true);
+    });
+
+    test("return false for different game modes", () => {
+        const configA = MatchConfig.create({
+            gameMode: "BO5 Sets-BO3 Legs-SIDO-501"
+        });
+
+        const configB = MatchConfig.create({
+            gameMode: "BO3 Sets-BO5 Legs-SIDO-501"
+        });
+
+        assert.equal(configA.equals(configB), false);
+    });
+});
 
 });
 
