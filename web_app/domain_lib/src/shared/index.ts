@@ -5,3 +5,6 @@ export { TournamentId } from "./ids/tournament-id.js";
 export { BoardId } from "./ids/board-id.js";
 export { LegId } from "./ids/leg-id.js";
 export { ChallengeId } from "./ids/challenge-id.js";
+export { LegOutcome } from "./value-objects/leg-outcome.js";
+export { MatchConfig } from "./value-objects/match-config.js";
+export { MatchResult } from "./value-objects/match-result.js";
