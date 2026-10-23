@@ -97,16 +97,19 @@ export default {
   },
 
   methods: {
-    handleInputEvent(){
-    
+    handleInputEvent(value){
+      this.$emit("check-input-event", value);
     },
-    handleRestEvent(){
-      
+    handleRestEvent(value){
+      this.$emit("check-rest-event", value);
     },
-    handleUndoEvent(){
+    handleUndoEvent(value){
+      this.$emit("check-undo-event", value);
       
     }
   },
+
+  emits: ["check-input-event","check-rest-event", "check-undo-event"]
 
   
 }

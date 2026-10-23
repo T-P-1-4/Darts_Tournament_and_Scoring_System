@@ -3,7 +3,7 @@ import HomeView from '../views/HomeView.vue'
 
 const routes = [
   {
-    path: '/home',
+    path: '/',
     name: 'home',
     component: HomeView
   },
@@ -23,6 +23,21 @@ const routes = [
   {
     path: '/game',
     name: 'game',
+    component: () => import('../views/ScoringInterfaceView.vue')
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('../views/ScoringInterfaceView.vue')
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: () => import('../views/ScoringInterfaceView.vue')
+  },
+  {
+    path: '/config',
+    name: 'config',
     component: () => import('../views/ScoringInterfaceView.vue')
   }
 ]

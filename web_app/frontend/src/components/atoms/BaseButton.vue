@@ -1,6 +1,15 @@
 <template>
   <div class="base-button">
+    <RouterLink
+      v-if="to"
+      :to="to"
+      class="output-button"
+    >
+      {{ text }}
+    </RouterLink>
+
     <button
+      v-else
       type="button"
       class="output-button"
       @click="$emit('click')"
@@ -11,26 +20,47 @@
 </template>
 
 <script>
+import { RouterLink } from 'vue-router';
+
 export default {
-  name: "BaseButton",
+  name: 'BaseButton',
+
+  components: {
+    RouterLink,
+  },
 
   props: {
     text: {
       type: [String, Number],
-      default: " "
-    }
+      default: ' ',
+    },
+    to: {
+      type: String,
+      default: '',
+    },
   },
 
-  emits: ["click"]
-}
+  emits: ['click'],
+};
 </script>
+
 
 <style scoped>
 .base-button {
+  width: 100%;
   min-width: 0;
+  display: flex;
+  justify-content: center;
 }
 
 .output-button {
+  display: block;
+  width: 85%;
+  margin: 0 auto;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+
   padding: 7px 10px;
   border: 1px solid var(--color-border);
   border-radius: 0;
@@ -41,7 +71,6 @@ export default {
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
-
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 
