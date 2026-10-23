@@ -37,7 +37,7 @@
   </div>
 </template>
 
-<script lang="ts">
+<script>
 import { defineComponent } from 'vue';
 import BaseButton from '@/components/atoms/BaseButton.vue';
 import AppFooter from '@/components/atoms/AppFooter.vue';

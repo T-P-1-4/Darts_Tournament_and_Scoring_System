@@ -4,6 +4,7 @@
       v-if="to"
       :to="to"
       class="output-button"
+      :class="{ 'output-button--active': active }"
     >
       {{ text }}
     </RouterLink>
@@ -12,6 +13,7 @@
       v-else
       type="button"
       class="output-button"
+      :class="{ 'output-button--active': active }"
       @click="$emit('click')"
     >
       {{ text }}
@@ -37,6 +39,10 @@ export default {
     to: {
       type: String,
       default: '',
+    },
+    active: {
+      type: Boolean,
+      default: false,
     },
   },
 
@@ -96,5 +102,17 @@ export default {
 .output-button:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+.output-button--active {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+
+.output-button--active:hover{
+  background-color: var( --color-primary);
+  color: var(--color-surface-raised);
+  border-color: var(--color-border);
 }
 </style>

@@ -1,11 +1,28 @@
 <template>
-  <input :class="base-input"/>
+  <input
+    class="base-input"
+    :type="isPassword ? 'password' : 'text'"
+    :value="modelValue"
+    @input="$emit('update:modelValue', $event.target.value)"
+  />
 </template>
 
 <script>
 export default {
-  name: "BaseInput"
+  name: "BaseInput",
 
+  props: {
+    isPassword: {
+      type: Boolean,
+      default: false
+    },
+    modelValue: {
+      type: String,
+      default: ''
+    }
+  },
+
+  emits: ['update:modelValue']
 }
 </script>
 
@@ -46,5 +63,4 @@ export default {
   opacity: 0.5;
   cursor: not-allowed;
 }
-
 </style>
