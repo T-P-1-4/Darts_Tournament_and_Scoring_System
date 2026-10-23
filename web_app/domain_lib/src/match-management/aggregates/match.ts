@@ -12,16 +12,21 @@ import { MatchResult } from "../../shared/value-objects/match-result.js";
 import { LegOutcome } from "../../shared/value-objects/leg-outcome.js";
 
 import type { LegOutcomeData } from "../contracts/leg-outcome-data.js";
+// Import of domain Events
+import type { MatchStarted } from "../events/match-started.ts";
+import type { MatchFinished } from "../events/match-finished.ts";
+//import type { ChallengeAccepted } from "../events/challenge-accepted.js";
+
+export type MatchDomainEvent = MatchStarted | MatchFinished;
+
 
 export class Match {
+  private readonly domainEvents: MatchDomainEvent[] = [];
+
   private status: MatchStatus = MatchStatus.LOBBY;
-
   private config: MatchConfig;
-
   private readonly boardIds: BoardId[] = [];
-
   private readonly legOutcomes: LegOutcome[] = [];
-
   private result: MatchResult | null = null;
 
   private constructor(
@@ -33,6 +38,16 @@ export class Match {
     public readonly referee: Participant | null
   ) {
     this.config = config;
+  }
+
+  pullDomainEvents(): MatchDomainEvent[] {
+    const events = [...this.domainEvents];
+    this.domainEvents.length = 0;
+    return events;
+  }
+
+  private record(event: MatchDomainEvent): void {
+    this.domainEvents.push(event);
   }
 
   /**
@@ -142,9 +157,15 @@ export class Match {
   /**
    * start the match
    */
-  start(): void {
+ start(): void {
     this.ensureLobby();
     this.status = MatchStatus.RUNNING;
+
+    this.record({
+      type: "MatchStarted",
+      occurredAt: new Date(),
+      matchId: this.matchId,
+    });
   }
 
   
@@ -279,21 +300,22 @@ export class Match {
     setWinsB?: number | null
   ): void {
     this.status = MatchStatus.FINISHED;
-    if ( this.config.setsToWin > 1  && setWinsA != null && setWinsB != null){
-      // use sets
-      this.result = MatchResult.create({
-      winner: winnerId,
-      result: `${setWinsA}:${setWinsB}-(${legWinsA}:${legWinsB})`
-      });
-    }
-    else{
-      // ignore sets
-      this.result = MatchResult.create({
-        winner: winnerId,
-        result: `${legWinsA}:${legWinsB}`
-      });
-    }
-  }
+
+    const useSets = this.config.setsToWin > 1 && setWinsA != null && setWinsB != null;
+    const result = useSets
+      ? `${setWinsA}:${setWinsB}-(${legWinsA}:${legWinsB})`
+      : `${legWinsA}:${legWinsB}`;
+
+    this.result = MatchResult.create({ winner: winnerId, result });
+
+    this.record({
+      type: "MatchFinished",
+      occurredAt: new Date(),
+      matchId: this.matchId,
+      winnerId,
+      result,
+    });
+}
 
   // Invariants
 
