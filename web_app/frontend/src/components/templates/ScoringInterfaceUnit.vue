@@ -3,10 +3,13 @@
   <div class="placeholder"></div>
   <ScoringHistory :historyData="data.data.historyData"/>
   <div class="placeholder"></div>
+
   <ScoringBoards
+    :checkable="activePlayerCheckable"
     @check-input-event="handleInputEvent"
     @check-rest-event="handleRestEvent"
     @check-undo-event="handleUndoEvent"
+    @check-hold-event="handleHoldEvent"
   />
 </template>
 
@@ -96,6 +99,21 @@ export default {
     }
   },
 
+  computed: {
+    activePlayerCheckable() {
+      const players = this.data?.data?.gameData?.players;
+
+      if (!players) return -1;
+
+      const activePlayer = Object.values(players)
+        .find(player => player.isActive);
+
+      if (!activePlayer?.isCheckable) return -1;
+
+      return activePlayer.isCheckable ?? -1;
+    }
+  },
+
   methods: {
     handleInputEvent(value){
       this.$emit("check-input-event", value);
@@ -105,11 +123,13 @@ export default {
     },
     handleUndoEvent(value){
       this.$emit("check-undo-event", value);
-      
+    },
+    handleHoldEvent(value) {
+      this.$emit("check-checkout-event", value);
     }
   },
 
-  emits: ["check-input-event","check-rest-event", "check-undo-event"]
+  emits: ["check-input-event","check-rest-event", "check-undo-event", "check-checkout-event"]
 
   
 }
