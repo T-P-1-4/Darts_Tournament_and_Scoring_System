@@ -1,54 +1,84 @@
 <template>
-    <div class="button-row">
-        <ScoringButton :text="'1'" @score-click="handleScoreClick"/>
-        <ScoringButton :text="'2'" @score-click="handleScoreClick"/>
-        <ScoringButton :text="'3'" @score-click="handleScoreClick"/>
-    </div>
-    <div class="button-row">
-        <ScoringButton :text="'4'" @score-click="handleScoreClick"/>
-        <ScoringButton :text="'5'" @score-click="handleScoreClick"/>
-        <ScoringButton :text="'6'" @score-click="handleScoreClick"/>
-    </div>
-    <div class="button-row">
-        <ScoringButton :text="'7'" @score-click="handleScoreClick"/>
-        <ScoringButton :text="'8'" @score-click="handleScoreClick"/>
-        <ScoringButton :text="'9'" @score-click="handleScoreClick"/>
-    </div>
-    <div class="button-row">
-        <ScoringButton :text="'<'" @score-click="handleScoreClick"/>
-        <ScoringButton :text="'0'" @score-click="handleScoreClick"/>
-        <ScoringButton :text="'&#10003;'" @score-click="handleScoreClick"/>
-    </div>
-  
+  <div class="button-row">
+    <ScoringButton text="1"
+      :is-checkable="isCheckable(1)"
+      :hold-enabled="isCheckable(1)"
+      @score-click="handleScoreClick"
+      @on-hold="handleOnHold"
+    />
+
+    <ScoringButton text="2"
+      :is-checkable="isCheckable(2)"
+      :hold-enabled="isCheckable(2)"
+      @score-click="handleScoreClick"
+      @on-hold="handleOnHold"
+    />
+
+    <ScoringButton text="3"
+      :is-checkable="isCheckable(3)"
+      :hold-enabled="isCheckable(3)"
+      @score-click="handleScoreClick"
+      @on-hold="handleOnHold"
+    />
+  </div>
+
+  <div class="button-row">
+    <ScoringButton text="4" @score-click="handleScoreClick" />
+    <ScoringButton text="5" @score-click="handleScoreClick" />
+    <ScoringButton text="6" @score-click="handleScoreClick" />
+  </div>
+
+  <div class="button-row">
+    <ScoringButton text="7" @score-click="handleScoreClick" />
+    <ScoringButton text="8" @score-click="handleScoreClick" />
+    <ScoringButton text="9" @score-click="handleScoreClick" />
+  </div>
+
+  <div class="button-row">
+    <ScoringButton text="<" @score-click="handleScoreClick" />
+    <ScoringButton text="0" @score-click="handleScoreClick" />
+    <ScoringButton text="✓" @score-click="handleScoreClick" />
+  </div>
 </template>
 
+
 <script>
-// @ is an alias to /src
-import ScoringButton from '@/components/atoms/ScoringButton.vue';
+import ScoringButton from "@/components/atoms/ScoringButton.vue";
+
 export default {
-  name: 'ButtonBoard',
+  name: "ButtonBoard",
+
   components: {
     ScoringButton
   },
 
-  methods: {
-    handleScoreClick(value) {
-      console.log('Geklickter Button:', value)
-      if (/[0-9]/.test(value)){
-        console.log("NumberEvent");
-        this.$emit("number-event", value);
-      }
-      else {
-        console.log("BoardEvent");
-        this.$emit("board-event", value);
-      }
+  props: {
+    checkable: {
+      type: Number,
+      default: -1
     }
   },
 
-  emits: ["board-event", "number-event"]
+  methods: {
+    isCheckable(number) {
+      return this.checkable >= 1 && number >= this.checkable;
+    },
 
-}
+    handleScoreClick(value) {
+      if (/^[0-9]$/.test(value)) {
+        this.$emit("number-event", value);
+      } else {
+        this.$emit("board-event", value);
+      }
+    },
 
+    handleOnHold(value) {
+      this.$emit("on-hold", value);
+    }
+  },
+
+  emits: ["board-event", "number-event", "on-hold"],
+};
 </script>
 
 <style scoped>

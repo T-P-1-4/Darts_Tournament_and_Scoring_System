@@ -4,7 +4,7 @@
     :class="{
       'is-on': on,
       'is-bogey': bogey,
-      'is-chackable': chackable
+      'is-chackable': chackable !== -1
     }"
   >
     <p>{{ score }}</p>
@@ -28,8 +28,8 @@ export default {
         default: false
     },
     chackable: {
-        type: Boolean,
-        default: false
+      type: Number,
+      default: -1
     }
   }
 }

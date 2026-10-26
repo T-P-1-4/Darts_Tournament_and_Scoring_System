@@ -1,9 +1,16 @@
 <template>
-  <button 
+  <button
     class="scoring-btn"
+    :class="{
+      'is-checkable': isCheckable
+    }"
     type="button"
-    @click="$emit('score-click', text)"
-   >
+    @pointerdown="startHold"
+    @pointerup="cancelHold"
+    @pointerleave="cancelHold"
+    @pointercancel="cancelHold"
+    @click="handleClick"
+  >
     {{ text }}
   </button>
 </template>
@@ -16,11 +23,59 @@ export default {
     text: {
       type: String,
       default: ""
+    },
+    isCheckable: {
+      type: Boolean,
+      default: false
+    },
+    holdEnabled: {
+      type: Boolean,
+      default: false
     }
   },
 
-  emits: ["score-click"]
-}
+  emits: ["score-click", "on-hold"],
+
+  data() {
+    return {
+      holdTimer: null,
+      holdTriggered: false
+    };
+  },
+
+  beforeUnmount() {
+    this.cancelHold();
+  },
+
+  methods: {
+    startHold() {
+      this.holdTriggered = false;
+
+      if (!this.holdEnabled) return;
+
+      this.holdTimer = setTimeout(() => {
+        this.holdTriggered = true;
+        this.$emit("on-hold", this.text);
+      }, 500);
+    },
+
+    cancelHold() {
+      if (this.holdTimer !== null) {
+        clearTimeout(this.holdTimer);
+        this.holdTimer = null;
+      }
+    },
+
+    handleClick() {
+      if (this.holdTriggered) {
+        this.holdTriggered = false;
+        return;
+      }
+
+      this.$emit("score-click", this.text);
+    }
+  }
+};
 </script>
 
 <style scoped>
@@ -51,12 +106,21 @@ export default {
   -webkit-tap-highlight-color: transparent;
   -webkit-appearance: none;
   appearance: none;
+  touch-action: manipulation;
 
   cursor: pointer;
   transition:
     background-color 75ms ease,
     border-color 75ms ease,
     transform 50ms ease;
+}
+
+.scoring-btn.is-checkable {
+  background-color: color-mix(
+    in srgb,
+    var(--color-success) 15%,
+    transparent
+  );
 }
 
 @media (hover: hover) and (pointer: fine) {
