@@ -4,18 +4,16 @@
       {{ value || '\u00A0' }}
     </span>
 
-     <BaseButton
+    <div class="text-output__actions">
+      <BaseButton
         text="Undo Last Score"
         @click="$emit('undo')"
       />
 
-    <div class="text-output__actions">
       <BaseButton
         text="Rest"
         @click="$emit('rest')"
       />
-
-     
     </div>
   </div>
 </template>
@@ -75,7 +73,16 @@ export default {
 .text-output__actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
-  flex-shrink: 0;
+
+  flex: 0 1 50%;
+  max-width: 50%;
+  min-width: 0;
+}
+
+.text-output__actions > * {
+  flex: 1 1 0;
+  min-width: 0;
 }
 </style>
