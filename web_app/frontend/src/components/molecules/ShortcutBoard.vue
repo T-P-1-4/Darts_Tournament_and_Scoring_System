@@ -1,16 +1,22 @@
 <template>
-  <div ref="board" class="shortcut-board">
-    <ScoringButton
-      v-for="shortcut in visibleShortcuts"
-      :key="shortcut"
-      :text="shortcut"
-      @score-click="handleScoreClick"
-    />
+  <div class="shortcut-board">
+    <div
+      v-for="(row, index) in shortcutRows"
+      :key="index"
+      class="button-row"
+    >
+      <ScoringButton
+        v-for="shortcut in row"
+        :key="shortcut"
+        :text="shortcut"
+        @score-click="handleScoreClick"
+      />
+    </div>
   </div>
 </template>
 
 <script>
-import ScoringButton from '@/components/atoms/ScoringButton.vue'
+import ScoringButton from '@/components/atoms/ScoringButton.vue';
 
 export default {
   name: 'ShortcutBoard',
@@ -19,95 +25,72 @@ export default {
     ScoringButton
   },
 
+  emits: ['shortcut-event'],
+
   data() {
-  return {
-    shortcuts: [
-      '26', '81', '125', '51',
-      '41', '85', '140', '54',
-      '45', '100', '160', '55',
-      '60', '121', '180', '57'
-    ],
-    maxColumns: 4,
-    maxRows: 4,
-    columns: 4,
-    rows: 4,
-    resizeObserver: null
-  }
-},
+    return {
+      shortcuts: [
+        '26', '81', '125',
+        '41', '85', '140',
+        '45', '100', '160',
+        '60', '121', '180'
+      ]
+    };
+  },
 
-methods: {
-  handleScoreClick (value) {
-    this.$emit("shortcut-event", Number(value));
-  }
-},
+  computed: {
+    shortcutRows() {
+      const rows = [];
 
-computed: {
-  visibleShortcuts() {
-    const result = []
+      for (let i = 0; i < this.shortcuts.length; i += 3) {
+        rows.push(this.shortcuts.slice(i, i + 3));
+      }
 
-    for (let row = 0; row < this.rows; row++) {
-      const start = row * this.maxColumns
-      
-      result.push(...this.shortcuts.slice(start, start + this.columns))
+      return rows;
     }
+  },
 
-    return result
+  methods: {
+    handleScoreClick(value) {
+      this.$emit('shortcut-event', Number(value));
+    }
   }
-},
-
-mounted() {
-  const gap = 8
-  const minButtonWidth = 70
-
-  this.resizeObserver = new ResizeObserver(([entry]) => {
-    const { width, height } = entry.contentRect
-
-    const columns = Math.max(
-      1,
-      Math.min(this.maxColumns, Math.floor((width + gap) / (minButtonWidth + gap)))
-    )
-
-    
-    const buttonSize = (width - gap * (columns - 1)) / columns
-
-    const rows = Math.max(
-      1,
-      Math.min(this.maxRows, Math.floor((height + gap) / (buttonSize + gap)))
-    )
-
-    this.columns = columns
-    this.rows = rows
-  })
-
-  this.resizeObserver.observe(this.$refs.board)
-},
-
-  emits: ['shortcut-event']
-}
+};
 </script>
 
 <style scoped>
-.shortcut-board {
+.button-row {
   display: grid;
-  grid-template-columns: repeat(v-bind(columns), minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  padding-top: 4px;
-  margin-top: 0px;
+
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  overflow: hidden;
-  align-content: start;
 }
 
-.shortcut-board :deep(.scoring-btn) {
+.button-row + .button-row {
+  margin-top: 0px;
+}
+
+.button-row :deep(.scoring-btn) {
   width: 100%;
   aspect-ratio: 1 / 1;
   min-width: 0;
   box-sizing: border-box;
   font-size: clamp(1rem, 2rem, 3rem);
   font-weight: bold;
-  margin-top: 0px;
-  padding-top: 0px;
+}
+
+
+
+@media (max-width: 360px) {
+  .button-row {
+    gap: 5px;
+  }
+
+  .button-row + .button-row {
+    margin-top: 5px;
+  }
 }
 </style>

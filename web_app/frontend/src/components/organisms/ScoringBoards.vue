@@ -3,7 +3,9 @@
     @rest="handleRestEvent"
     @undo="handleUndoEvent"
   />
+
   <div class="placeholder"></div>
+
   <div class="boards-container">
     <div class="board-left">
       <ShortcutBoard 
@@ -13,12 +15,13 @@
 
     <div class="board-right">
       <ButtonBoard 
+       :checkable="checkable"
         @board-event="handleBoardEvent" 
         @number-event="handleNumberEvent"
+        @on-hold="handleOnHold"
       />
     </div>
   </div>
-  
 </template>
 
 <script>
@@ -27,29 +30,35 @@ import ButtonBoard from '@/components/molecules/ButtonBoard.vue';
 import ShortcutBoard from '@/components/molecules/ShortcutBoard.vue';
 import ScoringInputLine from '../molecules/ScoringInputLine.vue';
 export default {
-  name: 'ScoringBoards',
+  name: "ScoringBoards",
+
   components: {
     ShortcutBoard,
     ButtonBoard,
     ScoringInputLine
   },
 
-  data (){
+  props: {
+    checkable: {
+      type: Number,
+      default: -1
+    }
+  },
+
+  data() {
     return {
       inputScore: ""
-    }
+    };
   },
    
   methods: {
     handleNumberEvent(value) {
       if (this.inputScore.length < 3){
-      console.log("handleNumberEvent", value);
       this.inputScore += value;
       }
     },
 
     handleBoardEvent(value) {
-      console.log("handleBoardEvent", value);
       if (value === "<" ){
         //maybe optimizing with && this.inputScore.length > 0
         this.inputScore = this.inputScore.slice(0,-1)
@@ -75,15 +84,18 @@ export default {
       this.inputScore = "";
     },
 
+    handleOnHold(value) {
+      this.$emit("check-hold-event", value);
+    }
   },
 
-  emits: ["check-input-event", 
-          "check-rest-event", 
-          "check-undo-event"  
-        ]
-
-}
-
+  emits: [
+    "check-input-event",
+    "check-rest-event",
+    "check-undo-event",
+    "check-hold-event"
+  ]
+};
 </script>
 
 <style scoped>
@@ -108,7 +120,18 @@ export default {
 }
 
 .board-left {
-  position: relative;  
+  position: relative;
+}
+
+.board-left::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -14px;
+  width: 2px;
+  height: 100%;
+  background-color: var(--color-primary);
+  pointer-events: none;
 }
 
 .board-left :deep(.shortcut-board) {   
