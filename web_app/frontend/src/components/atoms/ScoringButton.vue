@@ -2,7 +2,8 @@
   <button
     class="scoring-btn"
     :class="{
-      'is-checkable': isCheckable
+      'is-checkable': isCheckable,
+      'is-long-text': String(text).length >= 3
     }"
     type="button"
     @pointerdown="startHold"
@@ -121,6 +122,10 @@ export default {
     var(--color-success) 15%,
     transparent
   );
+}
+
+.scoring-btn.is-long-text {
+  font-size: 1.5rem !important;
 }
 
 @media (hover: hover) and (pointer: fine) {

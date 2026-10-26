@@ -90,19 +90,23 @@ export default {
 }
 
 .status-line {
+  font-size: clamp(1rem, 5vw, 2.5rem);
+  font-weight: bold;
+}
+
+.current-status p {
   margin: 0;
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.1;
   color: var(--color-text);
-  font-size: 5vw;
+  font-size: 1.3rem;
   line-height: 1.1;
   max-width: 100%;
 }
 
 .game-mode {
-  margin: 0;
-  color: var(--color-text);
-  font-size: 8px;
-  line-height: 1.1;
-  max-width: 100%;
-  overflow: inherit;
+  font-size: clamp(0.6rem, 1.5vw, 0.9rem);
+  overflow-wrap: anywhere;
 }
 </style>

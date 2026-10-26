@@ -28,7 +28,7 @@
     </table>
 
     <div v-else class="base-table__empty">
-      Keine Daten vorhanden
+      Waiting for Data
     </div>
   </div>
 </template>

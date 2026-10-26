@@ -95,13 +95,16 @@ methods: {
 <style scoped>
 .scoring-history {
   width: 100%;
+  min-height: 160px;
   min-width: 0;
   border: 1px solid var(--color-primary);
   background: var(--color-surface);
+  margin-top: 0.4rem;
+  margin-bottom: 0.4rem;
 }
 
 .scoring-history-scroll {
-  max-height: 180px;
+  max-height: 160px;
   overflow-x: hidden;
   overflow-y: auto;   
   scrollbar-color: var(--color-primary) var(--color-surface);
