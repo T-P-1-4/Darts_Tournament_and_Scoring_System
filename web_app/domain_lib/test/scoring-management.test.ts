@@ -4,7 +4,11 @@ import assert from "node:assert/strict";
 import {
     Leg,
     ScoringRuleService,
-    MatchConfig
+    MatchConfig,
+    MatchId,
+    ParticipantId,
+    LegStatus,
+    Visit
 
 
 } from "../dist/index.js";
@@ -16,10 +20,10 @@ const SIDO = "BO5 Sets-BO3 Legs-SIDO-501";
 const SIMO = "BO5 Sets-BO3 Legs-SIMO-501";
 
 describe("Scoring-Management Tests", () => {
+    const createConfig = (gameMode: string): MatchConfig =>
+        MatchConfig.create({ gameMode });
 
     describe("ScoringRuleService Test", () => {
-        const createConfig = (gameMode: string): MatchConfig =>
-            MatchConfig.create({ gameMode });
 
         describe("Possible scores", () => {
             test("SI/SO score config", () => {
@@ -477,7 +481,7 @@ describe("Scoring-Management Tests", () => {
                 assert(!ScoringRuleService.isBogey(180, config));
             });
 
-            test("a bogey is never checkable and vice versa", () => {
+            test("a bogey is never checkable", () => {
                 for (const mode of [SISO, SIDO, SIMO]) {
                     const config = createConfig(mode);
 
@@ -490,6 +494,231 @@ describe("Scoring-Management Tests", () => {
                     }
                 }
             });
+        });
+    });
+
+    describe("Leg", () => {
+        const participantA = "participant-A" as ParticipantId;
+        const participantB = "participant-B" as ParticipantId;
+        const matchId = "match-1" as MatchId;
+        const config = createConfig(SISO);
+
+        const rules = {
+            evaluateVisit: () => "OK" as const
+        };
+
+        function createLeg() {
+            return Leg.create({
+                matchId,
+                legNumber: 1,
+                matchConfig: config,
+                startingParticipant: participantA,
+                participantA,
+                participantB,
+                rules
+            });
+        }
+
+        test("creates a leg with the correct initial state", () => {
+            const leg = createLeg();
+
+            assert.equal(leg.matchId, matchId);
+            assert.equal(leg.legNumber, 1);
+            assert.equal(leg._legStatus, LegStatus.RUNNING);
+            assert.equal(leg._outcome, null);
+            assert.deepEqual(leg._visits, []);
+            assert.equal(leg._currentParticipant, participantA);
+        });
+
+        test("rejects an invalid leg number", () => {
+            assert.throws(
+                () => Leg.create({
+                    matchId,
+                    legNumber: 0,
+                    matchConfig: config,
+                    startingParticipant: participantA,
+                    participantA,
+                    participantB,
+                    rules
+                }),
+                { name: "Error" }
+            );
+        });
+
+        test("rejects a starting participant who is not part of the leg", () => {
+            assert.throws(
+                () => Leg.create({
+                    matchId,
+                    legNumber: 1,
+                    matchConfig: config,
+                    startingParticipant: "participant-C" as ParticipantId,
+                    participantA,
+                    participantB,
+                    rules
+                }),
+                {
+                    name: "Error"
+                }
+            );
+        });
+
+        test("changes the starting participant", () => {
+            const leg = createLeg();
+
+            leg.changeStartingParticipant();
+
+            assert.equal(leg.startingParticipant, participantB);
+
+            leg.changeStartingParticipant();
+
+            assert.equal(leg.startingParticipant, participantA);
+        });
+
+        test("alternates the current participant after each visit", () => {
+            const leg = createLeg();
+
+            assert.equal(leg._currentParticipant, participantA);
+
+            leg.recordVisit({ score: 20 });
+
+            assert.equal(leg._currentParticipant, participantB);
+
+            leg.recordVisit({ score: 20 });
+
+            assert.equal(leg._currentParticipant, participantA);
+        });
+
+        test("records a visit and updates the remaining score", () => {
+            const leg = createLeg();
+            const startScore = Leg.calcStartScore(config);
+
+            leg.recordVisit({ score: 20 });
+
+            assert.equal(leg._visits.length, 1);
+            assert.equal(leg._visits[0].participantId, participantA);
+            assert.equal(leg._visits[0].score, 20);
+            assert.equal(leg.remainingFor(participantA), startScore - 20);
+            assert.equal(leg.remainingFor(participantB), startScore);
+        });
+
+        test("emits a VisitRecorded event", () => {
+            const leg = createLeg();
+
+            leg.recordVisit({ score: 20 });
+
+            const events = leg.pullDomainEvents();
+
+            assert.equal(events.length, 1);
+            assert.equal(events[0].type, "VisitRecorded");
+        });
+
+        test("clears domain events after pulling them", () => {
+            const leg = createLeg();
+
+            leg.recordVisit({ score: 20 });
+
+            leg.pullDomainEvents();
+
+            assert.deepEqual(leg.pullDomainEvents(), []);
+        });
+
+        test("finishes the leg after a checkout", () => {
+            const leg = createLeg();
+            const startScore = Leg.calcStartScore(config);
+
+            leg.recordVisit({ score: 180, dartsUsed: 3 }); //p1
+            leg.recordVisit({ score: 180, dartsUsed: 3 });
+            leg.recordVisit({ score: 180, dartsUsed: 3 }); //p1
+            leg.recordVisit({ score: 180, dartsUsed: 3 });
+            leg.recordVisit({ score: 141, dartsUsed: 3 }); //p1
+
+            assert.equal(leg._legStatus, LegStatus.FINISHED);
+            assert.equal(leg._outcome?.winnerId, participantA);
+        });
+
+        test("emits a LegFinished event after a checkout", () => {
+            const leg = createLeg();
+            const startScore = Leg.calcStartScore(config);
+
+
+            leg.recordVisit({ score: 180, dartsUsed: 3 }); //p1
+            leg.recordVisit({ score: 180, dartsUsed: 3 });
+            leg.recordVisit({ score: 180, dartsUsed: 3 }); //p1
+            leg.recordVisit({ score: 180, dartsUsed: 3 });
+            leg.recordVisit({ score: 141, dartsUsed: 3 }); //p1
+
+            const events = leg.pullDomainEvents();
+
+            assert.deepEqual(
+                events.map(event => event.type),
+                ["VisitRecorded", "VisitRecorded", "VisitRecorded", "VisitRecorded", "VisitRecorded", "LegFinished"]
+            );
+        });
+
+        test("does not allow visits after the leg has finished", () => {
+            const leg = createLeg();
+            const startScore = Leg.calcStartScore(config);
+
+            leg.recordVisit({ score: 180, dartsUsed: 3 }); //p1
+            leg.recordVisit({ score: 180, dartsUsed: 3 });
+            leg.recordVisit({ score: 180, dartsUsed: 3 }); //p1
+            leg.recordVisit({ score: 180, dartsUsed: 3 });
+            leg.recordVisit({ score: 141, dartsUsed: 3 }); //p1
+
+            assert.throws(
+                () => leg.recordVisit({ score: 20 }),
+                {
+                    name: "Error"
+                }
+            );
+        });
+    });
+
+
+
+    describe("Visit", () => {
+        const participantId = "participant-A" as ParticipantId;
+
+        test("creates a visit with the correct properties", () => {
+            const visit = Visit.create({
+                visitNumber: 1,
+                participantId,
+                score: 60,
+                remainingScore: 441,
+                bust: false
+            });
+
+            assert.equal(visit.visitNumber, 1);
+            assert.equal(visit.participantId, participantId);
+            assert.equal(visit.score, 60);
+            assert.equal(visit.remainingScore, 441);
+            assert.equal(visit.bust, false);
+        });
+
+        test("rejects an invalid visit number", () => {
+            assert.throws(
+                () => Visit.create({
+                    visitNumber: 0,
+                    participantId,
+                    score: 60,
+                    remainingScore: 441,
+                    bust: false
+                }),
+                { name: "Error" }
+            );
+        });
+
+        test("rejects a negative remaining score", () => {
+            assert.throws(
+                () => Visit.create({
+                    visitNumber: 1,
+                    participantId,
+                    score: 60,
+                    remainingScore: -1,
+                    bust: false
+                }),
+                { name: "Error" }
+            );
         });
     });
 })
