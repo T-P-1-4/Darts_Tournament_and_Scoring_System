@@ -1,5 +1,12 @@
 <template>
-  <div class="scoring-history" >
+  <SwitchPlayerButton 
+  :visible="isHistoryEmpty" 
+  @switch-click="handleSwitchClick"/>
+
+  <div
+    class="scoring-history"
+    :class="{ 'is-empty': isHistoryEmpty }"
+  >
     <div ref="historyScroll" class="scoring-history-scroll">
       <div class="scoring-history-grid">
 
@@ -44,12 +51,14 @@
 
 <script>
 import BaseTable from '../atoms/BaseTable.vue';
+import SwitchPlayerButton from '../molecules/SwitchPlayerButton.vue';
 
 export default {
   name: "ScoringHistory",
 
   components: {
-    BaseTable
+    BaseTable,
+    SwitchPlayerButton
   },
 
   props: {
@@ -65,30 +74,44 @@ export default {
         this.historyData.player1History.rows.length,
         this.historyData.player2History.rows.length
       );
+    },
+
+    isHistoryEmpty() {
+      return (
+        this.historyData.player1History.rows.length === 0 &&
+        this.historyData.player2History.rows.length === 0
+      );
     }
   },
 
   mounted() {
-  this.$nextTick(() => {
-    this.scrollToBottom();
-  });
-},
+    this.$nextTick(() => {
+      this.scrollToBottom();
+    });
+  },
 
-updated() {
-  this.$nextTick(() => {
-    this.scrollToBottom();
-  });
-},
+  updated() {
+    this.$nextTick(() => {
+      this.scrollToBottom();
+    });
+  },
 
-methods: {
-  scrollToBottom() {
-    const container = this.$refs.historyScroll;
+  methods: {
+    scrollToBottom() {
+      const container = this.$refs.historyScroll;
 
-    if (container) {
-      container.scrollTop = container.scrollHeight;
+      if (container) {
+        container.scrollTop = container.scrollHeight;
+      }
+    },
+
+    handleSwitchClick(){
+      this.$emit('switch-player-event');
+      console.log("SwitchPlayer Event");
     }
-  }
-}
+  },
+
+  emits: ["switch-player-event"]
 };
 </script>
 
@@ -186,6 +209,15 @@ methods: {
   min-width: 0;
   overflow: visible;   
   border: 0;
+}
+
+.scoring-history.is-empty {
+  min-height: 0;
+  height: 80px;
+}
+
+.scoring-history.is-empty .scoring-history-scroll {
+  max-height: 80px;
 }
 
 </style>

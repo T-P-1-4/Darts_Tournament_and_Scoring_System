@@ -1,7 +1,8 @@
 <template>
   <ScoreBoard :game-data="data.data.gameData"/>
   <div class="placeholder"></div>
-  <ScoringHistory :historyData="data.data.historyData"/>
+  <ScoringHistory :historyData="data.data.historyData"
+  @switch-player-event="handleSwitchPlayer"/>
   <div class="placeholder"></div>
 
   <ScoringBoards
@@ -16,7 +17,7 @@
 <script>
 // @ is an alias to /src
 import ScoreBoard from '@/components/molecules/ScoreBoard.vue';
-import ScoringHistory from '../molecules/ScoringHistory.vue';
+import ScoringHistory from '../organisms/ScoringHistory.vue';
 import ScoringBoards from '../organisms/ScoringBoards.vue';
 export default {
   name: 'ScoringInterfaceUnit',
@@ -126,10 +127,18 @@ export default {
     },
     handleHoldEvent(value) {
       this.$emit("check-checkout-event", value);
+    },
+    handleSwitchPlayer(){
+      this.$emit("switch-player-event");
     }
   },
 
-  emits: ["check-input-event","check-rest-event", "check-undo-event", "check-checkout-event"]
+  emits: ["check-input-event",
+          "check-rest-event", 
+          "check-undo-event", 
+          "check-checkout-event",
+          "switch-player-event"
+        ]
 
   
 }

@@ -108,6 +108,10 @@ export default {
   -webkit-appearance: none;
   appearance: none;
   touch-action: manipulation;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
 
   cursor: pointer;
   transition:
