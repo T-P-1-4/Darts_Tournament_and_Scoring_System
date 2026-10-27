@@ -9,8 +9,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
 
-    defaults: 
-      run: 
+    defaults:
+      run:
         working-directory: web_app/frontend
 
     steps:
@@ -22,9 +22,19 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web_app/frontend/package-lock.json
+          cache-dependency-path: |
+            web_app/domain_lib/package-lock.json
+            web_app/frontend/package-lock.json
 
-      - name: Install dependencies
+      - name: Install domain_lib dependencies
+        working-directory: web_app/domain_lib
+        run: npm ci
+
+      - name: Build domain_lib
+        working-directory: web_app/domain_lib
+        run: npm run build
+
+      - name: Install frontend dependencies
         run: npm ci
 
       - name: Build Vue app
@@ -42,4 +52,3 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
