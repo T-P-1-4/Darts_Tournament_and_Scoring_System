@@ -4,55 +4,82 @@ type StartMode = "SI" | "DI" | "MI";
 type EndMode = "SO" | "DO" | "MO";
 
 
-export class ScoringRuleService{
-    static readonly startModes = ["SI" , "DI" , "MI"];
-    static readonly endModes = ["SO" , "DO" , "MO"];
-    static readonly allScores = this.calculateAllScores();
-    static readonly doubleScores = this.calculateAllScoresWithDouble();
-    static readonly masterScores = this.calculateAllScoresWithMaster();
+export class ScoringRuleService {
+  static readonly startModes = ["SI", "DI", "MI"];
+  static readonly endModes = ["SO", "DO", "MO"];
 
-    /**
-     * Calculates remainingScore after a score was hit
-     * returns null if not valid
-     *
-     * @param config 
-     * @param score score or rest score if isRest is true
-     * @param currentRest current rest of player
-     * @param isRest true if rest mode is on
-     */
-    public static calculateRemainingScore(
-        config: MatchConfig,
-        score: number,
-        currentRest: number,
-        isRest = false
-    ): number | null {
-        const thrownScore = isRest
-            ? currentRest - score
-            : score;
+  private static readonly calculatedScores = this.calculateAllScores();
 
-        if (!this.isScoreValid(config, thrownScore, currentRest)) {
-            return null;
-        }
-        
-        if ((currentRest - thrownScore < 0) ||
-            ((currentRest - thrownScore  === 1 ) &&
-            (!config.gameMode.includes("SO"))
-            )
-        ){
-            return null;
-        }
-        const remainingScore = currentRest - thrownScore;
+  static readonly allScores = this.calculatedScores.allScores;
+  static readonly oneDartScores = this.calculatedScores.oneDartScores;
+  static readonly twoDartScores = this.calculatedScores.twoDartScores;
+  static readonly threeDartScores = this.calculatedScores.threeDartScores;
 
-        return remainingScore;
-    }
+  private static readonly calculatedDoubleScores = this.calculateAllScoresWithDouble();
 
-    /**
-     * checks if Score is Valid
-     */
-    private static isScoreValid(
+  static readonly allScoresWithDouble = this.calculatedDoubleScores.allScores;
+  static readonly oneDartScoresWithDouble = this.calculatedDoubleScores.oneDartScores;
+  static readonly twoDartScoresWithDouble = this.calculatedDoubleScores.twoDartScores;
+  static readonly threeDartScoresWithDouble = this.calculatedDoubleScores.threeDartScores;
+
+  private static readonly calculatedMasterScores = this.calculateAllScoresWithMaster();
+
+  static readonly allScoresWithMaster = this.calculatedMasterScores.allScores;
+  static readonly oneDartScoresWithMaster = this.calculatedMasterScores.oneDartScores;
+  static readonly twoDartScoresWithMaster = this.calculatedMasterScores.twoDartScores;
+  static readonly threeDartScoresWithMaster = this.calculatedMasterScores.threeDartScores;
+
+  static readonly singleBogeyNumbers = this.calculateBogeyNumbers(this.threeDartScores);
+
+  static readonly doubleBogeyNumbers = this.calculateBogeyNumbers(this.threeDartScoresWithDouble);
+
+  static readonly masterBogeyNumbers = this.calculateBogeyNumbers(this.threeDartScoresWithMaster);
+
+
+  /**
+   * Calculates remainingScore after a score was hit
+   * returns null if not valid
+   *
+   * @param config 
+   * @param score score or rest score if isRest is true
+   * @param currentRest current rest of player
+   * @param isRest true if rest mode is on
+   */
+  public static calculateRemainingScore(
     config: MatchConfig,
     score: number,
     currentRest: number,
+    usedDarts: number,
+    isRest = false
+  ): number | null {
+    const thrownScore = isRest
+      ? currentRest - score
+      : score;
+
+    if (!this.isScoreValid(config, thrownScore, currentRest, usedDarts)) {
+      return null;
+    }
+
+    if ((currentRest - thrownScore < 0) ||
+      ((currentRest - thrownScore === 1) &&
+        (!config.gameMode.includes("SO"))
+      )
+    ) {
+      return null;
+    }
+    const remainingScore = currentRest - thrownScore;
+
+    return remainingScore;
+  }
+
+  /**
+   * checks if Score is Valid
+   */
+  private static isScoreValid(
+    config: MatchConfig,
+    score: number,
+    currentRest: number,
+    usedDarts: number
   ): boolean {
     const parts = config.gameMode.split("-");
 
@@ -89,19 +116,20 @@ export class ScoringRuleService{
       return false;
     }
 
+    // Checkout
+    if (score === currentRest) {
+      return this.isValidCheckout(
+        score,
+        endMode,
+        usedDarts
+      );
+    }
+
     // start of Leg
     if (currentRest === startScore) {
       return this.isValidStartScore(
         score,
         startMode
-      );
-    }
-
-    // Checkout
-    if (score === currentRest) {
-      return this.isValidCheckout(
-        score,
-        endMode
       );
     }
 
@@ -118,10 +146,10 @@ export class ScoringRuleService{
         return this.allScores.has(score);
 
       case "DI":
-        return this.doubleScores.has(score);
+        return this.allScoresWithDouble.has(score);
 
       case "MI":
-        return this.masterScores.has(score);
+        return this.allScoresWithMaster.has(score);
 
       default:
         return false;
@@ -130,131 +158,322 @@ export class ScoringRuleService{
 
   private static isValidCheckout(
     score: number,
-    mode: EndMode
+    mode: EndMode,
+    usedDarts: number
   ): boolean {
     switch (mode) {
       case "SO":
-        return this.allScores.has(score);
+        switch (usedDarts) {
+          case 1: return this.oneDartScores.has(score);
+          case 2: return this.twoDartScores.has(score);
+          case 3: return this.threeDartScores.has(score);
+        }
+        
 
       case "DO":
-        return this.doubleScores.has(score);
+        switch (usedDarts) {
+          case 1: return this.oneDartScoresWithDouble.has(score);
+          case 2: return this.twoDartScoresWithDouble.has(score);
+          case 3: return this.threeDartScoresWithDouble.has(score);
+        }
 
       case "MO":
-        return this.masterScores.has(score);
+        switch (usedDarts) {
+          case 1: return this.oneDartScoresWithMaster.has(score);
+          case 2: return this.twoDartScoresWithMaster.has(score);
+          case 3: return this.threeDartScoresWithMaster.has(score);
+        }
 
       default:
         return false;
     }
   }
 
-    private static calculateAllScores(): Set<number> {
-        const dartScores = new Set<number>([0, 25, 50]);
+  static checkableIn(score: number, config: MatchConfig): number {
+    const parts = config.gameMode.split("-");
 
-        for (let segment = 1; segment <= 20; segment++) {
-            dartScores.add(segment);       // Single
-            dartScores.add(segment * 2);   // Double
-            dartScores.add(segment * 3);   // Triple
-        }
-
-        const scores = new Set<number>();
-
-        for (const dart1 of dartScores) {
-            for (const dart2 of dartScores) {
-                for (const dart3 of dartScores) {
-                    const score = dart1 + dart2 + dart3;
-                    if (score <= 180) {
-                        scores.add(score);
-                    }
-                }
-            }
-        }
-        return scores;
+    if (parts.length < 4) {
+      throw new Error("Invalid game mode configuration.");
     }
 
-    private static calculateAllScoresWithDouble(): Set<number> {
-        const dartScores = new Set<number>([0, 25, 50]);
-
-        for (let segment = 1; segment <= 20; segment++) {
-            dartScores.add(segment);       // Single
-            dartScores.add(segment * 2);   // Double
-            dartScores.add(segment * 3);   // Triple
+    // example BO5 Sets-BO3 Legs-SIDO-501
+    const info = parts[2];
+    const endMode = info.slice(2, 4) as EndMode;
+    switch (endMode) {
+      case "SO":
+        if (this.oneDartScores.has(score)) {
+          return 1;
+        } else if (this.twoDartScores.has(score)) {
+          return 2;
+        } else if (this.threeDartScores.has(score)) {
+          return 3;
         }
+        return -1;
 
-        const doubleScores = new Set<number>([50]);
-
-        for (let segment = 1; segment <= 20; segment++) {
-            doubleScores.add(segment * 2);
+      case "DO":
+        if (this.oneDartScoresWithDouble.has(score)) {
+          return 1;
+        } else if (this.twoDartScoresWithDouble.has(score)) {
+          return 2;
+        } else if (this.threeDartScoresWithDouble.has(score)) {
+          return 3;
         }
+        return -1;
 
-        const scores = new Set<number>();
-
-        for (const dart1 of dartScores) {
-            for (const dart2 of dartScores) {
-                for (const dart3 of dartScores) {
-                    //  hit leagal Double 
-                    const hasDoubleOut =
-                        doubleScores.has(dart1) ||
-                        doubleScores.has(dart2) ||
-                        doubleScores.has(dart3);
-
-                    if (!hasDoubleOut) {
-                        continue;
-                    }
-
-                    const score = dart1 + dart2 + dart3;
-
-                    if (score <= 180) {
-                        scores.add(score);
-                    }
-                }
-            }
+      case "MO":
+        if (this.oneDartScoresWithMaster.has(score)) {
+          return 1;
+        } else if (this.twoDartScoresWithMaster.has(score)) {
+          return 2;
+        } else if (this.threeDartScoresWithMaster.has(score)) {
+          return 3;
         }
-        return scores;
+        return -1;
+
+      default:
+        return -1;
     }
 
-    private static calculateAllScoresWithMaster(): Set<number> {
-        const dartScores = new Set<number>([0, 25, 50]);
+  }
 
-        for (let segment = 1; segment <= 20; segment++) {
-            dartScores.add(segment);       // Single
-            dartScores.add(segment * 2);   // Double
-            dartScores.add(segment * 3);   // Triple
-        }
+  static isBogey(score: number, config: MatchConfig): boolean {
+    const parts = config.gameMode.split("-");
 
-        // legal Master segments: Double, Triple, Bullseye
-        const masterOutScores = new Set<number>([50]);
-
-        for (let segment = 1; segment <= 20; segment++) {
-            masterOutScores.add(segment * 2);
-            masterOutScores.add(segment * 3);
-        }
-
-        const scores = new Set<number>();
-
-        for (const dart1 of dartScores) {
-            for (const dart2 of dartScores) {
-                for (const dart3 of dartScores) {
-                    const hasMasterOut =
-                        masterOutScores.has(dart1) ||
-                        masterOutScores.has(dart2) ||
-                        masterOutScores.has(dart3);
-
-                    if (!hasMasterOut) {
-                        continue;
-                    }
-
-                    const score = dart1 + dart2 + dart3;
-
-                    if (score <= 180) {
-                        scores.add(score);
-                    }
-                }
-            }
-        }
-
-        return scores;
+    if (parts.length < 4) {
+      throw new Error("Invalid game mode configuration.");
     }
 
+    // example BO5 Sets-BO3 Legs-SIDO-501
+    const info = parts[2];
+    const endMode = info.slice(2, 4) as EndMode;
+    switch (endMode) {
+      case "SO":
+        return this.singleBogeyNumbers.has(score);
+      case "DO":
+        return this.doubleBogeyNumbers.has(score);
+      case "MO":
+        return this.masterBogeyNumbers.has(score);
+      default:
+        return false;
+    }
+  }
+
+  private static calculateAllScores(): {
+    allScores: Set<number>;
+    oneDartScores: Set<number>;
+    twoDartScores: Set<number>;
+    threeDartScores: Set<number>;
+  } {
+    const dartScores = new Set<number>([0, 25, 50]);
+
+    for (let segment = 1; segment <= 20; segment++) {
+      dartScores.add(segment);       // Single
+      dartScores.add(segment * 2);   // Double
+      dartScores.add(segment * 3);   // Triple
+    }
+
+    const oneDartScores = new Set<number>();
+    const twoDartScores = new Set<number>();
+    const threeDartScores = new Set<number>();
+    const allScores = new Set<number>();
+
+    // 1 Dart
+    for (const dart1 of dartScores) {
+      if (dart1 <= 180) {
+        oneDartScores.add(dart1);
+        allScores.add(dart1);
+      }
+    }
+
+    // 2 Darts
+    for (const dart1 of dartScores) {
+      for (const dart2 of dartScores) {
+        const score = dart1 + dart2;
+
+        if (score <= 180) {
+          twoDartScores.add(score);
+          allScores.add(score);
+        }
+      }
+    }
+
+    // 3 Darts
+    for (const dart1 of dartScores) {
+      for (const dart2 of dartScores) {
+        for (const dart3 of dartScores) {
+          const score = dart1 + dart2 + dart3;
+
+          if (score <= 180) {
+            threeDartScores.add(score);
+            allScores.add(score);
+          }
+        }
+      }
+    }
+
+    return {
+      allScores,
+      oneDartScores,
+      twoDartScores,
+      threeDartScores,
+    };
+  }
+
+  private static calculateAllScoresWithDouble(): {
+    allScores: Set<number>;
+    oneDartScores: Set<number>;
+    twoDartScores: Set<number>;
+    threeDartScores: Set<number>;
+  } {
+    const dartScores = new Set<number>([0, 25, 50]);
+
+    for (let segment = 1; segment <= 20; segment++) {
+      dartScores.add(segment);       // Single
+      dartScores.add(segment * 2);   // Double
+      dartScores.add(segment * 3);   // Triple
+    }
+
+    const doubleScores = new Set<number>([50]);
+
+    for (let segment = 1; segment <= 20; segment++) {
+      doubleScores.add(segment * 2);
+    }
+
+    const oneDartScores = new Set<number>();
+    const twoDartScores = new Set<number>();
+    const threeDartScores = new Set<number>();
+    const allScores = new Set<number>();
+
+    const hasDouble = (...darts: number[]) =>
+      darts.some(dart => doubleScores.has(dart));
+
+    // 1 Dart
+    for (const dart1 of dartScores) {
+      if (dart1 <= 180 && hasDouble(dart1)) {
+        oneDartScores.add(dart1);
+        allScores.add(dart1);
+      }
+    }
+
+    // 2 Darts
+    for (const dart1 of dartScores) {
+      for (const dart2 of dartScores) {
+        const score = dart1 + dart2;
+
+        if (score <= 180 && hasDouble(dart1, dart2)) {
+          twoDartScores.add(score);
+          allScores.add(score);
+        }
+      }
+    }
+
+    // 3 Darts
+    for (const dart1 of dartScores) {
+      for (const dart2 of dartScores) {
+        for (const dart3 of dartScores) {
+          const score = dart1 + dart2 + dart3;
+
+          if (score <= 180 && hasDouble(dart1, dart2, dart3)) {
+            threeDartScores.add(score);
+            allScores.add(score);
+          }
+        }
+      }
+    }
+
+    return {
+      allScores,
+      oneDartScores,
+      twoDartScores,
+      threeDartScores,
+    };
+  }
+
+  private static calculateAllScoresWithMaster(): {
+    allScores: Set<number>;
+    oneDartScores: Set<number>;
+    twoDartScores: Set<number>;
+    threeDartScores: Set<number>;
+  } {
+    const dartScores = new Set<number>([0, 25, 50]);
+
+    for (let segment = 1; segment <= 20; segment++) {
+      dartScores.add(segment);       // Single
+      dartScores.add(segment * 2);   // Double
+      dartScores.add(segment * 3);   // Triple
+    }
+
+    // Legal Master segments: Double, Triple, Bullseye
+    const masterScores = new Set<number>([50]);
+
+    for (let segment = 1; segment <= 20; segment++) {
+      masterScores.add(segment * 2);
+      masterScores.add(segment * 3);
+    }
+
+    const oneDartScores = new Set<number>();
+    const twoDartScores = new Set<number>();
+    const threeDartScores = new Set<number>();
+    const allScores = new Set<number>();
+
+    const hasMaster = (...darts: number[]) =>
+      darts.some(dart => masterScores.has(dart));
+
+    // 1 Dart
+    for (const dart1 of dartScores) {
+      if (dart1 <= 180 && hasMaster(dart1)) {
+        oneDartScores.add(dart1);
+        allScores.add(dart1);
+      }
+    }
+
+    // 2 Darts
+    for (const dart1 of dartScores) {
+      for (const dart2 of dartScores) {
+        const score = dart1 + dart2;
+
+        if (score <= 180 && hasMaster(dart1, dart2)) {
+          twoDartScores.add(score);
+          allScores.add(score);
+        }
+      }
+    }
+
+    // 3 Darts
+    for (const dart1 of dartScores) {
+      for (const dart2 of dartScores) {
+        for (const dart3 of dartScores) {
+          const score = dart1 + dart2 + dart3;
+
+          if (score <= 180 && hasMaster(dart1, dart2, dart3)) {
+            threeDartScores.add(score);
+            allScores.add(score);
+          }
+        }
+      }
+    }
+
+    return {
+      allScores,
+      oneDartScores,
+      twoDartScores,
+      threeDartScores,
+    };
+  }
+
+  private static calculateBogeyNumbers(
+    possibleScores: Set<number>
+  ): Set<number> {
+    const bogeyNumbers = new Set<number>();
+
+    for (let score = 1; score <= 180; score++) {
+      if (!possibleScores.has(score)) {
+        bogeyNumbers.add(score);
+      }
+    }
+
+    return bogeyNumbers;
+  }
 
 }
 
