@@ -1,18 +1,20 @@
 <template>
-  <p v-if="status === 'loading'">load Game …</p>
-  <p v-else-if="status === 'error'">Error: {{ error }}</p>
+  <div class="wrapper">
+    <p v-if="status === 'loading'">load Game …</p>
+    <p v-else-if="status === 'error'">Error: {{ error }}</p>
 
-  <ScoringInterfaceUnit
-    v-else-if="status === 'ready'"
-    :data="interfaceData"
-    @check-input-event="submitThrow"
-    @check-rest-event="handleRestEvent"
-    @check-undo-event="handleUndoEvent"
-    @check-checkout-event="handleCheckoutEvent"
-    @switch-player-event="handleSwitchPlayerEvent"
-  />
+    <ScoringInterfaceUnit
+      v-else-if="status === 'ready'"
+      :data="interfaceData"
+      @check-input-event="submitThrow"
+      @check-rest-event="handleRestEvent"
+      @check-undo-event="handleUndoEvent"
+      @check-checkout-event="handleCheckoutEvent"
+      @switch-player-event="handleSwitchPlayerEvent"
+    />
 
-  <AppFooter />
+    <AppFooter />
+  </div>
 </template>
 
 <script>
@@ -81,5 +83,12 @@ html, body {
   height: 100%;
   margin: 0;
   padding: 0;
+}
+
+.wrapper {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  box-sizing: border-box;
 }
 </style>

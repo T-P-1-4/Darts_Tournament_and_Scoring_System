@@ -6,7 +6,7 @@
 
     <div class="text-output__actions">
       <BaseButton
-        text="Undo Last Score"
+        text="Undo"
         @click="$emit('undo')"
       />
 

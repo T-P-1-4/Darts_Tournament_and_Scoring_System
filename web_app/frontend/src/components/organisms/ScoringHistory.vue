@@ -1,49 +1,51 @@
 <template>
-  <SwitchPlayerButton 
-  :visible="isHistoryEmpty" 
-  @switch-click="handleSwitchClick"/>
+  <div class="wrapper">
+    <SwitchPlayerButton 
+    :visible="isHistoryEmpty" 
+    @switch-click="handleSwitchClick"/>
 
-  <div
-    class="scoring-history"
-    :class="{ 'is-empty': isHistoryEmpty }"
-  >
-    <div ref="historyScroll" class="scoring-history-scroll">
-      <div class="scoring-history-grid">
+    <div
+      class="scoring-history"
+      :class="{ 'is-empty': isHistoryEmpty }"
+    >
+      <div ref="historyScroll" class="scoring-history-scroll">
+        <div class="scoring-history-grid">
 
-        <div class="scoring-history-side">
-          <BaseTable
-            :columns="historyData.player1History.columns"
-            :rows="historyData.player1History.rows"
-            :reverse="true"
-          />
+          <div class="scoring-history-side">
+            <BaseTable
+              :columns="historyData.player1History.columns"
+              :rows="historyData.player1History.rows"
+              :reverse="true"
+            />
+          </div>
+
+          <div class="scoring-history-darts">
+            <table>
+              <thead>
+                <tr>
+                  <th>Darts</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr
+                  v-for="number in historyLength"
+                  :key="number"
+                >
+                  <td>{{ number *3}}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="scoring-history-side">
+            <BaseTable
+              :columns="historyData.player2History.columns"
+              :rows="historyData.player2History.rows"
+            />
+          </div>
+
         </div>
-
-        <div class="scoring-history-darts">
-          <table>
-            <thead>
-              <tr>
-                <th>Darts</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              <tr
-                v-for="number in historyLength"
-                :key="number"
-              >
-                <td>{{ number *3}}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="scoring-history-side">
-          <BaseTable
-            :columns="historyData.player2History.columns"
-            :rows="historyData.player2History.rows"
-          />
-        </div>
-
       </div>
     </div>
   </div>
@@ -213,11 +215,20 @@ export default {
 
 .scoring-history.is-empty {
   min-height: 0;
-  height: 80px;
+  height: 124px;
 }
 
 .scoring-history.is-empty .scoring-history-scroll {
   max-height: 80px;
+}
+
+.wrapper {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
 }
 
 </style>
