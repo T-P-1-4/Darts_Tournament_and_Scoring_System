@@ -38,7 +38,7 @@ const routes = [
   {
     path: '/config',
     name: 'config',
-    component: () => import('../views/ScoringInterfaceView.vue')
+    component: () => import('../views/LocalGameConfigView.vue')
   },
   {
     path: '/dashboard',
