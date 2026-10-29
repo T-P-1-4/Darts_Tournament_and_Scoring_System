@@ -51,8 +51,33 @@ function buildConfig(p) {
   if (p.mode === "quick") {
     config = MatchConfig.create({ gameMode: DEFAULT_CONFIG.gameMode });
   } else {
+    console.log("in build config:", p);
     //TODO resolve parameter from uri.
-    config = MatchConfig.create(p);
+    // wich params the uri can have?
+    /**
+     * mode: quick | local | online | tournament
+     * Config:
+     *    Sets (number)
+     *    Legs (number)
+     *    StartMode
+     *    EndMode
+     *    StartScore (number)
+     * displaynameA
+     * displaynameB
+     * tournamentId
+     * playerIdA
+     * playerIdB
+     * participantIdA
+     * participantIDB
+     * referee: participantID
+     * BotLevel (number, if exist player2 is a bot)
+     * 
+     */
+
+    const gameMode = String(`BO${p.sets} Sets-BO${p.legs} Legs-${p.startMode}${p.endMode}-${p.startScore}`);
+    console.log("uri GameMode:", gameMode);
+    config = MatchConfig.create({gameMode});
+    console.log(config);
   }
 
   return config;
@@ -60,13 +85,14 @@ function buildConfig(p) {
 
 // quick / local: all needed infos in uri
 async function resolveLocal(p) {
+  console.log("in resolver");
   var nameA = "Player1";
   var nameB = "Player2";
-  if (p.nameA != null) {
-    nameA = p.nameA;
+  if (p.displayNameA != null) {
+    nameA = p.displayNameA;
   }
-  if (p.nameB != null) {
-    nameB = p.nameB;
+  if (p.displayNameB != null) {
+    nameB = p.displayNameB;
   }
   return {
     tournamentId: null,

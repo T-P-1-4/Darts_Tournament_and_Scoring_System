@@ -157,7 +157,7 @@ export class Match {
   /**
    * start the match
    */
- start(): void {
+  start(): void {
     this.ensureLobby();
     this.status = MatchStatus.RUNNING;
 
@@ -168,7 +168,7 @@ export class Match {
     });
   }
 
-  
+
   // Leg results
 
   /**
@@ -197,7 +197,7 @@ export class Match {
   // Result calculation
 
   private updateResult(): void {
-    if (this.config.setsToWin > 1){
+    if (this.config.setsToWin > 1) {
       // interprete as Match with Sets and Legs
       const setWinsA = this.countSetWins(
         this.participantA.participantId
@@ -228,13 +228,13 @@ export class Match {
       }
 
     }
-    else{
+    else {
       // interprate as Match with just Legs
-      const winsA = this.countLegWins(
+      const winsA = this.countTotalLegWins(
         this.participantA.participantId
       );
 
-      const winsB = this.countLegWins(
+      const winsB = this.countTotalLegWins(
         this.participantB.participantId
       );
 
@@ -258,15 +258,41 @@ export class Match {
         );
       }
     }
-    
+
   }
 
-  private countLegWins(
+  private countTotalLegWins(
     participantId: ParticipantId
   ): number {
     return this.legOutcomes.filter(
       outcome => outcome.winnerId === participantId
     ).length;
+  }
+
+  private countLegWins(
+    participantId: ParticipantId
+  ): number {
+    let legCount = 0;
+    let enemyLegCount = 0;
+    const legsToWin = this.config.legsToWin;
+
+    for (const outcome of this.legOutcomes) {
+      if (outcome.winnerId === participantId) {
+        legCount++;
+      } else {
+        enemyLegCount++;
+      }
+
+      if (
+        legCount === legsToWin ||
+        enemyLegCount === legsToWin
+      ) {
+        legCount = 0;
+        enemyLegCount = 0;
+      }
+    }
+
+    return legCount;
   }
 
   private countSetWins(
@@ -276,14 +302,14 @@ export class Match {
     var legCount = 0;
     var enemyLegCount = 0;
     var legsForSetWin = this.config.legsToWin;
-    this.legOutcomes.forEach(outcome =>{ 
+    this.legOutcomes.forEach(outcome => {
       outcome.winnerId === participantId ? legCount++ : enemyLegCount++;
-      if ( legsForSetWin == legCount){
+      if (legsForSetWin == legCount) {
         count++;
         legCount = 0;
         enemyLegCount = 0;
       }
-      else if (legsForSetWin == enemyLegCount){
+      else if (legsForSetWin == enemyLegCount) {
         legCount = 0;
         enemyLegCount = 0;
       }
@@ -315,7 +341,7 @@ export class Match {
       winnerId,
       result,
     });
-}
+  }
 
   // Invariants
 
