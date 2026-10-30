@@ -1,0 +1,13 @@
+{
+  "name": "darts-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "domain-lib": "file:../domain_lib"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0",
+    "typescript": "^7.0.2"
+  }
+}

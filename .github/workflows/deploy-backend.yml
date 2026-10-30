@@ -31,10 +31,7 @@ jobs:
           cache: npm
           cache-dependency-path: |
             web_app/domain_lib/package-lock.json
-            web_app/backend/access-worker/package-lock.json
-            web_app/backend/game-worker/package-lock.json
-            web_app/backend/insight-worker/package-lock.json
-            web_app/backend/tournament-worker/package-lock.json
+            web_app/backend/package-lock.json
 
       - name: Validate Cloudflare credentials
         shell: bash
@@ -53,9 +50,6 @@ jobs:
 
           echo "Cloudflare credentials are configured."
 
-      - name: Verify Cloudflare authentication
-        run: npx --yes wrangler whoami
-
       - name: Install domain_lib dependencies
         working-directory: web_app/domain_lib
         run: npm ci
@@ -64,26 +58,26 @@ jobs:
         working-directory: web_app/domain_lib
         run: npm run build
 
+      - name: Install backend dependencies
+        working-directory: web_app/backend
+        run: npm ci
+
+      - name: Verify Cloudflare authentication
+        working-directory: web_app/backend
+        run: npx wrangler whoami
+
       - name: Deploy access-worker
         working-directory: web_app/backend/access-worker
-        run: |
-          npm ci
-          npx wrangler deploy
+        run: npx wrangler deploy
 
       - name: Deploy game-worker
         working-directory: web_app/backend/game-worker
-        run: |
-          npm ci
-          npx wrangler deploy
+        run: npx wrangler deploy
 
       - name: Deploy insight-worker
         working-directory: web_app/backend/insight-worker
-        run: |
-          npm ci
-          npx wrangler deploy
+        run: npx wrangler deploy
 
       - name: Deploy tournament-worker
         working-directory: web_app/backend/tournament-worker
-        run: |
-          npm ci
-          npx wrangler deploy
+        run: npx wrangler deploy
