@@ -1,0 +1,7 @@
+name = "darts-tournament-scoring-system"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-10-30"
+
+[[services]]
+binding = "ACCESS"
+service = "access-worker"
