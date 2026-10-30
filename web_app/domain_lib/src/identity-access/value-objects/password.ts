@@ -14,7 +14,7 @@ export class Password {
     return new Password(hash);
   }
 
-  /** Password policy for plain text, checked before hashing. */
+  // Password policy for plain text, checked before hashing.
   public static assertValidPlain(plain: string): void {
     if (plain.length < Password.MIN_LENGTH || plain.length > Password.MAX_LENGTH) {
       throw new Error(

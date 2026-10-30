@@ -67,17 +67,17 @@ jobs:
         run: npx wrangler whoami
 
       - name: Deploy access-worker
-        working-directory: web_app/backend/access-worker
+        working-directory: web_app/backend/access-worker/src
         run: npx wrangler deploy
 
       - name: Deploy game-worker
-        working-directory: web_app/backend/game-worker
+        working-directory: web_app/backend/game-worker/src
         run: npx wrangler deploy
 
       - name: Deploy insight-worker
-        working-directory: web_app/backend/insight-worker
+        working-directory: web_app/backend/insight-worker/src
         run: npx wrangler deploy
 
       - name: Deploy tournament-worker
-        working-directory: web_app/backend/tournament-worker
+        working-directory: web_app/backend/tournament-worker/src
         run: npx wrangler deploy
