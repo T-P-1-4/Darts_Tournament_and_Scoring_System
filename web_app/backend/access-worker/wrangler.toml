@@ -1,0 +1,3 @@
+name = "access-worker"
+main = "index.js"
+compatibility_date = "2026-10-30"
