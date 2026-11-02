@@ -44,6 +44,7 @@ import { useRouter } from 'vue-router'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import AppFooter from '@/components/atoms/AppFooter.vue'
 import BaseInput from '@/components/atoms/BaseInput.vue'
+import { identificationController } from '@/controllers/IdentityController'
 
 export default defineComponent({
   name: 'LoginView',
