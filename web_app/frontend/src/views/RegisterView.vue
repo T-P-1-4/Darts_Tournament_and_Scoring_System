@@ -93,6 +93,7 @@ export default defineComponent({
     })
 
     async function handleRegister() {
+      console.log("register clicked");
       if (!formValid.value || loading.value) {
         return
       }
