@@ -398,7 +398,7 @@ async function register(request, services, cors) {
     const user = Username.create(username);
     const pass = Password.assertValidPlain(password);
     const newPlayer = Player.create(user,pass);
-    await save(newPlayer);
+    await D1PlayerRepository.save(newPlayer);
   } catch (err) {
     return json({ error: err.message }, 400, cors);
   }
