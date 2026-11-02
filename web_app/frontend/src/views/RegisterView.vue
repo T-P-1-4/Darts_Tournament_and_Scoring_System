@@ -45,6 +45,9 @@
           to="login"
         />
       </div>
+      <div v-if="error" class="textbox">
+        <p role="alert">{{ error }}</p>
+      </div>
     </main>
 
     <AppFooter />

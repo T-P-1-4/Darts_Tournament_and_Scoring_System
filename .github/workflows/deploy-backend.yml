@@ -84,10 +84,14 @@ jobs:
 
       - name: Set SESSION_SECRET (access-worker)
         working-directory: web_app/backend/access-worker/src
-        env:
-          SESSION_SECRET: $SESSION_SECRET
         run: |
-          test -n "$SESSION_SECRET" || { echo "::error::GitHub Secret SESSION_SECRET is missing."; exit 1; }
+          set -euo pipefail
+
+          test -n "$SESSION_SECRET" || {
+            echo "::error::GitHub Secret SESSION_SECRET is missing."
+            exit 1
+          }
+
           printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET
 
       - name: Deploy game-worker
