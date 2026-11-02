@@ -51,6 +51,7 @@ export const identificationController = {
    * Registers a new player. Does NOT log in.
    */
   async register(username, password) {
+    console.log("in register controller");
     try {
       Username.create(username);
       Password.assertValidPlain(password);
@@ -62,6 +63,7 @@ export const identificationController = {
 
   /** Logs in. The backend sets the HttpOnly session cookie. */
   async login(username, password) {
+    console.log("in login controller");
     if (typeof username !== "string" || username.trim() === "" || !password) {
       return { ok: false, status: 400, error: "Please enter username and password." };
     }
