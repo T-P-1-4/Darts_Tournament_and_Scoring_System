@@ -43,7 +43,7 @@ const routes = [
   {
     path: '/dashboard',
     name: 'dashboard',
-    component: () => import('../views/ScoringInterfaceView.vue')
+    component: () => import('../views/AboutView.vue')
   }
 ]
 
