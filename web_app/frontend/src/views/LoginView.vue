@@ -53,11 +53,12 @@ export default defineComponent({
     AppFooter,
     BaseInput
   },
-
   setup() {
     const router = useRouter()
     const username = ref('')
     const password = ref('')
+    const error = ref(null)
+    const loading = ref(false)
 
     const formValid = computed(() => {
       return (
@@ -66,29 +67,44 @@ export default defineComponent({
       )
     })
 
-    function handleLogin() {
-      if (!formValid.value) {
-        console.log('no leagel credentials');
+    async function handleLogin() {
+      if (!formValid.value || loading.value) {
         return
       }
 
-      // await api/access return token/ boolean ? 
-      console.log('check login', username.value, password.value);
+      error.value = null
+      loading.value = true
 
-      let successfullLogin = false
-      if (successfullLogin){
-        // if legal login go to dashboard
-        router.push('/dashboard');
+      try {
+        const loggedIn = await identificationController.login(
+          username.value.trim(),
+          password.value
+        )
+
+        if (!loggedIn.ok) {
+          error.value = loggedIn.error
+          return
+        }
+
+        await router.push('/dashboard')
+      } catch (err) {
+        console.error('Login failed:', err)
+        error.value = 'Login failed'
+      } finally {
+        loading.value = false
       }
     }
 
     return {
       username,
       password,
+      error,
+      loading,
       formValid,
       handleLogin
     }
   }
+
 })
 </script>
 

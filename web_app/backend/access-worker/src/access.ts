@@ -157,7 +157,7 @@ class HmacSessionTokenService {
       if (payload.exp * 1000 <= Date.now()) return null;
 
       return {
-        playerId: PlayerId.from(payload.sub),
+        playerId: PlayerId.create(payload.sub),
         roles: payload.roles.map(parseRole),
         expiresAt: new Date(payload.exp * 1000),
       };
