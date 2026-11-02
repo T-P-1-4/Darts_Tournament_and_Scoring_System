@@ -36,7 +36,7 @@
       <div class="auth">
         <BaseButton
           text="Register"
-          :active="formValid"
+          :active="formValid && !loading"
           @click="handleRegister"
         />
 
@@ -57,6 +57,7 @@ import { useRouter } from 'vue-router'
 import BaseButton from '@/components/atoms/BaseButton.vue'
 import AppFooter from '@/components/atoms/AppFooter.vue'
 import BaseInput from '@/components/atoms/BaseInput.vue'
+import { identificationController } from '@/controllers/IdentityController'
 
 export default defineComponent({
   name: 'RegisterView',
@@ -72,6 +73,8 @@ export default defineComponent({
     const username = ref('')
     const password = ref('')
     const confirmPassword = ref('')
+    const error = ref(null)
+    const loading = ref(false)
 
     const formValid = computed(() => {
       const hasNumber = /\d/.test(password.value)
@@ -86,19 +89,32 @@ export default defineComponent({
       )
     })
 
-    function handleRegister() {
-      if (!formValid.value) {
-        console.log('no legal credentials');
+    async function handleRegister() {
+      if (!formValid.value || loading.value) {
         return
       }
 
-      // await api/access return token/ boolean ? 
-      console.log('check register', username.value, password.value);
+      error.value = null
+      loading.value = true
 
-      let successfullRegister = false
-      if (successfullRegister){
-        // if legal register go to dashboard
-        router.push('/dashboard');
+      try {
+        const registered = await identificationController.register(
+          username.value,
+          password.value
+        )
+        if (!registered.ok) {
+          error.value = registered.error
+          return
+        }
+
+        // Registration does not create a session, so log in right away.
+        const loggedIn = await identificationController.login(
+          username.value,
+          password.value
+        )
+        router.push(loggedIn.ok ? '/dashboard' : '/login')
+      } finally {
+        loading.value = false
       }
     }
 
@@ -107,6 +123,8 @@ export default defineComponent({
       password,
       confirmPassword,
       formValid,
+      error,
+      loading,
       handleRegister
     }
   }
