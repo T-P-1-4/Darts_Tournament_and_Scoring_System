@@ -373,7 +373,11 @@ function errorResponse(err, cors) {
   if (err instanceof NotAllowedError) return json({ error: err.message }, 403, cors);
   if (err instanceof PlayerNotFoundError) return json({ error: err.message }, 404, cors);
   console.error(err);
-  return json({ error: "Internal server error" }, 500, cors);
+  return json(
+    { error: "Internal server error", detail: String(err?.message ?? err) },
+    500,
+    cors
+  );
 }
 
 //************************************************************************ */
