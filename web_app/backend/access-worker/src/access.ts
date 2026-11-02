@@ -129,7 +129,7 @@ class HmacSessionTokenService {
   async issue({ playerId, roles }) {
     const iat = Math.floor(Date.now() / 1000);
     const payload = {
-      sub: playerId.value,
+      sub: playerId,
       roles: [...roles],
       iat,
       exp: iat + this.ttlSeconds,
@@ -188,7 +188,7 @@ class D1PlayerRepository {
   async findById(playerId) {
     const row = await this.db
       .prepare("SELECT * FROM players WHERE player_id = ?1")
-      .bind(playerId.value)
+      .bind(playerId)
       .first();
     return row ? toPlayer(row) : null;
   }
@@ -220,7 +220,7 @@ class D1PlayerRepository {
              roles = excluded.roles`
         )
         .bind(
-          player.playerId.value,
+          player.playerId,
           player.getUsername().value,
           player.getUsername().key,
           player.getPassword().value,
@@ -240,7 +240,7 @@ class D1PlayerRepository {
   async delete(playerId) {
     await this.db
       .prepare("DELETE FROM players WHERE player_id = ?1")
-      .bind(playerId.value)
+      .bind(playerId)
       .run();
   }
 }
@@ -264,7 +264,7 @@ class QueueEventPublisher {
       events.map((event) => ({
         body: {
           type: event.type,
-          playerId: event.playerId.value,
+          playerId: event.playerId,
           occurredAt: event.occurredAt.toISOString(),
         },
       }))
@@ -374,7 +374,7 @@ function errorResponse(err, cors) {
   if (err instanceof PlayerNotFoundError) return json({ error: err.message }, 404, cors);
   console.error(err);
   return json(
-    { error: "Internal server error", detail: String(err?.message ?? err) },
+    { error: "Internal server error"},
     500,
     cors
   );
@@ -391,19 +391,16 @@ async function register(request, services, cors) {
     return json({ error: "username and password are required." }, 400, cors);
   }
 
-  //TODO Check for SQL Injection!
-
   // Validation errors of the domain are plain Errors, so check them up front.
   try {
     Username.create(username);
     Password.assertValidPlain(password);
-    const playerId = await services.registration.register({ username, password });
   } catch (err) {
-    return json({ error: err.message, request: request, service: services }, 400, cors);
+    return json({ error: err.message }, 400, cors);
   }
 
-  
-  return json({ playerId: playerId.value }, 201, cors);
+  const playerId = await services.registration.register({ username, password });
+  return json({ playerId: playerId }, 201, cors);
 }
 
 async function login(request, env, services, cors) {
@@ -416,7 +413,7 @@ async function login(request, env, services, cors) {
   const token = await services.identity.login(username, password);
   const session = await services.identity.authenticate(token);
   return json(
-    { playerId: session.playerId.value, roles: session.roles },
+    { playerId: session.playerId, roles: session.roles },
     200,
     cors,
     { "Set-Cookie": sessionCookie(token, env, ttlSeconds(env)) }
@@ -427,7 +424,7 @@ async function me(request, services, cors) {
   const session = await services.identity.authenticate(readToken(request));
   if (!session) return json({ loggedIn: false }, 200, cors);
   return json(
-    { loggedIn: true, playerId: session.playerId.value, roles: session.roles },
+    { loggedIn: true, playerId: session.playerId, roles: session.roles },
     200,
     cors
   );
