@@ -397,11 +397,12 @@ async function register(request, services, cors) {
   try {
     Username.create(username);
     Password.assertValidPlain(password);
+    const playerId = await services.registration.register({ username, password });
   } catch (err) {
     return json({ error: err.message, request: request, service: services }, 400, cors);
   }
 
-  const playerId = await services.registration.register({ username, password });
+  
   return json({ playerId: playerId.value }, 201, cors);
 }
 
