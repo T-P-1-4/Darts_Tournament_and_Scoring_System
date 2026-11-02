@@ -395,12 +395,10 @@ async function register(request, services, cors) {
 
   // Validation errors of the domain are plain Errors, so check them up front.
   try {
-    const user = Username.create(username);
-    const pass = Password.assertValidPlain(password);
-    const newPlayer = Player.create(user,pass);
-    await D1PlayerRepository.save(newPlayer);
+    Username.create(username);
+    Password.assertValidPlain(password);
   } catch (err) {
-    return json({ error: err.message }, 400, cors);
+    return json({ error: err.message, request: request, service: services }, 400, cors);
   }
 
   const playerId = await services.registration.register({ username, password });
