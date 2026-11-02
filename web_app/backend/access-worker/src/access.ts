@@ -391,10 +391,14 @@ async function register(request, services, cors) {
     return json({ error: "username and password are required." }, 400, cors);
   }
 
+  //TODO Check for SQL Injection!
+
   // Validation errors of the domain are plain Errors, so check them up front.
   try {
-    Username.create(username);
-    Password.assertValidPlain(password);
+    const user = Username.create(username);
+    const pass = Password.assertValidPlain(password);
+    const newPlayer = Player.create(user,pass);
+    await save(newPlayer);
   } catch (err) {
     return json({ error: err.message }, 400, cors);
   }
