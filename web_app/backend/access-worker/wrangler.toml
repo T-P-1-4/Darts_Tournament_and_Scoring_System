@@ -10,5 +10,6 @@ migrations_dir = "migrations"
 [[queues.producers]]
 binding = "PLAYER_EVENTS"
 queue = "player-events"
+
 [vars]
-ALLOWED_ORIGINS = "https://darts-tournament-and-scoring-system.pages.dev,https://identity.darts-tournament-and-scoring-system.pages.dev"
+  ALLOWED_ORIGINS = "https://darts-tournament-and-scoring-system.pages.dev,https://identity.darts-tournament-and-scoring-system.pages.dev"
