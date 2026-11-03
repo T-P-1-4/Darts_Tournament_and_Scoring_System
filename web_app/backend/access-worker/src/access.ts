@@ -174,7 +174,7 @@ class HmacSessionTokenService {
 
 function toPlayer(row) {
   return Player.reconstitute({
-    playerId: PlayerId.from(row.player_id),
+    playerId: row.player_id as PlayerId,
     username: Username.create(row.username),
     password: Password.fromHash(row.password_hash),
     roles: JSON.parse(row.roles).map(parseRole),
