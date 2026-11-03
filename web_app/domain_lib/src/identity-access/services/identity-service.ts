@@ -22,7 +22,7 @@ export class IdentityService {
     private readonly players: PlayerRepository,
     private readonly hasher: PasswordHasher,
     private readonly tokens: SessionTokenService
-  ) {}
+  ) { }
 
   /** Returns a signed token to be stored in an HttpOnly cookie. */
   public async login(usernameRaw: string, plain: string): Promise<string> {
@@ -50,12 +50,22 @@ export class IdentityService {
     });
   }
 
-  // null = not logged in (missing, invalid, tampered or expired token)
+  // null = not logged in (missing, invalid, tampered, expired token or deleted account)
   public async authenticate(
     token: string | null | undefined
   ): Promise<Session | null> {
     if (!token) return null;
-    return this.tokens.verify(token);
+    const session = await this.tokens.verify(token);
+    if (!session) return null;
+
+    const player = await this.players.findById(session.playerId);
+    if (!player) return null;
+    
+    return {
+      playerId: session.playerId,
+      roles: [...player.getRoles()],
+      expiresAt: session.expiresAt,
+    };
   }
 
   public async getRoles(
