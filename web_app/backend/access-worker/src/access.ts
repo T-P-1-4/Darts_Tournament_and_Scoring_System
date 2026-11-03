@@ -162,6 +162,7 @@ class HmacSessionTokenService {
         expiresAt: new Date(payload.exp * 1000),
       };
     } catch {
+      console.error("token verify failed:", err);
       return null;
     }
   }
@@ -412,6 +413,10 @@ async function login(request, env, services, cors) {
 
   const token = await services.identity.login(username, password);
   const session = await services.identity.authenticate(token);
+
+   if (!session) {
+    throw new Error("Issued session token could not be verified.");
+  }
   return json(
     { playerId: session.playerId, roles: session.roles },
     200,
