@@ -1,11 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
+import identificationController from '../controllers/IdentityController';
+
 
 const routes = [
   {
     path: '/',
     name: 'home',
-    component: HomeView
+    component: () => import('../views/HomeView.vue')
   },
   {
     path: '/about',
@@ -43,7 +44,10 @@ const routes = [
   {
     path: '/dashboard',
     name: 'dashboard',
-    component: () => import('../views/DashboardView.vue')
+    component: () => import('../views/DashboardView.vue'),
+    meta: {
+      requiresAuth: false
+    }
   }
 ]
 
@@ -51,5 +55,23 @@ const router = createRouter({
   history: createWebHistory(process.env.BASE_URL),
   routes
 })
+
+
+router.beforeEach(async (to, from, next) => {
+
+  // Check if next page needs auth
+  if (to.meta.requiresAuth) {
+
+    // get session and role
+    const hasAccess = await identificationController.hasAccess();
+
+    if (!hasAccess) {
+      return next('/login');
+    }
+  }
+
+  // gain access
+  next();
+});
 
 export default router

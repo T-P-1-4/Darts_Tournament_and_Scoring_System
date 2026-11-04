@@ -5,14 +5,14 @@
 
       <div class="main-content">
         <LobbyInterface
-          :data="lobbyPlayers"
+          :data="dashboardData.lobbyPlayers"
           @play="onPlay"
           @create-game="createGame"
         />
       </div>
 
       <div class="side-content">
-        <DashboardInterface/>
+        <DashboardInterface :data="dashboardData"/>
       </div>
 
     </div>
@@ -26,6 +26,7 @@
 import AppFooter from '@/components/atoms/AppFooter.vue';
 import DashboardInterface from '@/components/organisms/DashboardInterface.vue';
 import LobbyInterface from '@/components/organisms/LobbyInterface.vue';
+import identificationController from '@/controllers/IdentityController';
 
 
 export default {
@@ -37,81 +38,206 @@ export default {
 
   data() {
     return {
-      lobbyPlayers: [
+      isLoggedIn: false,
+      playerId: null,
+      roles: [],
+      loading: true,
+      dashboardData:{
+        
+        lobbyPlayers: [
+          {
+            displayName: "PlayerOne",
+            avg: 24.50,
+            playerId: "player-001",
+            challangeId: "challenge-001"
+          },
+          {
+            displayName: "DartMaster",
+            avg: 18.75,
+            playerId: "player-002",
+            challangeId: "challenge-002"
+          },
+          {
+            displayName: "Bullseye",
+            avg: 32.40,
+            playerId: "player-003",
+            challangeId: "challenge-003"
+          },
+          {
+            displayName: "PlayerOne",
+            avg: 24.50,
+            playerId: "player-001",
+            challangeId: "challenge-001"
+          },
+          {
+            displayName: "DartMaster",
+            avg: 18.75,
+            playerId: "player-002",
+            challangeId: "challenge-002"
+          },
+          {
+            displayName: "Bullseye",
+            avg: 32.40,
+            playerId: "player-003",
+            challangeId: "challenge-003"
+          },
+          {
+            displayName: "PlayerOne",
+            avg: 24.50,
+            playerId: "player-001",
+            challangeId: "challenge-001"
+          },
+          {
+            displayName: "DartMaster",
+            avg: 18.75,
+            playerId: "player-002",
+            challangeId: "challenge-002"
+          },
+          {
+            displayName: "Bullseye",
+            avg: 32.40,
+            playerId: "player-003",
+            challangeId: "challenge-003"
+          },
+          {
+            displayName: "PlayerOne",
+            avg: 24.50,
+            playerId: "player-001",
+            challangeId: "challenge-001"
+          },
+          {
+            displayName: "DartMaster",
+            avg: 18.75,
+            playerId: "player-002",
+            challangeId: "challenge-002"
+          },
+          {
+            displayName: "Bullseye",
+            avg: 32.40,
+            playerId: "player-003",
+            challangeId: "challenge-003"
+          }
+        ],
+
+        stats: {
+        avg: [
+          51.4, 46.8, 57.1, 52.0, 54.3,
+          62.5, 48.2, 55.7, 43.9, 59.8,
+          53.2, 66.1, 49.5, 56.4, 47.3,
+          60.2, 52.8, 44.6, 58.9, 54.1
+        ],
+
+        avg_9D: [
+          60.3, 52.8, 68.4, 55.1, 63.7,
+          48.5, 58.2, 72.6, 41.3, 65.8,
+          54.2, 61.7, 45.9, 69.3, 51.4,
+          57.8, 63.1, 49.2, 74.5, 56.6
+        ],
+
+        avg_12D: [
+          58.2, 55.4, 64.1, 57.8, 61.5,
+          67.3, 52.6, 59.4, 49.8, 63.2,
+          60.7, 70.1, 54.3, 62.8, 56.1,
+          65.4, 58.9, 51.7, 68.2, 60.5
+        ],
+
+        avg_15D: [
+          55.6, 50.2, 59.8, 53.4, 57.1,
+          64.2, 56.8, 62.5, 47.9, 68.1,
+          58.4, 66.7, 52.1, 60.9, 55.3,
+          69.4, 54.7, 49.6, 63.8, 57.2
+        ],
+
+        avg_18D: [
+          53.1, 48.5, 56.2, 51.0, 54.6,
+          60.8, 52.3, 58.7, 45.2, 62.4,
+          55.9, 64.3, 50.6, 57.1, 52.8,
+          61.5, 56.2, 47.4, 59.6, 53.8
+        ]
+      },
+
+
+      matches: [
         {
-          displayName: "PlayerOne",
-          avg: 24.50,
-          playerId: "player-001",
-          challangeId: "challenge-001"
+          matchId: 'match-001',
+          p1: { name: 'PlayerOne', sets: 3, legs: 9, avg: 58.42 },
+          p2: { name: 'DartMaster', sets: 3, legs: 12, avg: 61.35 }
         },
         {
-          displayName: "DartMaster",
-          avg: 18.75,
-          playerId: "player-002",
-          challangeId: "challenge-002"
+          matchId: 'match-002',
+          p1: { name: 'PlayerOne', sets: 2, legs: 7, avg: 54.81 },
+          p2: { name: 'Bullseye', sets: 1, legs: 5, avg: 49.62 }
         },
         {
-          displayName: "Bullseye",
-          avg: 32.40,
-          playerId: "player-003",
-          challangeId: "challenge-003"
-        },
-         {
-          displayName: "PlayerOne",
-          avg: 24.50,
-          playerId: "player-001",
-          challangeId: "challenge-001"
+          matchId: 'match-003',
+          p1: { name: 'PlayerOne', sets: 1, legs: 3, avg: 47.93 },
+          p2: { name: 'TheDarter', sets: 0, legs: 2, avg: 63.18 }
         },
         {
-          displayName: "DartMaster",
-          avg: 18.75,
-          playerId: "player-002",
-          challangeId: "challenge-002"
+          matchId: 'match-004',
+          p1: { name: 'PlayerOne', sets: 3, legs: 9, avg: 60.25 },
+          p2: { name: 'Triple20', sets: 1, legs: 4, avg: 52.74 }
         },
         {
-          displayName: "Bullseye",
-          avg: 32.40,
-          playerId: "player-003",
-          challangeId: "challenge-003"
-        },
-         {
-          displayName: "PlayerOne",
-          avg: 24.50,
-          playerId: "player-001",
-          challangeId: "challenge-001"
+          matchId: 'match-005',
+          p1: { name: 'PlayerOne', sets: 2, legs: 8, avg: 56.37 },
+          p2: { name: 'CheckoutKing', sets: 1, legs: 6, avg: 53.91 }
+        }
+      ],
+
+
+      tournaments: [
+        {
+          tournamentId: 'tournament-001',
+          name: 'Summer Darts Open',
+          timestamp: '2026-10-15T18:00:00',
+          location: {
+            street: 'Musterstraße',
+            houseNumber: '12',
+            plz: '30159',
+            city: 'Hannover'
+          }
         },
         {
-          displayName: "DartMaster",
-          avg: 18.75,
-          playerId: "player-002",
-          challangeId: "challenge-002"
-        },
-        {
-          displayName: "Bullseye",
-          avg: 32.40,
-          playerId: "player-003",
-          challangeId: "challenge-003"
-        },
-         {
-          displayName: "PlayerOne",
-          avg: 24.50,
-          playerId: "player-001",
-          challangeId: "challenge-001"
-        },
-        {
-          displayName: "DartMaster",
-          avg: 18.75,
-          playerId: "player-002",
-          challangeId: "challenge-002"
-        },
-        {
-          displayName: "Bullseye",
-          avg: 32.40,
-          playerId: "player-003",
-          challangeId: "challenge-003"
+          tournamentId: 'tournament-002',
+          name: 'Winter Championship',
+          timestamp: '2026-09-20T14:30:00',
+          location: {
+            street: 'Dartallee',
+            houseNumber: '5',
+            plz: '30449',
+            city: 'Hannover'
+          }
         }
       ]
+      }
     };
+  },
+
+  
+  async mounted() {
+    try {
+      // get current
+      const session = await identificationController.getSession();
+
+      if (!session.loggedIn) {
+        this.$router.push('/login');
+        return;
+      }
+
+      this.isLoggedIn = true;
+      this.playerId = session.playerId;
+      this.roles = session.roles;
+
+      // get dashboard data, update data object
+      // get lobby data (parrallel request), update data object
+      // this.dashboardData = await playerController.getDashboardData();
+
+    } catch (error) {
+      console.error('Dashboard initialization failed:', error);
+    } finally {
+      this.loading = false;
+    }
   },
 
   methods: {
