@@ -5,7 +5,6 @@
 <style>
 /* App.vue */
 #app {
-  min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
@@ -16,11 +15,16 @@ main {
   display: flex;
 }
 
-/* no scrolling */
-/*html, body {
-  overflow: hidden;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-}*/
+html,
+body,
+#app {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+}
+
+#app {
+    height: 100dvh;
+}
 </style>
