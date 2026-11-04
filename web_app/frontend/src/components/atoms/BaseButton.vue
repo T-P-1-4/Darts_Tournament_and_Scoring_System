@@ -4,7 +4,10 @@
       v-if="to"
       :to="to"
       class="output-button"
-      :class="{ 'output-button--active': active }"
+      :class="{
+        'output-button--active': active,
+        'output-button--danger': danger
+      }"
     >
       {{ text }}
     </RouterLink>
@@ -13,7 +16,10 @@
       v-else
       type="button"
       class="output-button"
-      :class="{ 'output-button--active': active }"
+      :class="{
+        'output-button--active': active,
+        'output-button--danger': danger
+      }"
       @click="$emit('click')"
     >
       {{ text }}
@@ -44,12 +50,16 @@ export default {
       type: Boolean,
       default: false,
     },
+    danger: {
+      type: Boolean,
+      default: false
+    }
   },
 
   emits: ['click'],
 };
-</script>
 
+</script>
 
 <style scoped>
 .base-button {
@@ -110,9 +120,35 @@ export default {
   border-color: var(--color-primary);
 }
 
-.output-button--active:hover{
-  background-color: var( --color-primary);
+.output-button--active:hover {
+  background-color: var(--color-primary);
   color: var(--color-surface-raised);
   border-color: var(--color-border);
 }
+
+.output-button--danger {
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .output-button--danger:hover {
+    background-color: var(--color-danger);
+    color: var(--color-on-danger);
+    border-color: var(--color-danger-hover);
+  }
+}
+
+.output-button--danger:active,
+.output-button--danger.output-button--active {
+  background-color: var(--color-danger-active);
+  color: var(--color-on-danger);
+  border-color: var(--color-danger-active);
+}
+
+.output-button--danger:focus-visible {
+  outline-color: var(--color-danger);
+}
+
 </style>
