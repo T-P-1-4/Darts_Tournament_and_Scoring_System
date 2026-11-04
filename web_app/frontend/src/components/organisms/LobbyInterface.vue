@@ -5,17 +5,24 @@
       <h2>Account</h2>
     </div>
 
-    <div class= "delete-btn"> 
+    <div class= "btn-wrapper"> 
         <BaseButton
             text="Delete Account"
             :danger="true"
         />
         
     </div>
-    <div class= "delete-btn"> 
+    <div class= "btn-wrapper"> 
         <BaseButton
               text="Export Profile Data"
               :active="false"
+        />
+    </div>
+
+    <div class= "btn-wrapper"> 
+        <BaseButton
+            text="Logout"
+            :active="true"
         />
     </div>
     
@@ -48,6 +55,7 @@
       <BaseButton
         text="Create Game"
         :active="true"
+        :to="'/config'"
         @click="$emit('create-game')"
       />
     </div>
@@ -179,7 +187,7 @@ export default {
   margin-top:  0.5rem;
 }
 
-.delete-btn {
+.btn-wrapper {
     padding: 10px;
 }
 </style>

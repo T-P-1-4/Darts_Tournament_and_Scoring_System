@@ -6,13 +6,16 @@
             </div>
 
             <h3>Select game mode</h3>
-            <RadioButtonList :options="['Local', 'Bot', 'Online']" :selected-index="0" @change="onModeChange" />
+            <div class="actions">
+                <RadioButtonList :options="availableModes" :selected-index="selectedModeIndex" @change="onModeChange" />
+            </div>
 
             <template v-if="selectedModeIndex !== 2">
                 <h3>Set your name</h3>
                 <div class="game-mode">
                     <BaseInput :model-value="nameA" @update:model-value="nameA = $event" />
-                    <BaseInput v-if="selectedModeIndex === 0" :model-value="nameB" @update:model-value="nameB = $event" />
+                    <BaseInput v-if="selectedModeIndex === 0" :model-value="nameB"
+                        @update:model-value="nameB = $event" />
                 </div>
             </template>
 
@@ -26,7 +29,7 @@
                     @change="onDropdownChange" />
             </div>
 
-            <p>Single In - Double Out</p>
+            <p>{{ gameRulesDescription }}</p>
 
             <h3>Select the start score of your game</h3>
 
@@ -62,6 +65,7 @@ import BaseDropdown from '@/components/atoms/BaseDropdown.vue';
 import NumberSelector from '@/components/molecules/NumberSelector.vue';
 import BaseInput from '@/components/atoms/BaseInput.vue';
 import RadioButtonList from '@/components/molecules/RadioButtonList.vue';
+import identificationController from '@/controllers/IdentityController';
 
 export default defineComponent({
     name: 'LocalGameConfigView',
@@ -77,6 +81,8 @@ export default defineComponent({
 
     data() {
         return {
+            isLoggedIn: false,
+            playerId: null,
             // 0 = Local, 1 = Bot, 2 = Online 
             selectedModeIndex: 0,
 
@@ -109,6 +115,37 @@ export default defineComponent({
                 botLevel: null,
             },
         };
+    },
+
+    computed: {
+        availableModes() {
+            return this.isLoggedIn
+                ? ['Local', 'Bot', 'Online']
+                : ['Local', 'Bot'];
+        },
+
+        gameRulesDescription() {
+            const startModes = {
+                SI: 'Single In',
+                DI: 'Double In',
+                MI: 'Master In'
+            };
+
+            const endModes = {
+                SO: 'Single Out',
+                DO: 'Double Out',
+                MO: 'Master Out'
+            };
+
+            return `${startModes[this.gameConfig.config.startMode]} - ${endModes[this.gameConfig.config.endMode]}`;
+        }
+    },
+
+    async mounted() {
+        const session = await identificationController.getSession();
+
+        this.isLoggedIn = session.loggedIn;
+        this.playerId = session.playerId;
     },
 
     methods: {
@@ -146,13 +183,19 @@ export default defineComponent({
         onModeChange({ selectedIndex, value }) {
             console.log('Index:', selectedIndex);
             console.log('Auswahl:', value);
+
+            // online for logged in useres
+            if (selectedIndex === 2 && !this.isLoggedIn) {
+                this.selectedModeIndex = 0;
+                return;
+            }
+
             this.selectedModeIndex = selectedIndex;
         },
 
         readConfigFromQuery() {
             const q = this.$route.query;
 
-            // Query-Werte können String, Array oder undefined sein
             const str = (key) => {
                 const v = Array.isArray(q[key]) ? q[key][0] : q[key];
                 return v === undefined || v === null || v === '' ? null : String(v);
@@ -192,26 +235,39 @@ export default defineComponent({
 
                 referee: str('referee'),
 
-                // Wenn gesetzt, ist Player 2 ein Bot
+                //if set is player 2 a bot
                 botLevel: num('botLevel'),
             };
         },
 
-        startGame() {
+        async startGame() {
+
             const modes = ['local', 'bot', 'online'];
             const mode = modes[this.selectedModeIndex];
 
-            // Namen aus den Inputs übernehmen, nur wenn sie benötigt werden
-            // Local: A + B, Bot: nur A, Online: keine
+            // use legal session
+            if (mode === 'online') {
+                const hasAccess = await identificationController.hasAccess();
+
+                if (!hasAccess) {
+                    this.isLoggedIn = false;
+                    this.playerId = null;
+                    this.selectedModeIndex = 0;
+
+                    await this.$router.push('/login');
+                    return;
+                }
+            }
+
             this.gameConfig.mode = mode;
             this.gameConfig.displayNameA = mode !== 'online' ? this.nameA.trim() : '';
             this.gameConfig.displayNameB = mode === 'local' ? this.nameB.trim() : '';
 
             const { sets, legs, startMode, endMode, startScore } = this.gameConfig.config;
 
-            // Query aufbauen (Bot = mode local + botLevel, da es keinen mode 'bot' gibt)
+            // Query build 
             const query = {
-                mode: mode === 'bot' ? 'local' : mode,
+                mode: mode === 'bot' ? 'local' : mode, //TODO impement bot mode
                 sets,
                 legs,
                 startMode,
@@ -222,11 +278,12 @@ export default defineComponent({
             if (this.gameConfig.displayNameA) {
                 query.displayNameA = this.gameConfig.displayNameA;
             }
+
             if (this.gameConfig.displayNameB) {
                 query.displayNameB = this.gameConfig.displayNameB;
             }
+
             if (mode === 'bot') {
-                // Platzhalter, bis es eine Auswahl für das Bot-Level gibt
                 query.botLevel = this.gameConfig.botLevel ?? 1;
             }
 
