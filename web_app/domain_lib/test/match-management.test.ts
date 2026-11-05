@@ -11,7 +11,10 @@ import {
   MatchStatus,
   MatchConfig,
   PlayerId,
-  BoardId
+  BoardId,
+  Challenge,
+  ChallengeStatus,
+  ChallengeId,
  } from "../dist/index.js";
 
 describe("Match-Management Tests", () => {
@@ -263,6 +266,114 @@ describe("Match-Management Tests", () => {
 
     });
 
+    
+describe("Challenge Tests", () => {
+
+    test("Challenge creation", () => {
+        const challenge = Challenge.create({
+            challengeId: ChallengeId.generate(),
+            challenger: PlayerId.generate(),
+            config: MatchConfig.create({
+                gameMode: "BO3 Sets-BO5 Legs-SIDO-501"
+            })
+        });
+
+        assert.equal(challenge.status, ChallengeStatus.OPEN);
+    });
+
+    test("Challenge accept and event", () => {
+        const challenge = Challenge.create({
+            challengeId: ChallengeId.generate(),
+            challenger: PlayerId.generate(),
+            config: MatchConfig.create({
+                gameMode: "BO3 Sets-BO5 Legs-SIDO-501"
+            })
+        });
+
+        challenge.accept(PlayerId.generate());
+
+        assert.equal(challenge.status, ChallengeStatus.ACCEPTED);
+
+        const events = challenge.pullDomainEvents();
+
+        assert.equal(events.length, 1);
+        assert.equal(events[0].type, "ChallengeAccepted");
+    });
+
+    test("Challenge cancel and event", () => {
+        const challenger = PlayerId.generate();
+
+        const challenge = Challenge.create({
+            challengeId: ChallengeId.generate(),
+            challenger,
+            config: MatchConfig.create({
+                gameMode: "BO3 Sets-BO5 Legs-SIDO-501"
+            })
+        });
+
+        challenge.cancel(challenger);
+
+        assert.equal(challenge.status, ChallengeStatus.CANCELLED);
+
+        const events = challenge.pullDomainEvents();
+
+        assert.equal(events.length, 1);
+        assert.equal(events[0].type, "ChallengeCancelled");
+    });
+
+    test("Only challenger can cancel challenge", () => {
+        const challenge = Challenge.create({
+            challengeId: ChallengeId.generate(),
+            challenger: PlayerId.generate(),
+            config: MatchConfig.create({
+                gameMode: "BO3 Sets-BO5 Legs-SIDO-501"
+            })
+        });
+
+        assert.throws(
+            () => challenge.cancel(PlayerId.generate()),
+            {
+                name: "Error"
+            }
+        );
+    });
+
+    test("Accepted challenge cannot be accepted again", () => {
+        const challenge = Challenge.create({
+            challengeId: ChallengeId.generate(),
+            challenger: PlayerId.generate(),
+            config: MatchConfig.create({
+                gameMode: "BO3 Sets-BO5 Legs-SIDO-501"
+            })
+        });
+
+        challenge.accept(PlayerId.generate());
+
+        assert.throws(
+            () => challenge.accept(PlayerId.generate()),
+            {
+                name: "Error"
+            }
+        );
+    });
+
+    test("Challenge restore from snapshot", () => {
+        const challenge = Challenge.create({
+            challengeId: ChallengeId.generate(),
+            challenger: PlayerId.generate(),
+            config: MatchConfig.create({
+                gameMode: "BO3 Sets-BO5 Legs-SIDO-501"
+            })
+        });
+
+        const snapshot = challenge.toSnapshot();
+        const restoredChallenge = Challenge.restore(snapshot);
+
+        assert.equal(restoredChallenge.status, ChallengeStatus.OPEN);
+        assert.equal(restoredChallenge.challengeId, challenge.challengeId);
+        assert.equal(restoredChallenge.pullDomainEvents().length, 0);
+    });
+
 });
 
-
+});
