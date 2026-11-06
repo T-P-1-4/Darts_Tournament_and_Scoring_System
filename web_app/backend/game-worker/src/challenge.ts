@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Challenge, ChallengeId, MatchConfig, ParticipantId, PlayerId } from 'domain-lib';
-import { D1ChallengeRepository } from './d1-challenge-repository';
+import { D1ChallengeRepository } from './challenge-repo';
 import { json, rejectBadSocket, type Env } from './env';
 import type { MatchSetup } from './match-session';
 
