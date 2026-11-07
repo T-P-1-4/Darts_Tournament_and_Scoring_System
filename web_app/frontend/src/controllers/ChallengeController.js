@@ -18,7 +18,7 @@ async function http(method, path, body) {
 
   if (!res.ok) {
     const problem = await res.json().catch(() => ({}));
-    throw new Error(problem.message ?? `Fehler ${res.status}`);
+    throw new Error(problem.error ?? problem.message ?? `Error ${res.status}`);
   }
   return res.status === 204 ? null : res.json();
 }
