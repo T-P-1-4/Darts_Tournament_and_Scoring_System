@@ -1,3 +1,36 @@
+# Merge into your existing game-worker wrangler config.
 name = "game-worker"
-main = "src/index.js"
-compatibility_date = "2026-10-30"
+main = "index.js"
+compatibility_date = "2026-10-30"   
+
+[[d1_databases]]
+binding = "DB"
+database_name = "game-db"
+database_id = "<id from wrangler d1 create>"
+migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "GAME_ROOM"
+class_name = "GameRoom"
+
+[[durable_objects.bindings]]
+name = "CHALLENGE_ROOM"
+class_name = "ChallengeRoom"
+
+# SQLite-backed classes
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom", "ChallengeRoom"]
+
+# login session + display names come from the access-worker (RPC)
+[[services]]
+binding = "ACCESS"
+service = "access-worker"
+entrypoint = "AccessRpc"
+
+# removes challenges nobody accepted
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+  ALLOWED_ORIGINS = "https://darts-tournament-and-scoring-system.pages.dev,https://identity.darts-tournament-and-scoring-system.pages.dev,https://game.darts-tournament-and-scoring-system.pages.dev"
