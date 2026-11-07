@@ -164,7 +164,7 @@ class HmacSessionTokenService {
         roles: payload.roles.map(parseRole),
         expiresAt: new Date(payload.exp * 1000),
       };
-    } catch err{
+    } catch (err) {
       console.error("token verify failed:", err);
       return null;
     }
