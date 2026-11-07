@@ -32,6 +32,9 @@ import {
   PlayerNotFoundError,
 } from "domain-lib";
 
+import { WorkerEntrypoint } from "cloudflare:workers";
+
+
 const COOKIE_NAME = "session";
 const DEFAULT_TTL_SECONDS = 3600; //1h
 
@@ -161,7 +164,7 @@ class HmacSessionTokenService {
         roles: payload.roles.map(parseRole),
         expiresAt: new Date(payload.exp * 1000),
       };
-    } catch {
+    } catch err{
       console.error("token verify failed:", err);
       return null;
     }
@@ -506,3 +509,47 @@ export default {
     }
   },
 };
+ 
+function readCookie(header, name) {
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) {
+      try {
+        return decodeURIComponent(rest.join("="));
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+ 
+// one token service per isolate
+let tokenService;
+const tokens = (env) => (tokenService ??= new HmacSessionTokenService(env.SESSION_SECRET));
+ 
+export class AccessRpc extends WorkerEntrypoint {
+  // Cookie header of the original request -> { playerId } of the logged-in player, otherwise null
+  async getSession(cookie) {
+    const token = readCookie(cookie, COOKIE_NAME);
+    if (!token) return null;
+ 
+    const session = await tokens(this.env).verify(token);
+    return session ? { playerId: session.playerId } : null; 
+  }
+ 
+  // { [playerId]: displayName } for the lobby list and the match participants
+  async getDisplayNames(playerIds) {
+    const ids = [...new Set(playerIds)].slice(0, 50);
+    if (ids.length === 0) return {};
+ 
+    const marks = ids.map((_, i) => `?${i + 1}`).join(",");
+    const { results } = await this.env.DB
+      .prepare(`SELECT player_id, username FROM players WHERE player_id IN (${marks})`)
+      .bind(...ids)
+      .all();
+ 
+    return Object.fromEntries(results.map((r) => [r.player_id, r.display_name]));
+  }
+}
