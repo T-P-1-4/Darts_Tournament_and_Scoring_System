@@ -66,6 +66,7 @@ import NumberSelector from '@/components/molecules/NumberSelector.vue';
 import BaseInput from '@/components/atoms/BaseInput.vue';
 import RadioButtonList from '@/components/molecules/RadioButtonList.vue';
 import identificationController from '@/controllers/IdentityController';
+import { ChallengeController } from '@/controllers/ChallengeController';
 
 export default defineComponent({
     name: 'LocalGameConfigView',
@@ -85,6 +86,7 @@ export default defineComponent({
             playerId: null,
             // 0 = Local, 1 = Bot, 2 = Online 
             selectedModeIndex: 0,
+            isWaitingForOpponent: false, // only for online challenge
 
             nameA: 'Player1',
             nameB: 'Player2',
@@ -257,6 +259,23 @@ export default defineComponent({
                     await this.$router.push('/login');
                     return;
                 }
+
+                if (this.isWaitingForOpponent) return;
+                this.isWaitingForOpponent = true;
+
+                console.log('[LocalGameConfigView] creating challenge', this.gameConfig.config);
+                // resolves when somebody accepts, null if cancelled or failed
+                const matchId = await ChallengeController.create(this.gameConfig.config);
+                this.isWaitingForOpponent = false;
+
+                if (matchId) {
+                    console.log('[LocalGameConfigView] challenge accepted, matchId:', matchId);
+                    await this.$router.push({ path: '/game', query: { mode: 'online', matchId } });
+                } else {
+                    console.log('[LocalGameConfigView] no game started:', ChallengeController.state.status, ChallengeController.state.error);
+                }
+                return;
+
             }
 
             this.gameConfig.mode = mode;
