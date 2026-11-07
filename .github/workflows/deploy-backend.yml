@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - identity
+      - game
 
   workflow_dispatch:
 
