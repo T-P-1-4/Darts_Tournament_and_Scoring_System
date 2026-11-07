@@ -1,13 +1,33 @@
+import { ChallengeRoom, deleteStaleChallenges, handleChallenges } from './challenge';
+import { json, type Env } from './env';
+import { connectToGame, GameRoom } from './game';
+
+// Durable Object classes have to be exported from the entry module
+export { GameRoom, ChallengeRoom };
+
 export default {
-  async fetch(request, env, ctx) {
-    return new Response(
-      "Game Worker is not implemented yet.",
-      {
-        status: 501,
-        headers: {
-          "Content-Type": "text/plain; charset=utf-8",
-        },
-      }
-    );
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+
+    // every route needs a login, the playerId always comes from the session, never from the client
+    const session = await env.ACCESS.getSession(request.headers.get('cookie'));
+    if (!session) return json({ message: 'Nicht angemeldet.' }, 401);
+
+    try {
+      // challenge games and tournament games share this one route
+      const game = url.pathname.match(/^\/api\/games\/([0-9a-f-]{36})\/ws$/i);
+      if (game) return await connectToGame(request, env, game[1], session.playerId);
+
+      return (
+        (await handleChallenges(request, env, url, session.playerId)) ??
+        json({ message: 'Nicht gefunden.' }, 404)
+      );
+    } catch (e) {
+      return json({ message: e instanceof Error ? e.message : 'Fehler.' }, 400);
+    }
   },
+
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    await deleteStaleChallenges(env);
+  }
 };
