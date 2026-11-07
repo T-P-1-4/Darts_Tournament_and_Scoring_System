@@ -1,4 +1,5 @@
 import { createSocket, wsUrl } from './socket.js';
+import { reactive } from 'vue';
 
 //************************************************************************ */
 // Challenges are always online games. This controller only talks to the

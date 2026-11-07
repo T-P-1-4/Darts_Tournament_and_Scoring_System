@@ -1,12 +1,11 @@
 # Merge into your existing game-worker wrangler config.
 name = "game-worker"
-main = "index.ts"
+main = "src/index.ts"
 compatibility_date = "2026-10-30"   
 
 [[d1_databases]]
 binding = "DB"
 database_name = "game-db"
-database_id = "<id from wrangler d1 create>"
 migrations_dir = "migrations"
 
 [[durable_objects.bindings]]
