@@ -1,4 +1,3 @@
-import { ref } from 'vue';
 import { createSocket, wsUrl } from './socket.js';
 
 //************************************************************************ */
@@ -6,6 +5,8 @@ import { createSocket, wsUrl } from './socket.js';
 // Game-Worker (REST + one WebSocket while waiting).
 // The challenger always comes from the session, never from the request body.
 //************************************************************************ */
+
+const log = (...args) => console.log('[ChallengeController]', ...args);
 
 async function http(method, path, body) {
   const res = await fetch(`/api${path}`, {
@@ -21,69 +22,122 @@ async function http(method, path, body) {
   return res.status === 204 ? null : res.json();
 }
 
-export function useChallenges() {
-  const open = ref([]);          // open challenges of other players (lobby)
-  const own = ref(null);         // my waiting challenge: { challengeId }
-  const matchId = ref(null);     // set when a game starts -> view navigates to the game
-  const error = ref(null);
+// status: idle | creating | waiting | accepted | cancelled | error   (an overlay can use this later)
+const state = reactive({ status: 'idle', challengeId: null, matchId: null, error: null, open: [] });
 
-  let socket = null;
+let socket = null;
+let finish = null;   // resolves the promise returned by create()
 
-  // one error handling for all actions
-  async function run(action) {
-    error.value = null;
-    try {
-      return await action();
-    } catch (e) {
-      error.value = e instanceof Error ? e.message : String(e);
-    }
+function setStatus(status, extra = {}) {
+  Object.assign(state, { status, ...extra });
+  log('status ->', status, extra);
+}
+
+const errorMessage = (e) => (e instanceof Error ? e.message : String(e));
+
+function closeSocket() {
+  socket?.close();
+  socket = null;
+  window.removeEventListener('pagehide', onPageHide);
+}
+
+// tab closed while waiting, do not leave the challenge in the lobby
+function onPageHide() {
+  if (state.challengeId) {
+    fetch(`/api/challenges/${state.challengeId}`, { method: 'DELETE', keepalive: true });
+  }
+}
+
+// ends the waiting. closes the socket, sets the final status, resolves create()
+function settle(status, { matchId = null, error = null } = {}) {
+  closeSocket();
+  setStatus(status, { matchId, error, challengeId: null });
+  finish?.(matchId);
+  finish = null;
+}
+
+/**
+ * Creates a challenge and waits until somebody accepts it.
+ * Resolves with the matchId, or null if it was cancelled / failed 
+ */
+async function create(config) {
+  if (state.status === 'creating' || state.status === 'waiting') {
+    log('create ignored, a challenge is already running');
+    return null;
   }
 
-  const loadOpen = () =>
-    run(async () => {
-      open.value = await http('GET', '/challenges');
-    });
+  setStatus('creating', { challengeId: null, matchId: null, error: null });
+  log('creating challenge', config);
 
-  // config = gameConfig.config of the config view
-  const create = (config) =>
-    run(async () => {
-      const { challengeId } = await http('POST', '/challenges', config);
-      own.value = { challengeId };
-      await waitForAccept(challengeId);
-    });
+  let challengeId = null;
+  try {
+    ({ challengeId } = await http('POST', '/challenges', config));
+    setStatus('waiting', { challengeId });
 
-  const accept = (challengeId) =>
-    run(async () => {
-      const result = await http('POST', `/challenges/${challengeId}/accept`);
-      matchId.value = result.matchId;
-    });
+    const result = new Promise((resolve) => { finish = resolve; });
+    window.addEventListener('pagehide', onPageHide);
 
-  const cancel = () =>
-    run(async () => {
-      if (!own.value) return;
-      await http('DELETE', `/challenges/${own.value.challengeId}`);
-      stop();
-      own.value = null;
-    });
-
-  // the challenger waits until somebody accepts
-  function waitForAccept(challengeId) {
     socket = createSocket(wsUrl(`/challenges/${challengeId}/ws`), {
+      onStatus: (connected) => log('websocket', connected ? 'connected' : 'disconnected'),
       onMessage: (msg) => {
-        if (msg.type === 'accepted') {
-          matchId.value = msg.matchId;
-          own.value = null;
-          stop();
-        }
+        log('message', msg);
+        if (msg.type === 'accepted') settle('accepted', { matchId: msg.matchId });
       }
     });
-    return socket.open();
-  }
+    await socket.open();
+    log('waiting for an opponent, challengeId:', challengeId);
 
-  function stop() {
-    socket?.close();
-    socket = null;
+    return await result;
+  } catch (e) {
+    log('create failed:', errorMessage(e));
+    // the challenge exists but nobody can wait for it
+    if (challengeId) http('DELETE', `/challenges/${challengeId}`).catch(() => { });
+    settle('error', { error: errorMessage(e) });
+    return null;
   }
-
-  return { open, own, matchId, error, loadOpen, create, accept, cancel, stop };
 }
+
+// Cancels my waiting challenge (until there is an overlay: ChallengeController.cancel() in the console)
+async function cancel() {
+  if (state.status !== 'waiting' || !state.challengeId) {
+    log('nothing to cancel');
+    return;
+  }
+
+  try {
+    await http('DELETE', `/challenges/${state.challengeId}`);
+    settle('cancelled');
+  } catch (e) {
+    // e.g. 404: somebody accepted in the meantime 
+    log('cancel failed, still waiting:', errorMessage(e));
+  }
+}
+
+// lobby side
+
+async function loadOpen() {
+  try {
+    state.open = await http('GET', '/challenges');
+    log('open challenges', state.open);
+  } catch (e) {
+    state.error = errorMessage(e);
+    log('loading challenges failed:', state.error);
+  }
+  return state.open;
+}
+
+async function accept(challengeId) {
+  try {
+    const { matchId } = await http('POST', `/challenges/${challengeId}/accept`);
+    setStatus('accepted', { matchId, error: null });
+    return matchId;
+  } catch (e) {
+    state.error = errorMessage(e);
+    log('accept failed:', state.error);
+    return null;
+  }
+}
+
+export const ChallengeController = { state, create, cancel, loadOpen, accept };
+
+if (import.meta.env?.DEV) window.ChallengeController = ChallengeController;
