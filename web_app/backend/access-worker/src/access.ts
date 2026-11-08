@@ -539,7 +539,7 @@ export class AccessRpc extends WorkerEntrypoint {
     return session ? { playerId: session.playerId } : null; 
   }
  
-  // { [playerId]: displayName } for the lobby list and the match participants
+  // { [playerId]: username } for the lobby list and the match participants
   async getDisplayNames(playerIds) {
     const ids = [...new Set(playerIds)].slice(0, 50);
     if (ids.length === 0) return {};
@@ -550,6 +550,6 @@ export class AccessRpc extends WorkerEntrypoint {
       .bind(...ids)
       .all();
  
-    return Object.fromEntries(results.map((r) => [r.player_id, r.display_name]));
+    return Object.fromEntries(results.map((r) => [r.player_id, r.username]));
   }
 }
