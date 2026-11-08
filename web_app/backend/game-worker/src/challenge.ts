@@ -135,7 +135,7 @@ async function accept(env: Env, repo: D1ChallengeRepository, id: string, me: str
 
 // No owner check here, a matchId grants nothing, the game socket only lets the two logged in player in
 function wait(request: Request, env: Env, id: string): Promise<Response> | Response {
-  return rejectBadSocket(request) ?? env.CHALLENGE_ROOM.get(env.CHALLENGE_ROOM.idFromName(id)).fetch(request);
+  return rejectBadSocket(request, env) ?? env.CHALLENGE_ROOM.get(env.CHALLENGE_ROOM.idFromName(id)).fetch(request);
 }
 
 export function deleteStaleChallenges(env: Env): Promise<unknown> {

@@ -16,7 +16,7 @@ export async function connectToGame(
   matchId: string,
   playerId: string
 ): Promise<Response> {
-  const bad = rejectBadSocket(request);
+  const bad = rejectBadSocket(request, env);
   if (bad) return bad;
 
   const headers = new Headers(request.headers);
