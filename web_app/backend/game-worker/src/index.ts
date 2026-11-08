@@ -11,13 +11,13 @@ export default {
 
     // cookie login: state-changing requests have to come from our own pages
     if (request.method !== 'GET' && !originAllowed(request, env)) {
-      return json({ message: 'Origin nicht erlaubt.' }, 403);
+      return json({ message: 'Origin not legal.' }, 403);
     }
 
     try {
       // every route needs a login, the playerId always comes from the session, never from the client
       const session = await env.ACCESS.getSession(request.headers.get('cookie'));
-      if (!session) return json({ message: 'Nicht angemeldet.' }, 401);
+      if (!session) return json({ message: 'Not LoggedIn.' }, 401);
 
       // challenge games and tournament games share this one route
       const game = url.pathname.match(/^\/api\/games\/([0-9a-f-]{36})\/ws$/i);
@@ -25,11 +25,11 @@ export default {
 
       return (
         (await handleChallenges(request, env, url, session.playerId)) ??
-        json({ message: 'Nicht gefunden.' }, 404)
+        json({ message: 'Not found' }, 404)
       );
     } catch (e) {
       console.error('request failed', e);   // also covers a failing ACCESS RPC call
-      return json({ message: e instanceof Error ? e.message : 'Fehler.' }, 400);
+      return json({ message: e instanceof Error ? e.message : 'ERROR.' }, 400);
     }
   },
 
