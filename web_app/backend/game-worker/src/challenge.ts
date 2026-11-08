@@ -40,16 +40,16 @@ export async function handleChallenges(
 async function list(env: Env, repo: D1ChallengeRepository, me: string): Promise<Response> {
   const open = (await repo.listOpen()).filter((c) => c.challengerId !== me);
   const names = await env.ACCESS.getDisplayNames(open.map((c) => c.challengerId));
-//const avgs = await env.STATISTICS.getAVG(open.map((c) => c.challengerId));
+  //const avgs = await env.STATISTICS.getAVG(open.map((c) => c.challengerId));
   return json(
-  open.map((c) => ({
-    displayName: names[c.challengerId] ?? "Unknown",
-    avg: "0.00", //TODO Fetch Avg of players  avgs[c.challengerId] ?? "0.00",
-    playerId: c.challengerId,
-    challangeId: c.challengeId,
-    gameMode: c.config.gameMode
-  }))
-);
+    open.map((c) => ({
+      displayName: names[c.challengerId] ?? "Unknown",
+      avg: "0.00", //TODO Fetch Avg of players  avgs[c.challengerId] ?? "0.00",
+      playerId: c.challengerId,
+      challangeId: c.challengeId,
+      gameMode: c.config.gameMode
+    }))
+  );
 }
 
 // values of Config.vue - the server never trusts the client
