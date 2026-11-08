@@ -10,7 +10,7 @@ interface Row {
 const toAggregate = (row: Row): Challenge =>
   Challenge.restore({
     challengeId: ChallengeId.create(row.challenge_id),
-    challenger: PlayerId.create(row.challenger_id),
+    challengerId: PlayerId.create(row.challenger_id),
     gameMode: row.game_mode,
     status: ChallengeStatus.OPEN
   });
@@ -22,7 +22,7 @@ export class D1ChallengeRepository implements ChallengeRepository {
     const s = challenge.toSnapshot();
     await this.db
       .prepare('INSERT INTO challenges (challenge_id, challenger_id, game_mode, created_at) VALUES (?1, ?2, ?3, ?4)')
-      .bind(s.challengeId, s.challenger, s.gameMode, Date.now())
+      .bind(s.challengeId, s.challengerId, s.gameMode, Date.now())
       .run();
   }
 
