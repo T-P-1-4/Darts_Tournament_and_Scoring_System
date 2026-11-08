@@ -38,16 +38,18 @@ export async function handleChallenges(
 }
 
 async function list(env: Env, repo: D1ChallengeRepository, me: string): Promise<Response> {
-  const open = (await repo.listOpen()).filter((c) => c.challenger !== me);
-  const names = await env.ACCESS.getDisplayNames(open.map((c) => c.challenger));
-
+  const open = (await repo.listOpen()).filter((c) => c.challengerId !== me);
+  const names = await env.ACCESS.getDisplayNames(open.map((c) => c.challengerId));
+//const avgs = await env.STATISTICS.getAVG(open.map((c) => c.challengerId));
   return json(
-    open.map((c) => ({
-      challengeId: c.challengeId,
-      challenger: { displayName: names[c.challenger] ?? 'Unbekannt' },
-      config: { gameMode: c.config.gameMode }
-    }))
-  );
+  open.map((c) => ({
+    displayName: names[c.challengerId] ?? "Unknown",
+    avg: "0.00", //TODO Fetch Avg of players  avgs[c.challengerId] ?? "0.00",
+    playerId: c.challengerId,
+    challangeId: c.challengeId,
+    gameMode: c.config.gameMode
+  }))
+);
 }
 
 // values of Config.vue - the server never trusts the client
@@ -77,7 +79,7 @@ async function create(request: Request, repo: D1ChallengeRepository, me: string)
 
   const challenge = Challenge.create({
     challengeId: ChallengeId.generate(),
-    challenger: PlayerId.create(me),
+    challengerId: PlayerId.create(me),
     config: MatchConfig.create({ gameMode: toGameMode(body) })
   });
   await repo.add(challenge);
@@ -88,7 +90,7 @@ async function create(request: Request, repo: D1ChallengeRepository, me: string)
 async function cancel(repo: D1ChallengeRepository, id: string, me: string): Promise<Response> {
   const challenge = await repo.findOpenById(ChallengeId.create(id));
   if (!challenge) return json({ message: 'Challenge nicht gefunden.' }, 404);
-  if (challenge.challenger !== me) return json({ message: 'Nur der Herausforderer kann abbrechen.' }, 403);
+  if (challenge.challengerId !== me) return json({ message: 'Nur der Herausforderer kann abbrechen.' }, 403);
 
   challenge.cancel(PlayerId.create(me));
   await repo.close(challenge.challengeId);
@@ -98,7 +100,7 @@ async function cancel(repo: D1ChallengeRepository, id: string, me: string): Prom
 async function accept(env: Env, repo: D1ChallengeRepository, id: string, me: string): Promise<Response> {
   const challenge = await repo.findOpenById(ChallengeId.create(id));
   if (!challenge) return json({ message: 'Challenge nicht mehr verfügbar.' }, 404);
-  if (challenge.challenger === me) {
+  if (challenge.challengerId === me) {
     return json({ message: 'Die eigene Challenge kann nicht angenommen werden.' }, 403);
   }
 
@@ -110,14 +112,14 @@ async function accept(env: Env, repo: D1ChallengeRepository, id: string, me: str
     return json({ message: 'Die Challenge wurde bereits angenommen.' }, 409);
   }
 
-  const names = await env.ACCESS.getDisplayNames([challenge.challenger, me]);
+  const names = await env.ACCESS.getDisplayNames([challenge.challengerId, me]);
   const setup: MatchSetup = {
     matchId,
     gameMode: challenge.config.gameMode,
     participantA: {
       participantId: ParticipantId.generate(),
-      playerId: challenge.challenger,
-      displayName: names[challenge.challenger] ?? 'Spieler 1'
+      playerId: challenge.challengerId,
+      displayName: names[challenge.challengerId] ?? 'Spieler 1'
     },
     participantB: {
       participantId: ParticipantId.generate(),
