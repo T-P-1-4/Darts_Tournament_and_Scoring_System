@@ -42,7 +42,7 @@ const toParticipant = (p: ParticipantDto) =>
   Participant.create({
     participantId: ParticipantId.create(p.participantId),
     playerId: PlayerId.create(p.playerId),
-    displayName: p.displayName
+    displayName: p.username
   });
 
 /**

@@ -29,19 +29,19 @@ export class Challenge {
  
   private constructor(
     private readonly _challengeId: ChallengeId,
-    private readonly _challenger: PlayerId,
+    private readonly _challengerId: PlayerId,
     private readonly _config: MatchConfig,
     private _status: ChallengeStatus
   ) {}
  
   static create(params: {
     challengeId: ChallengeId;
-    challenger: PlayerId;
+    challengerId: PlayerId;
     config: MatchConfig;
   }): Challenge {
     return new Challenge(
       params.challengeId,
-      params.challenger,
+      params.challengerId,
       params.config,
       ChallengeStatus.OPEN
     );
@@ -61,8 +61,8 @@ export class Challenge {
     return this._challengeId;
   }
  
-  get challenger(): PlayerId {
-    return this._challenger;
+  get challengerId(): PlayerId {
+    return this._challengerId;
   }
  
   get config(): MatchConfig {
@@ -86,7 +86,7 @@ export class Challenge {
   }
  
   cancel(requestedBy: PlayerId): void {
-    if (requestedBy !== this._challenger) {
+    if (requestedBy !== this._challengerId) {
       throw new Error("Only the challenger can cancel a challenge.");
     }
     this.assertOpen();
@@ -102,7 +102,7 @@ export class Challenge {
   toSnapshot(): ChallengeSnapshot {
     return {
       challengeId: this._challengeId,
-      challengerId: this._challenger,
+      challengerId: this._challengerId,
       gameMode: this._config.gameMode,
       status: this._status
     };
