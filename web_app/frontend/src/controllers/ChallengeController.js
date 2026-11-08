@@ -7,6 +7,10 @@ import { reactive } from 'vue';
 // The challenger always comes from the session, never from the request body.
 //************************************************************************ */
 
+// TEMP (debug), no automatic cleanup, the challenge stays in the database
+// Delete it by hand, the cron removes it after 60-75 min
+const KEEP_CHALLENGE = true;
+
 const log = (...args) => console.log('[ChallengeController]', ...args);
 
 async function http(method, path, body) {
@@ -44,7 +48,7 @@ function closeSocket() {
 
 // tab closed while waiting, do not leave the challenge in the lobby
 function onPageHide() {
-  if (state.challengeId) {
+  if (state.challengeId && !KEEP_CHALLENGE) {
     fetch(`/api/challenges/${state.challengeId}`, { method: 'DELETE', keepalive: true });
   }
 }
@@ -92,16 +96,21 @@ async function create(config) {
   } catch (e) {
     log('create failed:', errorMessage(e));
     // the challenge exists but nobody can wait for it
-    if (challengeId) http('DELETE', `/challenges/${challengeId}`).catch(() => { });
+    if (challengeId && !KEEP_CHALLENGE) http('DELETE', `/challenges/${challengeId}`).catch(() => { });
     settle('error', { error: errorMessage(e) });
     return null;
   }
 }
 
 // Cancels my waiting challenge (until there is an overlay: ChallengeController.cancel() in the console)
-async function cancel() {
+async function cancel({ auto = false } = {}) {
   if (state.status !== 'waiting' || !state.challengeId) {
     log('nothing to cancel');
+    return;
+  }
+  if (auto && KEEP_CHALLENGE) {
+    log('debug: challenge stays in the database');
+    settle('cancelled');   // resets the controller and closes the socket, the row stays
     return;
   }
 

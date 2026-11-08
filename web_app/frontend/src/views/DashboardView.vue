@@ -220,10 +220,12 @@ export default {
       // get current
       const session = await identificationController.getSession();
 
+      /* for development no need to return to login
       if (!session.loggedIn) {
         this.$router.push('/login');
         return;
       }
+        */
 
       this.isLoggedIn = true;
       this.playerId = session.playerId;
