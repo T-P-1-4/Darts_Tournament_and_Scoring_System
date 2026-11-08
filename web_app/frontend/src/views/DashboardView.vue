@@ -27,7 +27,7 @@ import AppFooter from '@/components/atoms/AppFooter.vue';
 import DashboardInterface from '@/components/organisms/DashboardInterface.vue';
 import LobbyInterface from '@/components/organisms/LobbyInterface.vue';
 import identificationController from '@/controllers/IdentityController';
-
+import { ChallengeController } from '@/controllers/ChallengeController';
 
 export default {
   components: {
@@ -156,7 +156,6 @@ export default {
         ]
       },
 
-
       matches: [
         {
           matchId: 'match-001',
@@ -184,7 +183,6 @@ export default {
           p2: { name: 'CheckoutKing', sets: 1, legs: 6, avg: 53.91 }
         }
       ],
-
 
       tournaments: [
         {
@@ -232,7 +230,10 @@ export default {
       this.roles = session.roles;
 
       // get dashboard data, update data object
+
       // get lobby data (parrallel request), update data object
+      this.dashboardData.lobbyPlayers = await ChallengeController.loadOpen(); //TODO later parrallel requests to backend
+
       // this.dashboardData = await playerController.getDashboardData();
 
     } catch (error) {
