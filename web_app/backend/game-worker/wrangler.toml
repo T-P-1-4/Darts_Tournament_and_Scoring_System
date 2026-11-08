@@ -33,3 +33,6 @@ crons = ["*/15 * * * *"]
 
 [vars]
   ALLOWED_ORIGINS = "https://darts-tournament-and-scoring-system.pages.dev,https://identity.darts-tournament-and-scoring-system.pages.dev,https://game.darts-tournament-and-scoring-system.pages.dev"
+
+[observability]
+enabled = true

@@ -12,19 +12,24 @@ export interface Env {
   GAME_ROOM: DurableObjectNamespace<GameRoom>;
   CHALLENGE_ROOM: DurableObjectNamespace<ChallengeRoom>;
   ACCESS: AccessRpc;
+  ALLOWED_ORIGINS: string;   // comma separated, see [vars] in wrangler.toml
 }
 
 export const json = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-// WebSocket handshakes carry the session cookie
-export function rejectBadSocket(request: Request): Response | null {
+// Requests of browsers carry an Origin header: it has to be one of our own pages
+export function originAllowed(request: Request, env: Env): boolean {
+  const origin = request.headers.get('Origin');
+  if (!origin) return true;   // no browser cross-site request
+  return env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).includes(origin);
+}
+
+// WebSocket handshakes carry the session cookie: only accept real upgrades from our own pages
+export function rejectBadSocket(request: Request, env: Env): Response | null {
   if (request.headers.get('Upgrade') !== 'websocket') {
     return new Response('Expected WebSocket', { status: 426 });
   }
-  const origin = request.headers.get('Origin');
-  if (origin && new URL(origin).host !== new URL(request.url).host) {
-    return new Response('Forbidden origin', { status: 403 });
-  }
+  if (!originAllowed(request, env)) return new Response('Forbidden origin', { status: 403 });
   return null;
 }

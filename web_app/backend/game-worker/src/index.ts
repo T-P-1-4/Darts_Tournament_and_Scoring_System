@@ -1,5 +1,5 @@
 import { ChallengeRoom, deleteStaleChallenges, handleChallenges } from './challenge';
-import { json, type Env } from './env';
+import { json, originAllowed, type Env } from './env';
 import { connectToGame, GameRoom } from './game';
 
 // Durable Object classes have to be exported from the entry module
@@ -9,11 +9,16 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    // every route needs a login, the playerId always comes from the session, never from the client
-    const session = await env.ACCESS.getSession(request.headers.get('cookie'));
-    if (!session) return json({ message: 'Nicht angemeldet.' }, 401);
+    // cookie login: state-changing requests have to come from our own pages
+    if (request.method !== 'GET' && !originAllowed(request, env)) {
+      return json({ message: 'Origin nicht erlaubt.' }, 403);
+    }
 
     try {
+      // every route needs a login, the playerId always comes from the session, never from the client
+      const session = await env.ACCESS.getSession(request.headers.get('cookie'));
+      if (!session) return json({ message: 'Nicht angemeldet.' }, 401);
+
       // challenge games and tournament games share this one route
       const game = url.pathname.match(/^\/api\/games\/([0-9a-f-]{36})\/ws$/i);
       if (game) return await connectToGame(request, env, game[1], session.playerId);
@@ -23,6 +28,7 @@ export default {
         json({ message: 'Nicht gefunden.' }, 404)
       );
     } catch (e) {
+      console.error('request failed', e);   // also covers a failing ACCESS RPC call
       return json({ message: e instanceof Error ? e.message : 'Fehler.' }, 400);
     }
   },

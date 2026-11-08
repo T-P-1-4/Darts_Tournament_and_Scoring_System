@@ -32,6 +32,15 @@ export async function proxyToGame(request: Request, env: Env): Promise<Response>
     return jsonError(405, "Method not allowed.", { Allow: route.methods.join(", ") });
   }
 
-  // game-worker expects the /api prefix 
-  return env.GAME.fetch(new Request(`https://game-worker/api/${path}${url.search}`, request));
+  if (!env.GAME) {
+    return jsonError(500, "Service binding GAME is missing in this Pages deployment.");
+  }
+
+  // game-worker expects the /api prefix
+  try {
+    return await env.GAME.fetch(new Request(`https://game-worker/api/${path}${url.search}`, request));
+  } catch (e) {
+    console.error("game-worker not reachable", e);
+    return jsonError(502, "game-worker is not reachable.");
+  }
 }
