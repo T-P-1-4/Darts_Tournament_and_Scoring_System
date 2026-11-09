@@ -360,8 +360,15 @@ export function useGameSession(params) {
 
         if (!currentMatch._isFinished) {
           leg.value = createLeg(currentMatch);
-        } else{
-          router.push('/dashboard'); //TODO rout first to stats view of the match
+        } else{ // TODO rout first to stats view of the match
+          if (mode === "quick" || mode === "local"){
+            router.push('/'); 
+          } else if (mode == "online") {
+            router.push('/dashboard'); 
+          } else{
+            // TODO handle tournement routing 
+          }
+          
         }
       }
     }
