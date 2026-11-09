@@ -9,6 +9,7 @@ import {
   ScoringRuleService
 } from 'domain-lib';
 import { createSocket, wsUrl } from './socket.js';
+import { useRouter } from 'vue-router';
 
 //************************************************************************ */
 // 1. API Cloudflare-Workers
@@ -267,6 +268,7 @@ const toParticipant = p =>
 //************************************************************************ */
 
 export function useGameSession(params) {
+  const router = useRouter();
   const mode = params.mode ?? 'quick';
   const remote = REMOTE_MODES.has(mode);
 
@@ -358,6 +360,8 @@ export function useGameSession(params) {
 
         if (!currentMatch._isFinished) {
           leg.value = createLeg(currentMatch);
+        } else{
+          router.push('/dashboard'); //TODO rout first to stats view of the match
         }
       }
     }
