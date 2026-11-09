@@ -1,4 +1,12 @@
 <template>
+    <LoadingOverlay 
+        :visible="isWaitingForOpponent" 
+        :loading="true" 
+        :cancelable="true" 
+        text="wait for a second Player..."
+        @cancel="cancelAction" 
+    />
+
     <div class="container">
         <main class="home">
             <div class="textbox">
@@ -195,6 +203,14 @@ export default defineComponent({
             this.selectedModeIndex = selectedIndex;
         },
 
+        async cancelAction() {
+            console.log('[LocalGameConfigView] cancelling challenge');
+
+            this.isWaitingForOpponent = false;
+
+            await ChallengeController.cancel();
+        },
+
         readConfigFromQuery() {
             const q = this.$route.query;
 
@@ -264,15 +280,38 @@ export default defineComponent({
                 this.isWaitingForOpponent = true;
 
                 console.log('[LocalGameConfigView] creating challenge', this.gameConfig.config);
-                // resolves when somebody accepts, null if cancelled or failed
-                const matchId = await ChallengeController.create(this.gameConfig.config);
-                this.isWaitingForOpponent = false;
+                
+                try {
+                    // resolves when somebody accepts, null if cancelled or failed
+                    const matchId = await ChallengeController.create(
+                        this.gameConfig.config
+                    );
 
-                if (matchId) {
-                    console.log('[LocalGameConfigView] challenge accepted, matchId:', matchId);
-                    await this.$router.push({ path: '/game', query: { mode: 'online', matchId } });
-                } else {
-                    console.log('[LocalGameConfigView] no game started:', ChallengeController.state.status, ChallengeController.state.error);
+                    // Ignore result if user already cancelled
+                    if (!this.isWaitingForOpponent) return;
+
+                    if (matchId) {
+                        console.log(
+                            '[LocalGameConfigView] challenge accepted, matchId:',
+                            matchId
+                        );
+
+                        await this.$router.push({
+                            path: '/game',
+                            query: { mode: 'online', matchId }
+                        });
+                    } else {
+                        console.log(
+                            '[LocalGameConfigView] no game started:',
+                            ChallengeController.state.status,
+                            ChallengeController.state.error
+                        );
+                    }
+
+                } catch (error) {
+                    console.error('[LocalGameConfigView] challenge failed:', error);
+                } finally {
+                    this.isWaitingForOpponent = false;
                 }
                 return;
 
