@@ -57,73 +57,85 @@ export default {
             displayName: "PlayerOne",
             avg: 24.50,
             playerId: "player-001",
-            challengeId: "challenge-001"
+            challengeId: "challenge-001",
+            gameMode: "BO5 Sets-BO3 Legs-SIDO-501"
           },
           {
             displayName: "DartMaster",
             avg: 18.75,
             playerId: "player-002",
-            challengeId: "challenge-002"
+            challengeId: "challenge-002",
+            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
           },
           {
             displayName: "Bullseye",
             avg: 32.40,
             playerId: "player-003",
-            challengeId: "challenge-003"
+            challengeId: "challenge-003",
+            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
           },
           {
             displayName: "PlayerOne",
             avg: 24.50,
             playerId: "player-001",
-            challengeId: "challenge-001"
+            challengeId: "challenge-001",
+            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
           },
           {
             displayName: "DartMaster",
             avg: 18.75,
             playerId: "player-002",
-            challengeId: "challenge-002"
+            challengeId: "challenge-002",
+            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
           },
           {
             displayName: "Bullseye",
             avg: 32.40,
             playerId: "player-003",
-            challengeId: "challenge-003"
+            challengeId: "challenge-003",
+            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
           },
           {
             displayName: "PlayerOne",
             avg: 24.50,
             playerId: "player-001",
-            challengeId: "challenge-001"
+            challengeId: "challenge-001",
+            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
           },
           {
             displayName: "DartMaster",
             avg: 18.75,
             playerId: "player-002",
-            challengeId: "challenge-002"
+            challengeId: "challenge-002",
+            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
           },
           {
             displayName: "Bullseye",
             avg: 32.40,
             playerId: "player-003",
-            challengeId: "challenge-003"
+            challengeId: "challenge-003",
+            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
           },
           {
             displayName: "PlayerOne",
             avg: 24.50,
             playerId: "player-001",
-            challengeId: "challenge-001"
+            challengeId: "challenge-001",
+            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
           },
           {
             displayName: "DartMaster",
             avg: 18.75,
             playerId: "player-002",
-            challengeId: "challenge-002"
+            challengeId: "challenge-002",
+            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
           },
           {
             displayName: "Bullseye",
             avg: 32.40,
             playerId: "player-003",
-            challengeId: "challenge-003"
+            challengeId: "challenge-003",
+            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
           }
         ],
 
@@ -227,12 +239,12 @@ export default {
       // get current
       const session = await identificationController.getSession();
 
-      /* for development no need to return to login
+      // for development no need to return to login
       if (!session.loggedIn) {
         this.$router.push('/login');
         return;
       }
-        */
+      
 
       this.isLoggedIn = true;
       this.playerId = session.playerId;
