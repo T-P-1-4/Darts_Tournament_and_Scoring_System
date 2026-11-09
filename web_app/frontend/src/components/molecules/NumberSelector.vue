@@ -84,7 +84,7 @@ export default defineComponent({
     },
 
     decrement() {
-      if (this.currentValue < this.min) return;
+      if (this.currentValue <= this.min) return;
 
       this.currentValue = this.currentValue - this.step;
       this.$emit('change', this.currentValue);
