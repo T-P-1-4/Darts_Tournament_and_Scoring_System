@@ -8,6 +8,7 @@ import {
   MatchId,
   ScoringRuleService
 } from 'domain-lib';
+import { createSocket, wsUrl } from './socket.js';
 
 //************************************************************************ */
 // 1. API Cloudflare-Workers
@@ -106,7 +107,7 @@ async function resolveLocal(p) {
 // tournament: get displayname/ username via API 
 async function resolveTournament(p) {
   if (!p.tournamentId || !p.participantIdA || !p.participantIdB) {
-    throw new Error('Turniermodus braucht tournamentId, participantIdA und participantIdB');
+    throw new Error('Tournament needs tournamentId, participantIdA und participantIdB');
   }
   const [a, b] = await Promise.all([
     api.getTournamentParticipant(p.tournamentId, p.participantIdA),
@@ -121,16 +122,31 @@ async function resolveTournament(p) {
   };
 }
 
-async function resolveOnline() {
-  throw new Error('Onlinemodus noch nicht implementiert');
-}
-
 const resolvers = {
   quick: resolveLocal,
   local: resolveLocal,
-  tournament: resolveTournament,
-  online: resolveOnline
+  tournament: resolveTournament
 };
+
+
+// Modes whose match lives on the game-worker (one Durable Object per match, same route
+// for challenge and tournament games). The server holds the state: this client only sends
+// commands and applies what the server confirms.
+// TODO  add 'tournament' here  resolveTournament / persistToBackend.
+
+/**
+   WS /api/games/:matchId/ws
+   client -> server  { type: 'command', requestId, command }
+                     command = { type:'visit', score, usedDarts, isRest } | { type:'undo' } | { type:'switchPlayer' }
+   server -> client  { type: 'sync', matchId, config: { gameMode }, participantA, participantB,
+                       you, commands: [{ seq, command }] }   full state on every (re)connect;
+                       participantX = { participantId, playerId, displayName };
+                       you = my participantId, or null = may enter for both (referee / shared device)
+                     { type: 'applied', seq, command, requestId? }   to everybody
+                     { type: 'rejected', requestId, reason }         to the sender only
+                     { type: 'error', reason }                       fatal
+*/
+const REMOTE_MODES = new Set(['online']);
 
 //************************************************************************ */
 // 3. Sync: MatchSetup -> Match, create Leg, Interface-Data
@@ -243,12 +259,16 @@ function toInterfaceData(match, leg) {
   };
 }
 
+const toParticipant = p =>
+  Participant.create({ participantId: p.participantId, playerId: p.playerId, displayName: p.displayName });
+
 //************************************************************************ */
 // 4. Composable for the View
 //************************************************************************ */
 
 export function useGameSession(params) {
   const mode = params.mode ?? 'quick';
+  const remote = REMOTE_MODES.has(mode);
 
   const status = ref('idle');      // idle | loading | ready | error
   const error = ref(null);         // Error at loading
@@ -258,12 +278,28 @@ export function useGameSession(params) {
   const leg = shallowRef(null);    // Error caused by no Domain Object
   const version = ref(0);          // increase after each mutation
 
+  // remote only
+  const connected = ref(true);        // websocket state
+  const myParticipantId = ref(null);  // my side, null = may enter for both players
+  let socket = null;
+  let lastSeq = 0;                    // last server command applied
+
   let syncQueue = Promise.resolve(); // queuing sync calls like api
 
   async function start() {
     status.value = 'loading';
     error.value = null;
     try {
+      if (remote) {
+        if (!params.matchId) throw new Error('online mode needs matchId');
+        socket = createSocket(wsUrl(`/games/${params.matchId}/ws`), {
+          onMessage: handleMessage,
+          onStatus: s => { connected.value = s; }
+        });
+        await socket.open();       // status becomes 'ready' with the first 'sync'
+        return;
+      }
+
       const resolve = resolvers[mode];
       if (!resolve) throw new Error(`Unknown resolver: ${mode}`);
 
@@ -274,6 +310,7 @@ export function useGameSession(params) {
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e);
       status.value = 'error';
+      socket?.close();
     }
   }
 
@@ -290,6 +327,13 @@ export function useGameSession(params) {
   const result = computed(() => {
     version.value;
     return match.value?._result ?? null;
+  });
+
+  // TODO in frontend remote: the view disables the input while it is not my turn 
+  const isMyTurn = computed(() => {
+    version.value;
+    if (!remote || !myParticipantId.value) return true;
+    return leg.value?.activePlayer() === myParticipantId.value;
   });
 
 
@@ -321,11 +365,83 @@ export function useGameSession(params) {
     return events;
   }
 
+  // one place that changes the domain objects from a command (server sync replay + applied)
+  function applyCommand(command) {
+    if (command.type === 'visit') return applyVisit(Number(command.score), command.usedDarts, command.isRest);
+    if (command.type === 'undo') return leg.value.deleteLastVisit();
+    if (command.type === 'switchPlayer') return leg.value.changeStartingParticipant();
+    throw new Error(`Unknown command: ${command.type}`);
+  }
+
+  //  remote: messages from the game-worker 
+
+  function handleMessage(msg) {
+    try {
+      if (msg.type === 'sync') handleSync(msg);
+      else if (msg.type === 'applied') handleApplied(msg);
+      else if (msg.type === 'error') throw new Error(msg.reason);
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e);
+      status.value = 'error';
+      socket.close();
+    }
+  }
+
+  // full state: rebuild Match and replay the command history
+  function handleSync(msg) {
+    const newMatch = buildMatch({
+      matchId: MatchId.create(msg.matchId),
+      tournamentId: msg.tournamentId ?? null,
+      config: MatchConfig.create({ gameMode: msg.config.gameMode }),
+      participantA: toParticipant(msg.participantA),
+      participantB: toParticipant(msg.participantB)
+    });
+    match.value = newMatch;
+    leg.value = createLeg(newMatch);
+    myParticipantId.value = msg.you;
+
+    lastSeq = 0;
+    for (const entry of msg.commands) {
+      applyCommand(entry.command);
+      lastSeq = entry.seq;
+    }
+    inputError.value = null;
+    status.value = 'ready';
+    version.value++;
+  }
+
+  function handleApplied({ seq, command }) {
+    if (seq <= lastSeq) return;
+    try {
+      if (seq !== lastSeq + 1) throw new Error('Gap in command sequence');
+      applyCommand(command);
+      lastSeq = seq;
+      inputError.value = null;
+      version.value++;
+    } catch (e) {
+      console.error('Out of sync, requesting full state:', e);
+      socket.reconnect();
+    }
+  }
+
+  // the state changes when the server confirms
+  async function send(command) {
+    try {
+      await socket.request({ type: 'command', command });
+    } catch (e) {
+      inputError.value = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  function stop() {
+    socket?.close();
+  }
+
   
   // quick / local:only on client side
   async function persistNothing() { }
 
-  // tournament / online: send Events to backend, in order
+  // tournament: send Events to backend, in order
   // is a call missed it will wait in order and try netxt time
   const unsent = [];
 
@@ -353,14 +469,14 @@ export function useGameSession(params) {
   const persisters = {
     quick: persistNothing,
     local: persistNothing,
-    tournament: persistToBackend,
-    online: persistToBackend
+    tournament: persistToBackend
   };
 
   // input from Scoring Interface View
   async function submitThrow(value, isRest = false, usedDarts = 3) {
     inputError.value = null;
     if (status.value !== 'ready' || !leg.value || match.value._isFinished) return;
+    if (remote) return send({ type: 'visit', score: Number(value), usedDarts, isRest });
 
     let events = [];
     try {
@@ -396,6 +512,7 @@ export function useGameSession(params) {
     if (status.value !== 'ready' || !leg.value || match.value?._isFinished) {
       return;
     }
+    if (remote) return send({ type: 'undo' });
 
     try {
       await undoHandlers[mode]();
@@ -410,8 +527,7 @@ export function useGameSession(params) {
   const undoHandlers = {
     quick: undoVisitLocally,
     local: undoVisitLocally,
-    tournament: undoVisitOnBackend,
-    online: undoVisitOnBackend
+    tournament: undoVisitOnBackend
   }
 
 
@@ -429,9 +545,8 @@ export function useGameSession(params) {
   // Switch Player 
 
   async function switchPlayer() {
-    //TODO api call for online and tournament mode
-
     if (!leg.value) return;
+    if (remote) return send({ type: 'switchPlayer' });
     leg.value.changeStartingParticipant();
     version.value++;
   }
@@ -446,7 +561,10 @@ export function useGameSession(params) {
     isFinished,
     result,
     interfaceData,
+    connected,
+    isMyTurn,
     start,
+    stop,            // call in onUnmounted
     submitThrow,
     submitRest,
     submitCheckout,
