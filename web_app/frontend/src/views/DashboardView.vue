@@ -57,73 +57,73 @@ export default {
             displayName: "PlayerOne",
             avg: 24.50,
             playerId: "player-001",
-            challangeId: "challenge-001"
+            challengeId: "challenge-001"
           },
           {
             displayName: "DartMaster",
             avg: 18.75,
             playerId: "player-002",
-            challangeId: "challenge-002"
+            challengeId: "challenge-002"
           },
           {
             displayName: "Bullseye",
             avg: 32.40,
             playerId: "player-003",
-            challangeId: "challenge-003"
+            challengeId: "challenge-003"
           },
           {
             displayName: "PlayerOne",
             avg: 24.50,
             playerId: "player-001",
-            challangeId: "challenge-001"
+            challengeId: "challenge-001"
           },
           {
             displayName: "DartMaster",
             avg: 18.75,
             playerId: "player-002",
-            challangeId: "challenge-002"
+            challengeId: "challenge-002"
           },
           {
             displayName: "Bullseye",
             avg: 32.40,
             playerId: "player-003",
-            challangeId: "challenge-003"
+            challengeId: "challenge-003"
           },
           {
             displayName: "PlayerOne",
             avg: 24.50,
             playerId: "player-001",
-            challangeId: "challenge-001"
+            challengeId: "challenge-001"
           },
           {
             displayName: "DartMaster",
             avg: 18.75,
             playerId: "player-002",
-            challangeId: "challenge-002"
+            challengeId: "challenge-002"
           },
           {
             displayName: "Bullseye",
             avg: 32.40,
             playerId: "player-003",
-            challangeId: "challenge-003"
+            challengeId: "challenge-003"
           },
           {
             displayName: "PlayerOne",
             avg: 24.50,
             playerId: "player-001",
-            challangeId: "challenge-001"
+            challengeId: "challenge-001"
           },
           {
             displayName: "DartMaster",
             avg: 18.75,
             playerId: "player-002",
-            challangeId: "challenge-002"
+            challengeId: "challenge-002"
           },
           {
             displayName: "Bullseye",
             avg: 32.40,
             playerId: "player-003",
-            challangeId: "challenge-003"
+            challengeId: "challenge-003"
           }
         ],
 
