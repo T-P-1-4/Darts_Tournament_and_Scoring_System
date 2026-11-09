@@ -39,7 +39,7 @@
           :key="item.playerId"
           :displayName="item.displayName"
           :average="String(item.avg)"
-          @click="handlePlay(item.challengeId)"
+          @click="handlePlay(item)"
         />
       </div>
 
