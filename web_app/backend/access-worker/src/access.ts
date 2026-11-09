@@ -540,7 +540,7 @@ export class AccessRpc extends WorkerEntrypoint {
   }
  
   // { [playerId]: username } for the lobby list and the match participants
-  async getDisplayNames(playerIds) {
+  async getUsernames(playerIds) {
     const ids = [...new Set(playerIds)].slice(0, 50);
     if (ids.length === 0) return {};
  

@@ -39,14 +39,14 @@ export async function handleChallenges(
 
 async function list(env: Env, repo: D1ChallengeRepository, me: string): Promise<Response> {
   const open = (await repo.listOpen()).filter((c) => c.challengerId !== me);
-  const names = await env.ACCESS.getDisplayNames(open.map((c) => c.challengerId));
+  const names = await env.ACCESS.getUsernames(open.map((c) => c.challengerId));
   //const avgs = await env.STATISTICS.getAVG(open.map((c) => c.challengerId));
   return json(
     open.map((c) => ({
       displayName: names[c.challengerId] ?? "Unknown",
       avg: "0.00", //TODO Fetch Avg of players  avgs[c.challengerId] ?? "0.00",
       playerId: c.challengerId,
-      challangeId: c.challengeId,
+      challengeId: c.challengeId,
       gameMode: c.config.gameMode
     }))
   );
@@ -112,7 +112,7 @@ async function accept(env: Env, repo: D1ChallengeRepository, id: string, me: str
     return json({ message: 'Die Challenge wurde bereits angenommen.' }, 409);
   }
 
-  const names = await env.ACCESS.getDisplayNames([challenge.challengerId, me]);
+  const names = await env.ACCESS.getUsernames([challenge.challengerId, me]);
   const setup: MatchSetup = {
     matchId,
     gameMode: challenge.config.gameMode,

@@ -4,7 +4,7 @@ import type { ChallengeRoom } from './challenge';
 // Implemented by the access-worker (WorkerEntrypoint) 
 export interface AccessRpc {
   getSession(cookie: string | null): Promise<{ playerId: string } | null>;
-  getDisplayNames(playerIds: string[]): Promise<Record<string, string>>;
+  getUsernames(playerIds: string[]): Promise<Record<string, string>>;
 }
 
 export interface Env {
