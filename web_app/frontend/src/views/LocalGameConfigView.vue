@@ -75,6 +75,7 @@ import BaseInput from '@/components/atoms/BaseInput.vue';
 import RadioButtonList from '@/components/molecules/RadioButtonList.vue';
 import identificationController from '@/controllers/IdentityController';
 import { ChallengeController } from '@/controllers/ChallengeController';
+import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
 
 export default defineComponent({
     name: 'LocalGameConfigView',
@@ -85,7 +86,8 @@ export default defineComponent({
         BaseDropdown,
         NumberSelector,
         BaseInput,
-        RadioButtonList
+        RadioButtonList,
+        LoadingOverlay
     },
 
     data() {
@@ -206,7 +208,7 @@ export default defineComponent({
         async cancelAction() {
             console.log('[LocalGameConfigView] cancelling challenge');
 
-            this.isWaitingForOpponent = false;
+            console.log('[LocalGameConfigView] cancelling challenge');
 
             await ChallengeController.cancel();
         },
