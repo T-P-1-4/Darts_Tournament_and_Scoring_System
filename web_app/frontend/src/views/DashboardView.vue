@@ -13,7 +13,6 @@
         <LobbyInterface
           :data="dashboardData.lobbyPlayers"
           @play="onPlay"
-          @create-game="createGame"
         />
       </div>
 
@@ -50,6 +49,7 @@ export default {
       playerId: null,
       roles: [],
       loading: true,
+      accepting: false,
       dashboardData:{
         
         lobbyPlayers: [
@@ -253,14 +253,29 @@ export default {
   },
 
   methods: {
-    onPlay(payload) {
-      console.log("Start challenge:", payload);
-    },
+    async onPlay({ challengeId }) {
+      if (this.accepting) return;           // double click
+      this.accepting = true;
+      console.log('Start challenge:', challengeId);
 
-    createGame() {
-      console.log("Create new game");
-    }
+      try {
+        const matchId = await ChallengeController.accept(challengeId);
+
+        if (matchId) {
+          await this.$router.push({ path: '/game', query: { mode: 'online', matchId } });
+        } else {
+          // somebody was faster or the challenge is cancelled -> refresh the lobby
+          console.log('accept failed:', ChallengeController.state.error);
+          ChallengeController.loadOpen().then((players) => {
+            this.dashboardData.lobbyPlayers = players;
+          });
+        }
+      } finally {
+        this.accepting = false;
+      }
+    },
   }
+
 };
 </script>
 

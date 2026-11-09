@@ -56,7 +56,6 @@
         text="Create Game"
         :active="true"
         :to="'/config'"
-        @click="$emit('create-game')"
       />
     </div>
 
@@ -82,12 +81,11 @@ export default {
     }
   },
 
-  emits: ['create-game', 'play'],
+  emits: ['play'],
 
   methods: {
     handlePlay(item) {
       this.$emit('play', {
-        playerId: item.playerId,
         challangeId: item.challangeId
       });
     }
