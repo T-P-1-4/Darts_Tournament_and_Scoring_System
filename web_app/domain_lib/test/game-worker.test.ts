@@ -161,10 +161,10 @@ describe("Game Worker E2E", () => {
       assert.ok(idsOf(forBob).includes(challengeId as string), "bob sees the challenge");
       assert.ok(!idsOf(forAlice).includes(challengeId as string), "alice does not see her own");
 
-      // names come from the access-worker (AccessRpc.getDisplayNames)
+      // names come from the access-worker (AccessRpc.getUsernames)
       const entry = (forBob.data as any).find((c: any) => c.challengeId === challengeId);
-      assert.equal(entry.config.gameMode, "BO1 Sets-BO3 Legs-SIDO-501");
-      assert.notEqual(entry.challenger.displayName, "Unbekannt");
+      assert.equal(entry.gameMode, "BO1 Sets-BO3 Legs-SIDO-501");
+      assert.equal(entry.displayName, alice.name);
     });
 
     test("should not let the challenger accept the own challenge", async () => {

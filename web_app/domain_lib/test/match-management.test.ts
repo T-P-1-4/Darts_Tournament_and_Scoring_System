@@ -301,17 +301,17 @@ describe("Challenge Tests", () => {
     });
 
     test("Challenge cancel and event", () => {
-        const challenger = PlayerId.generate();
+        const challengerId = PlayerId.generate();
 
         const challenge = Challenge.create({
             challengeId: ChallengeId.generate(),
-            challenger,
+            challengerId,
             config: MatchConfig.create({
                 gameMode: "BO3 Sets-BO5 Legs-SIDO-501"
             })
         });
 
-        challenge.cancel(challenger);
+        challenge.cancel(challengerId);
 
         assert.equal(challenge.status, ChallengeStatus.CANCELLED);
 
@@ -360,7 +360,7 @@ describe("Challenge Tests", () => {
     test("Challenge restore from snapshot", () => {
         const challenge = Challenge.create({
             challengeId: ChallengeId.generate(),
-            challenger: PlayerId.generate(),
+            challengerId: PlayerId.generate(),
             config: MatchConfig.create({
                 gameMode: "BO3 Sets-BO5 Legs-SIDO-501"
             })
