@@ -85,6 +85,8 @@ export default {
 
   methods: {
     handlePlay(item) {
+      console.log("item", item);
+      console.log("id:", item.challengeId);
       this.$emit('play', {
         challengeId: item.challengeId
       });
