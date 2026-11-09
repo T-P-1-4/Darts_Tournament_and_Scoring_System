@@ -10,7 +10,7 @@
             </span>
         </div>
 
-        <BaseButton text="Play" :active="false" />
+        <BaseButton text="Play" :active="false" @click="$emit('handle-click')"/>
 
         <div class="lobby-item__mode-container">
             <span class="lobby-item__mode">
@@ -44,6 +44,8 @@ export default {
             default: ""
         }
     },
+
+    emits: ["handle-click"],
 
     computed: {
         parsedGameMode() {
