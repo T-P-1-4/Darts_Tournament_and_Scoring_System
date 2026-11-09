@@ -39,6 +39,7 @@
           :key="item.playerId"
           :displayName="item.displayName"
           :average="String(item.avg)"
+          :gameMode="item.gameMode"
           @click="handlePlay(item)"
         />
       </div>
@@ -85,8 +86,6 @@ export default {
 
   methods: {
     handlePlay(item) {
-      console.log("item", item);
-      console.log("id:", item.challengeId);
       this.$emit('play', {
         challengeId: item.challengeId
       });
