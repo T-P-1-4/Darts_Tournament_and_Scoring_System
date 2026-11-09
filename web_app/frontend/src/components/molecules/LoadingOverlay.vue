@@ -145,7 +145,7 @@ export default {
 
       document.body.style.overflow = 'hidden';
 
-      // Erst alle Listener entfernen, damit keine Duplikate entstehen.
+      // Remove all listener
       this.removeKeyboardListeners();
 
       if (this.keyboardBlocked) {
@@ -153,7 +153,7 @@ export default {
         window.addEventListener('keypress', this.blockKeyboard, true);
         window.addEventListener('keyup', this.blockKeyboard, true);
       } else {
-        // Checkout: Nur die Tasten 1, 2 und 3 abfangen.
+        // Checkout, only allow 1, 2, 3 
         window.addEventListener('keydown', this.handleCheckoutKey, true);
       }
     },

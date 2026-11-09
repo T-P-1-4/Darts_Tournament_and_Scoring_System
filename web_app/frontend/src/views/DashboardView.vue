@@ -1,6 +1,12 @@
 <template>
   <div class="page-layout">
 
+    <LoadingOverlay
+      :visible="loading"
+      text="Data is Loading..."
+      :loading="true"
+    />
+
     <div class="content-layout">
 
       <div class="main-content">
@@ -28,12 +34,14 @@ import DashboardInterface from '@/components/organisms/DashboardInterface.vue';
 import LobbyInterface from '@/components/organisms/LobbyInterface.vue';
 import identificationController from '@/controllers/IdentityController';
 import { ChallengeController } from '@/controllers/ChallengeController';
+import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
 
 export default {
   components: {
     LobbyInterface,
     AppFooter,
-    DashboardInterface
+    DashboardInterface,
+    LoadingOverlay
   },
 
   data() {
@@ -215,6 +223,7 @@ export default {
   
   async mounted() {
     try {
+      
       // get current
       const session = await identificationController.getSession();
 
