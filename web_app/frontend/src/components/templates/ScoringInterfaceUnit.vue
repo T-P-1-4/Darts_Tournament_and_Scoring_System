@@ -12,6 +12,7 @@
     @check-rest-event="handleRestEvent"
     @check-undo-event="handleUndoEvent"
     @check-hold-event="handleHoldEvent"
+    @mousedown="$event.preventDefault()"
   />
 </template>
 

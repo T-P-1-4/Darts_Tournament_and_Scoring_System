@@ -12,6 +12,7 @@
         <div class="board-left">
           <ShortcutBoard 
             @shortcut-event="handleShortcutEvent"
+            @mousedown="$event.preventDefault()"
           />
         </div>
 
@@ -21,6 +22,7 @@
             @board-event="handleBoardEvent" 
             @number-event="handleNumberEvent"
             @on-hold="handleOnHold"
+            @mousedown="$event.preventDefault()"
           />
         </div>
       </div>

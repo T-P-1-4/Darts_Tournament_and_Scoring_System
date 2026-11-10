@@ -10,6 +10,7 @@
         :key="shortcut"
         :text="shortcut"
         @score-click="handleScoreClick"
+        @mousedown="$event.preventDefault()"
       />
     </div>
   </div>

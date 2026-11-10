@@ -5,6 +5,7 @@
       :hold-enabled="isCheckable(1)"
       @score-click="handleScoreClick"
       @on-hold="handleOnHold"
+      @mousedown="$event.preventDefault()"
     />
 
     <ScoringButton text="2"
@@ -12,6 +13,7 @@
       :hold-enabled="isCheckable(2)"
       @score-click="handleScoreClick"
       @on-hold="handleOnHold"
+      @mousedown="$event.preventDefault()"
     />
 
     <ScoringButton text="3"
@@ -19,25 +21,26 @@
       :hold-enabled="isCheckable(3)"
       @score-click="handleScoreClick"
       @on-hold="handleOnHold"
+      @mousedown="$event.preventDefault()"
     />
   </div>
 
   <div class="button-row">
-    <ScoringButton text="4" @score-click="handleScoreClick" />
-    <ScoringButton text="5" @score-click="handleScoreClick" />
-    <ScoringButton text="6" @score-click="handleScoreClick" />
+    <ScoringButton text="4" @score-click="handleScoreClick" @mousedown="$event.preventDefault()" />
+    <ScoringButton text="5" @score-click="handleScoreClick" @mousedown="$event.preventDefault()" />
+    <ScoringButton text="6" @score-click="handleScoreClick" @mousedown="$event.preventDefault()" />
   </div>
 
   <div class="button-row">
-    <ScoringButton text="7" @score-click="handleScoreClick" />
-    <ScoringButton text="8" @score-click="handleScoreClick" />
-    <ScoringButton text="9" @score-click="handleScoreClick" />
+    <ScoringButton text="7" @score-click="handleScoreClick" @mousedown="$event.preventDefault()" />
+    <ScoringButton text="8" @score-click="handleScoreClick" @mousedown="$event.preventDefault()" />
+    <ScoringButton text="9" @score-click="handleScoreClick" @mousedown="$event.preventDefault()" />
   </div>
 
   <div class="button-row">
-    <ScoringButton text="<" @score-click="handleScoreClick" />
-    <ScoringButton text="0" @score-click="handleScoreClick" />
-    <ScoringButton text="✓" @score-click="handleScoreClick" />
+    <ScoringButton text="<" @score-click="handleScoreClick" @mousedown="$event.preventDefault()" />
+    <ScoringButton text="0" @score-click="handleScoreClick" @mousedown="$event.preventDefault()" />
+    <ScoringButton text="✓" @score-click="handleScoreClick" @mousedown="$event.preventDefault()" />
   </div>
 </template>
 
