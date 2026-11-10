@@ -115,6 +115,7 @@ export default {
 
   emits: ["switch-player-event"]
 };
+
 </script>
 
 <style scoped>
@@ -131,7 +132,7 @@ export default {
 .scoring-history-scroll {
   max-height: 160px;
   overflow-x: hidden;
-  overflow-y: auto;   
+  overflow-y: auto;
   scrollbar-color: var(--color-primary) var(--color-surface);
   scrollbar-width: thin;
 }
@@ -155,33 +156,50 @@ export default {
 }
 
 .scoring-history .scoring-history-side :deep(th),
-.scoring-history .scoring-history-side :deep(td),
-.scoring-history-darts th,
-.scoring-history-darts td {
+.scoring-history-darts th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+
   box-sizing: border-box;
-  height: 46px;
-  padding: 10px clamp(2px, 1.5vw, 12px);
+  height: 44px;
+  padding: 0 clamp(2px, 1.5vw, 12px);
+
   text-align: center;
   vertical-align: middle;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: clamp(0.8rem, 3.5vw, 1rem);
-  letter-spacing: 0;
-  border: 0;
-}
 
-.scoring-history .scoring-history-side :deep(th),
-.scoring-history-darts th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  height: 44px;
+  font-size: clamp(1rem, 3.5vw, 2rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+
   color: var(--color-primary);
   background: var(--color-surface-raised);
-  font-weight: 700;
-  border-bottom: 0;
+
+  border: 0;
   box-shadow: inset 0 -1px 0 var(--color-primary);
+}
+
+.scoring-history .scoring-history-side :deep(td),
+.scoring-history-darts td {
+  box-sizing: border-box;
+  height: 46px;
+  padding: 10px clamp(2px, 1.5vw, 12px);
+
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  font-size: clamp(1.5rem, 3.5vw, 3rem);
+  font-weight: 700;
+  letter-spacing: 0;
+
+  border: 0;
 }
 
 .scoring-history-side:first-child {
@@ -209,7 +227,7 @@ export default {
 .scoring-history-side :deep(.base-table) {
   width: 100%;
   min-width: 0;
-  overflow: visible;   
+  overflow: visible;
   border: 0;
 }
 
