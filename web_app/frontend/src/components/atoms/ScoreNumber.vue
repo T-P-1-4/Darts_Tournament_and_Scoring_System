@@ -63,8 +63,9 @@ export default {
 .scoring-number p {
   margin: 0;
   color: var(--color-primary);
-  font-size: 11vw; /**TODO scale for other devices or dynamically */
+  font-size: 12vw; /**TODO scale for other devices or dynamically */
   line-height: 1;
+  font-weight: 800;
 }
 
 /*active*/
