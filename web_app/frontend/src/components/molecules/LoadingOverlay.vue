@@ -29,6 +29,23 @@
             />
           </div>
 
+          <div
+            v-if="!loading && danger"
+            class="danger-buttons"
+          >
+            <BaseButton
+              text="Cancel"
+              :active="true"
+              @click="$emit('cancel')"
+            />
+
+            <BaseButton
+              :text="dangerText"
+              :danger="true"
+              @click="$emit('danger')"
+            />
+          </div>
+
         </div>
       </div>
     </Transition>
@@ -45,7 +62,7 @@ export default {
     BaseButton
   },
 
-  emits: ['cancel', 'checkout'],
+  emits: ['cancel', 'checkout', 'danger'],
 
   props: {
     visible: {
@@ -71,7 +88,15 @@ export default {
     checkoutPossibilities: {
       type: Array,
       default: ()=> [1,2,3]
-    }
+    },
+    danger: {
+      type: Boolean,
+      default: false,
+    },
+    dangerText: {
+      type: String,
+      default: 'Delete',
+    },
   },
 
   data() {
@@ -242,6 +267,13 @@ export default {
 .overlay-enter-from,
 .overlay-leave-to {
   opacity: 0;
+}
+
+.danger-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
 }
 
 @keyframes spin {
