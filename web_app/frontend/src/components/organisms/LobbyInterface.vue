@@ -1,30 +1,5 @@
 <template>
   <div class="lobby-interface">
-
-    <div class="lobby-header">
-      <h2>Account</h2>
-    </div>
-
-    <div class= "btn-wrapper"> 
-        <BaseButton
-            text="Delete Account"
-            :danger="true"
-        />
-        
-    </div>
-    <div class= "btn-wrapper"> 
-        <BaseButton
-              text="Export Profile Data"
-              :active="false"
-        />
-    </div>
-
-    <div class= "btn-wrapper"> 
-        <BaseButton
-            text="Logout"
-            :active="true"
-        />
-    </div>
     
 
     <div class="lobby-header">
@@ -40,7 +15,7 @@
           :displayName="item.displayName"
           :average="String(item.avg)"
           :gameMode="item.gameMode"
-          @click="handlePlay(item)"
+          @handle-click="handlePlay(item)"
         />
       </div>
 
