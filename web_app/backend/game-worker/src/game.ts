@@ -5,10 +5,11 @@ import { MatchSession, type Command, type MatchSetup } from './match-session';
 //   WS /api/games/:matchId/ws      one route for challenge games and (later) tournament games
 //
 //   client -> server  { type: 'command', requestId, command }
+//                     { type: 'cancel', requestId }              any player, whether on turn or not
 //   server -> client  { type: 'sync', matchId, config, participantA, participantB, you, commands }
 //                     { type: 'applied', seq, command, requestId? }
 //                     { type: 'rejected', requestId, reason }
-// TODO add an cancalled while game is Running
+//                     { type: 'cancelled', by, requestId? }     either player cancelled: the match is deleted, to both
 
 export async function connectToGame(
   request: Request,
@@ -34,6 +35,7 @@ export class GameRoom extends DurableObject<Env> {
   private setup?: MatchSetup;
   private session?: MatchSession;
   private commands: { seq: number; command: Command }[] = [];
+  private cancelling = false;   // a cancel is running or done
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -92,6 +94,11 @@ export class GameRoom extends DurableObject<Env> {
     try {
       const msg = JSON.parse(String(raw));
       requestId = msg.requestId;
+      if (!this.session) throw new Error('Das Spiel existiert nicht mehr.');   // cancelled
+      if (msg.type === 'cancel') {
+        await this.cancelMatch(ws, requestId);
+        return;
+      }
       if (msg.type !== 'command') return;
 
       const command = msg.command as Command;
@@ -114,7 +121,35 @@ export class GameRoom extends DurableObject<Env> {
     }
   }
 
-  // only the player which turn it is enter, undo only for the player who entered the last visit
+  // Either player may cancel at any time (no turn check), but not a finished match
+  // A cancelled matchs row in D1 and the storage of this object are deleted
+  private async cancelMatch(ws: WebSocket, requestId?: string): Promise<void> {
+    if (this.cancelling) return;   // the opponent cancelled at the same moment, that one answers both
+    if (this.session!.isFinished) throw new Error('Das Match ist bereits beendet.');
+
+    this.cancelling = true;
+    try {
+      await this.deleteFromD1();
+    } catch (e) {
+      this.cancelling = false;
+      throw e;
+    }
+
+    const message = { type: 'cancelled', by: this.ctx.getTags(ws)[0] };
+    ws.send(JSON.stringify({ ...message, requestId }));
+    for (const peer of this.ctx.getWebSockets()) {
+      if (peer !== ws) peer.send(JSON.stringify(message));
+    }
+
+    // nothing left to remember
+    this.setup = undefined;
+    this.session = undefined;
+    this.commands = [];
+    await this.ctx.storage.deleteAll();
+    for (const peer of this.ctx.getWebSockets()) peer.close(1000, 'cancelled');
+  }
+
+  // only the player whose turn it is may enter, undo only for the player who entered the last visit
   private authorize(participantId: string, command: Command): void {
     const { leg } = this.session!;
 
@@ -150,5 +185,9 @@ export class GameRoom extends DurableObject<Env> {
       // the Durable Object keeps the truth, the next leg writes the row again
       console.error('D1 save failed', e);
     }
+  }
+
+  private async deleteFromD1(): Promise<void> {
+    await this.env.DB.prepare('DELETE FROM games WHERE match_id = ?1').bind(this.setup!.matchId).run();
   }
 }

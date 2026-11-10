@@ -45,8 +45,8 @@
 </template>
 
 <script>
-import { ref, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
+import { ref, onMounted, watch, onUnmounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 
 import ScoringInterfaceUnit from '@/components/templates/ScoringInterfaceUnit.vue';
 import AppFooter from '@/components/atoms/AppFooter.vue';
@@ -92,17 +92,29 @@ export default {
 
   setup() {
     const route = useRoute();
+    const router = useRouter();
 
     // All URI params go to Session, Resolvers use what they need
-    const { status, error, interfaceData,
-            start, submitThrow, submitRest,
-            submitCheckout, undoVisit, switchPlayer 
-          } = useGameSession({ ...route.query });
+    const {
+      status, error, interfaceData,
+      start, submitThrow, submitRest,
+      submitCheckout, undoVisit, switchPlayer,
+      cancelled, cancelGame: cancelOnServer, stop
+    } = useGameSession({ ...route.query });
 
     const showOverlay = ref(false);
-    const checkoutPossibilities = ref([1,2,3]);
+    const checkoutPossibilities = ref([1, 2, 3]);
+
+    // the opponent cancelled: tell the player, then back to the dashboard
+    watch(cancelled, (value) => {
+      if (value && !value.byMe) {
+        console.log('the opponent cancelled the game');   // or an overlay
+        router.push('/dashboard');
+      }
+    });
 
     onMounted(start);
+    onUnmounted(stop);
 
     function handleRestEvent(value) {
       console.log('Rest:', value);
@@ -177,6 +189,7 @@ export default {
       status,
       error,
       interfaceData,
+      cancelOnServer,
       showOverlay,
       checkoutPossibilities,
       submitThrow,
@@ -190,7 +203,6 @@ export default {
 
   methods: {
     toggelScoringButtons(){
-      //TODO change visability of ScoringBoards
       if (this.menuItems[0].text === "Hide Scoring Section"){
         this.menuItems[0].text = "Show Scoring Section";
       }
@@ -205,17 +217,15 @@ export default {
     },
 
     async cancelGame() {
-      // TODO cancel Match mid game
       try {
-        console.log('cancel Game'); 
-        //await Gamecontroller.deleteAccount();
-        //router.push("/dashboard");
+        if (await this.cancelOnServer()) { // true if cancelled
+          await this.$router.push('/dashboard');
+        }
       } catch (err) {
-        console.log("Error while Delete Game: ", err);
+        console.log('Error while cancelling the game: ', err);
       } finally {
         this.askForCancel = false;
       }
-      
     },
 
     async connectToMicrocontroller(){

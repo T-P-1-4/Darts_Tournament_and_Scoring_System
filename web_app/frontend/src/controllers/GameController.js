@@ -108,7 +108,7 @@ async function resolveLocal(p) {
 // tournament: get displayname/ username via API 
 async function resolveTournament(p) {
   if (!p.tournamentId || !p.participantIdA || !p.participantIdB) {
-    throw new Error('Tournament needs tournamentId, participantIdA und participantIdB');
+    throw new Error('Turniermodus needs tournamentId, participantIdA and participantIdB');
   }
   const [a, b] = await Promise.all([
     api.getTournamentParticipant(p.tournamentId, p.participantIdA),
@@ -129,24 +129,23 @@ const resolvers = {
   tournament: resolveTournament
 };
 
-
 // Modes whose match lives on the game-worker (one Durable Object per match, same route
 // for challenge and tournament games). The server holds the state: this client only sends
 // commands and applies what the server confirms.
-// TODO  add 'tournament' here  resolveTournament / persistToBackend.
-
-/**
-   WS /api/games/:matchId/ws
-   client -> server  { type: 'command', requestId, command }
-                     command = { type:'visit', score, usedDarts, isRest } | { type:'undo' } | { type:'switchPlayer' }
-   server -> client  { type: 'sync', matchId, config: { gameMode }, participantA, participantB,
-                       you, commands: [{ seq, command }] }   full state on every (re)connect;
-                       participantX = { participantId, playerId, displayName };
-                       you = my participantId, or null = may enter for both (referee / shared device)
-                     { type: 'applied', seq, command, requestId? }   to everybody
-                     { type: 'rejected', requestId, reason }         to the sender only
-                     { type: 'error', reason }                       fatal
-*/
+// Later: add 'tournament' here and remove resolveTournament / persistToBackend.
+//
+//   WS /api/games/:matchId/ws
+//   client -> server  { type: 'command', requestId, command }
+//                     { type: 'cancel', requestId }                  any player, on turn or not
+//                     command = { type:'visit', score, usedDarts, isRest } | { type:'undo' } | { type:'switchPlayer' }
+//   server -> client  { type: 'sync', matchId, config: { gameMode }, participantA, participantB,
+//                       you, commands: [{ seq, command }] }   full state on every (re)connect;
+//                       participantX = { participantId, playerId, displayName };
+//                       you = my participantId, or null = may enter for both (referee / shared device)
+//                     { type: 'applied', seq, command, requestId? }   to everybody
+//                     { type: 'rejected', requestId, reason }         to the sender only
+//                     { type: 'error', reason }                       fatal
+//                     { type: 'cancelled', by, requestId? }           a player cancelled, to everybody
 const REMOTE_MODES = new Set(['online']);
 
 //************************************************************************ */
@@ -155,7 +154,7 @@ const REMOTE_MODES = new Set(['online']);
 
 function buildMatch(setup) {
   const match = Match.create({
-    matchId: MatchId.generate(),
+    matchId: setup.matchId ?? MatchId.generate(),
     tournamentId: setup.tournamentId,
     config: setup.config,
     participantA: setup.participantA,
@@ -283,6 +282,7 @@ export function useGameSession(params) {
   // remote only
   const connected = ref(true);        // websocket state
   const myParticipantId = ref(null);  // my side, null = may enter for both players
+  const cancelled = ref(null);        // match cancelled: { by: participantId, byMe: boolean }
   let socket = null;
   let lastSeq = 0;                    // last server command applied
 
@@ -390,6 +390,7 @@ export function useGameSession(params) {
     try {
       if (msg.type === 'sync') handleSync(msg);
       else if (msg.type === 'applied') handleApplied(msg);
+      else if (msg.type === 'cancelled') handleCancelled(msg);
       else if (msg.type === 'error') throw new Error(msg.reason);
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e);
@@ -435,8 +436,31 @@ export function useGameSession(params) {
     }
   }
 
-  // the state changes when the server confirms
+  // somebody (me or the opponent) cancelled the match: nothing can be entered any more
+  function handleCancelled(msg) {
+    cancelled.value = { by: msg.by, byMe: msg.by === myParticipantId.value };
+    inputError.value = null;
+    version.value++;
+    socket.close();
+  }
+
+  // both players may cancel at any time, whoever is on turn, resolves true when the match is cancelled
+  // (the view then goes back to the dashboard), the opponent is informed through cancelled
+  async function cancelGame() {
+    if (!remote || cancelled.value) return true;   // quick / local: nothing on a server to cancel
+    try {
+      await socket.request({ type: 'cancel' });
+      return true;
+    } catch (e) {
+      if (cancelled.value) return true;   // the opponent was faster, the match is already cancelled 
+      inputError.value = e instanceof Error ? e.message : String(e);
+      return false;
+    }
+  }
+
+  // the state changes when the server confirms, a rejection ends up in inputError
   async function send(command) {
+    if (cancelled.value) return;
     try {
       await socket.request({ type: 'command', command });
     } catch (e) {
@@ -556,6 +580,8 @@ export function useGameSession(params) {
   // Switch Player 
 
   async function switchPlayer() {
+    //TODO api call for online and tournament mode
+
     if (!leg.value) return;
     if (remote) return send({ type: 'switchPlayer' });
     leg.value.changeStartingParticipant();
@@ -574,6 +600,8 @@ export function useGameSession(params) {
     interfaceData,
     connected,
     isMyTurn,
+    cancelled,
+    cancelGame,
     start,
     stop,            // call in onUnmounted
     submitThrow,
