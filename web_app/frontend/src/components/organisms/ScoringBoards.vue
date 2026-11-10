@@ -5,22 +5,24 @@
       @undo="handleUndoEvent"
     />
 
-    <div class="placeholder"></div>
+    <div v-if="visible">
+      <div class="placeholder"></div>
 
-    <div class="boards-container">
-      <div class="board-left">
-        <ShortcutBoard 
-          @shortcut-event="handleShortcutEvent"
-        />
-      </div>
+      <div class="boards-container">
+        <div class="board-left">
+          <ShortcutBoard 
+            @shortcut-event="handleShortcutEvent"
+          />
+        </div>
 
-      <div class="board-right">
-        <ButtonBoard 
-          :checkable="checkable"
-          @board-event="handleBoardEvent" 
-          @number-event="handleNumberEvent"
-          @on-hold="handleOnHold"
-        />
+        <div class="board-right">
+          <ButtonBoard 
+            :checkable="checkable"
+            @board-event="handleBoardEvent" 
+            @number-event="handleNumberEvent"
+            @on-hold="handleOnHold"
+          />
+        </div>
       </div>
     </div>
   </div>
@@ -44,6 +46,10 @@ export default {
     checkable: {
       type: Number,
       default: -1
+    },
+    visible: {
+      type: Boolean,
+      default: true
     }
   },
 

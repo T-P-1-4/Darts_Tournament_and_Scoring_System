@@ -7,6 +7,7 @@
 
   <ScoringBoards
     :checkable="activePlayerCheckable"
+    :visible="showScoringButtons"
     @check-input-event="handleInputEvent"
     @check-rest-event="handleRestEvent"
     @check-undo-event="handleUndoEvent"
@@ -28,6 +29,10 @@ export default {
   },
 
   props: {
+    showScoringButtons: {
+      type: Boolean,
+      default: true
+    },
     data: {
       type: Object,
       default: () => ({

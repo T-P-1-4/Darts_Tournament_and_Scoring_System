@@ -32,6 +32,7 @@
     <ScoringInterfaceUnit
       v-else-if="status === 'ready'"
       :data="interfaceData"
+      :show-scoring-buttons="menuItems[0].text === 'Hide Scoring Section'"
       @check-input-event="handleSubmit"
       @check-rest-event="handleRestEvent"
       @check-undo-event="handleUndoEvent"
