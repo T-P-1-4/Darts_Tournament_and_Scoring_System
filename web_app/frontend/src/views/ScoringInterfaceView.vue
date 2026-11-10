@@ -117,6 +117,7 @@ export default {
     onUnmounted(stop);
 
     function handleRestEvent(value) {
+      if (value === "") return;
       console.log('Rest:', value);
       submitRest(value);
     }
