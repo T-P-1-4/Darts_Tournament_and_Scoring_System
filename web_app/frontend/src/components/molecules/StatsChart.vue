@@ -266,7 +266,6 @@ export default {
     color: var(--color-text-muted, #777);
 }
 
-/* Popup */
 .stats-modal {
     position: fixed;
     inset: 0;
@@ -291,5 +290,13 @@ export default {
 
     background: var(--color-surface, #fff);
     border: 1px solid var(--color-primary, #6366f1);
+}
+
+@media (min-width: 1200px) {
+    .stats-chart {
+        width: 50%;
+        max-width: 900px;
+        margin: 0 auto;
+    }
 }
 </style>
