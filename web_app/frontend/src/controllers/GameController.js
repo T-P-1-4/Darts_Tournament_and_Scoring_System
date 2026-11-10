@@ -167,14 +167,21 @@ function buildMatch(setup) {
 }
 
 // creates a Leg of a Match, at start Leg 1. Legnumber increases wich each leg
-function createLeg(match) {
+function createLeg(match, lastStarter=null) {
   const legNumber = match._legOutcomes.length + 1;
-  const starter = legNumber % 2 === 1 ? match.participantA : match.participantB;
+  var starter = null;
+  if (!lastStarter){
+    starter = legNumber % 2 === 1 ? match.participantA.participantId : match.participantB.participantId;
+  }else{
+    starter = lastStarter  === match.participantB.participantId ? match.participantA.participantId : match.participantB.participantId;
+  } 
+  
+  if (!starter) throw new Error('leg needs a starting Participant');
   return Leg.create({
     matchId: match.matchId,
     legNumber,
     matchConfig: match._config,
-    startingParticipant: starter.participantId,
+    startingParticipant: starter,
     participantA: match.participantA.participantId,
     participantB: match.participantB.participantId,
     boardIdA: match._boardIds[0] ?? null,
@@ -359,10 +366,11 @@ export function useGameSession(params) {
         });
 
         if (!currentMatch._isFinished) {
-          leg.value = createLeg(currentMatch);
+          console.log(currentMatch);
+          leg.value = createLeg(currentMatch, leg.value.startingParticipant);
         } else{ // TODO rout first to stats view of the match
           if (mode === "quick" || mode === "local"){
-            router.push('/'); 
+            router.push('/config'); 
           } else if (mode == "online") {
             router.push('/dashboard'); 
           } else{
