@@ -8,6 +8,23 @@
     @checkout="handleCheckoutEvent"
   />
 
+   <LoadingOverlay
+      :visible="askForCancel"
+      text="Do you want to stop this game? The game will not be included in your stats."
+      :loading="false"
+      :danger="true"
+      danger-text="Stop Game"
+      @cancel="askForCancel = false"
+      @danger="cancelGame"
+    />
+
+  <AppHeader
+      site-name="Darts Scoring Interface"
+      navigation-name="Game Actions"
+      :menu-items="menuItems"
+      @menu-click="onMenuClick"
+    />
+
   <div class="wrapper">
     <p v-if="status === 'loading'">load Game …</p>
     <p v-else-if="status === 'error'">Error: {{ error }}</p>
@@ -34,13 +51,42 @@ import ScoringInterfaceUnit from '@/components/templates/ScoringInterfaceUnit.vu
 import AppFooter from '@/components/atoms/AppFooter.vue';
 import { useGameSession } from '@/controllers/GameController';
 import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
+import AppHeader from '@/components/molecules/AppHeader.vue';
 
 export default {
   name: 'ScoringInterfaceView',
   components: {
     ScoringInterfaceUnit,
     AppFooter,
-    LoadingOverlay
+    LoadingOverlay,
+    AppHeader
+  },
+
+  data() {
+    return {
+      askForCancel: false,
+      menuItems: [
+        {
+          id: 'hideScoringBoards',
+          text: 'Hide Scoring Section',
+          active: false,
+          action: () => this.toggelScoringButtons(),
+        }, 
+        {
+          id: 'IoT-connect',
+          text: 'Connect to E-Dartboard',
+          active: true,
+          action: () => this.connectToMicrocontroller(),
+        }, 
+        {
+          id: 'cancel',
+          text: 'Cancel Game',
+          danger: true,
+          action: () => this.askForCancelGame(),
+        },
+                  
+      ],
+    }
   },
 
   setup() {
@@ -139,6 +185,44 @@ export default {
       handleCheckoutEvent,
       handleSwitchPlayerEvent
     };
+  },
+
+  methods: {
+    toggelScoringButtons(){
+      //TODO change visability of ScoringBoards
+      if (this.menuItems[0].text === "Hide Scoring Section"){
+        this.menuItems[0].text = "Show Scoring Section";
+      }
+      else if (this.menuItems[0].text === "Show Scoring Section"){
+        this.menuItems[0].text = "Hide Scoring Section";
+      }
+      console.log("toggel");
+    },
+
+    askForCancelGame(){
+      this.askForCancel = true;
+    },
+
+    async cancelGame() {
+      // TODO cancel Match mid game
+      try {
+        console.log('cancel Game'); 
+        //await Gamecontroller.deleteAccount();
+        //router.push("/dashboard");
+      } catch (err) {
+        console.log("Error while Delete Game: ", err);
+      } finally {
+        this.askForCancel = false;
+      }
+      
+    },
+
+    async connectToMicrocontroller(){
+      console.log("add microcontroller");
+      // TODO popup for dartboard selection 
+      // TODO start WSS 
+      // handle inputs
+    }
   }
 };
 </script>
