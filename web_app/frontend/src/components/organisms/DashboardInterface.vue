@@ -1,6 +1,6 @@
 <template>
   <div class="interface">
-
+    <!-- 
     <div class="header">
       <h2>Stats</h2>
       <span class="player-count">Average & Win/Loss</span>
@@ -10,6 +10,7 @@
       <StatsChart :chart-data="data.stats" :columns="['avg', 'avg_9D', 'avg_12D', 'avg_15D', 'avg_18D']"
         :aspect-ratio="1.7" />
     </div>
+  -->
 
     <div class="header">
       <h2>Match History</h2>
@@ -51,7 +52,7 @@
 
 <script>
 import BaseButton from '../atoms/BaseButton.vue';
-import StatsChart from '../molecules/StatsChart.vue';
+//import StatsChart from '../molecules/StatsChart.vue';
 import HistoryItem from '../molecules/HistoryItem.vue';
 
 export default {
@@ -59,7 +60,7 @@ export default {
 
   components: {
     BaseButton,
-    StatsChart,
+    //StatsChart,
     HistoryItem
   },
 
