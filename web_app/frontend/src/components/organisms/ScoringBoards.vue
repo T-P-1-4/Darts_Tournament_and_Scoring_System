@@ -1,34 +1,36 @@
 <template>
-  <ScoringInputLine :value="inputScore"
-    @rest="handleRestEvent"
-    @undo="handleUndoEvent"
-  />
+  <div @keydown="handleKeydown" tabindex="0">
+    <ScoringInputLine :value="inputScore"
+      @rest="handleRestEvent"
+      @undo="handleUndoEvent"
+    />
 
-  <div class="placeholder"></div>
+    <div class="placeholder"></div>
 
-  <div class="boards-container">
-    <div class="board-left">
-      <ShortcutBoard 
-        @shortcut-event="handleShortcutEvent"
-      />
-    </div>
+    <div class="boards-container">
+      <div class="board-left">
+        <ShortcutBoard 
+          @shortcut-event="handleShortcutEvent"
+        />
+      </div>
 
-    <div class="board-right">
-      <ButtonBoard 
-       :checkable="checkable"
-        @board-event="handleBoardEvent" 
-        @number-event="handleNumberEvent"
-        @on-hold="handleOnHold"
-      />
+      <div class="board-right">
+        <ButtonBoard 
+          :checkable="checkable"
+          @board-event="handleBoardEvent" 
+          @number-event="handleNumberEvent"
+          @on-hold="handleOnHold"
+        />
+      </div>
     </div>
   </div>
 </template>
 
 <script>
-// @ is an alias to /src
 import ButtonBoard from '@/components/molecules/ButtonBoard.vue';
 import ShortcutBoard from '@/components/molecules/ShortcutBoard.vue';
 import ScoringInputLine from '../molecules/ScoringInputLine.vue';
+
 export default {
   name: "ScoringBoards",
 
@@ -50,8 +52,47 @@ export default {
       inputScore: ""
     };
   },
-   
+
+  mounted() {
+    window.addEventListener("keydown", this.handleKeydown);
+  },
+
+  beforeUnmount() {
+    window.removeEventListener("keydown", this.handleKeydown);
+  },
+
   methods: {
+    handleKeydown(event) {
+      if (
+        event.target.tagName === "INPUT" ||
+        event.target.tagName === "TEXTAREA" ||
+        event.target.isContentEditable
+      ) {
+        return;
+      }
+
+      if (/^[0-9]$/.test(event.key)) {
+        event.preventDefault();
+        this.handleNumberEvent(event.key);
+      }
+      else if (event.key === "Backspace" || event.key === "Delete") {
+        event.preventDefault();
+        this.inputScore = this.inputScore.slice(0, -1);
+      }
+      else if (event.key.toLowerCase() === "r") {
+        event.preventDefault();
+        this.handleRestEvent();
+      }
+      else if (event.key.toLowerCase() === "u") {
+        event.preventDefault();
+        this.handleUndoEvent();
+      }
+      else if (event.key === "Enter") {
+        event.preventDefault();
+        this.handleBoardEvent("Enter");
+      }
+    },
+
     handleNumberEvent(value) {
       if (this.inputScore.length < 3){
       this.inputScore += value;
