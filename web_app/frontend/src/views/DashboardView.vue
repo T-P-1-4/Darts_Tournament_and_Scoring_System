@@ -7,6 +7,16 @@
       :loading="true"
     />
 
+    <div class="header">
+      <h2>Stats</h2>
+      <span class="player-count">Average & Win/Loss</span>
+    </div>
+
+    <div class="stats-section">
+      <StatsChart :chart-data="dashboardData.stats" :columns="['avg', 'avg_9D', 'avg_12D', 'avg_15D', 'avg_18D']"
+        :aspect-ratio="3.5" />
+    </div>
+
     <div class="content-layout">
 
       <div class="main-content">
@@ -22,9 +32,8 @@
 
     </div>
 
-    <AppFooter />
-
   </div>
+  <AppFooter />
 </template>
 
 <script>
@@ -34,13 +43,15 @@ import LobbyInterface from '@/components/organisms/LobbyInterface.vue';
 import identificationController from '@/controllers/IdentityController';
 import { ChallengeController } from '@/controllers/ChallengeController';
 import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
+import StatsChart from '@/components/molecules/StatsChart.vue';
 
 export default {
   components: {
     LobbyInterface,
     AppFooter,
     DashboardInterface,
-    LoadingOverlay
+    LoadingOverlay,
+    StatsChart
   },
 
   data() {
@@ -244,7 +255,7 @@ export default {
         this.$router.push('/login');
         return;
       }
-      
+        
 
       this.isLoggedIn = true;
       this.playerId = session.playerId;
@@ -305,9 +316,11 @@ export default {
     margin: 0 auto;
     box-sizing: border-box;
     overflow: hidden;
+
+    border: 1px solid;
+    border-color: var(--color-primary);
 }
 
-/* Beide Spalten direkt nebeneinander */
 .content-layout {
     display: flex;
     flex-direction: row;
@@ -319,7 +332,6 @@ export default {
     overflow: hidden;
 }
 
-/* Linke Spalte */
 .main-content {
     display: flex;
     flex-direction: column;
@@ -338,7 +350,6 @@ export default {
     min-width: 0;
 }
 
-/* Rechte Spalte */
 .side-content {
     display: flex;
     flex-direction: column;
@@ -355,7 +366,38 @@ export default {
     border-left: 1px solid var(--color-border);
 }
 
-/* Footer */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  flex-shrink: 0;
+  padding: 12px 16px;
+
+  background: var(--color-surface-raised);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.header h2 {
+  margin: 0;
+
+  color: var(--color-primary);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.player-count {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.stats-section {
+  flex: 0 0 auto;
+  padding: 12px 16px;
+  min-width: 0;
+}
+
 .page-layout > :deep(.app-footer) {
     flex: 0 0 auto;
     width: 100%;
