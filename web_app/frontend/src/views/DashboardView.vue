@@ -7,6 +7,25 @@
       :loading="true"
     />
 
+    <LoadingOverlay
+      :visible="askForDeletion"
+      text="Do you want to delete your Account? Your game data will get anonymised"
+      :loading="false"
+      :danger="true"
+      danger-text="Delete"
+      @cancel="askForDeletion = false"
+      @danger="deleteAccount"
+    />
+
+    <AppHeader
+      site-name="Darts Dashboard"
+      navigation-name="Account"
+      :menu-items="menuItems"
+      :syncable="true"
+      :sync-action="synchronize"
+      @menu-click="onMenuClick"
+    />
+
     <div class="header">
       <h2>Stats</h2>
       <span class="player-count">Average & Win/Loss</span>
@@ -44,6 +63,8 @@ import identificationController from '@/controllers/IdentityController';
 import { ChallengeController } from '@/controllers/ChallengeController';
 import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
 import StatsChart from '@/components/molecules/StatsChart.vue';
+import AppHeader from '@/components/molecules/AppHeader.vue';
+import router from '@/router';
 
 export default {
   components: {
@@ -51,7 +72,8 @@ export default {
     AppFooter,
     DashboardInterface,
     LoadingOverlay,
-    StatsChart
+    StatsChart,
+    AppHeader
   },
 
   data() {
@@ -61,6 +83,7 @@ export default {
       roles: [],
       loading: true,
       accepting: false,
+      askForDeletion: false,
       dashboardData:{
         
         lobbyPlayers: [
@@ -239,7 +262,28 @@ export default {
           }
         }
       ]
-      }
+      },
+
+      menuItems: [
+        {
+          id: 'logout',
+          text: 'Logout',
+          active: true,
+          action: () => this.logout(),
+        },
+        {
+          id: 'export',
+          text: 'Daten exportieren',
+          action: () => this.exportData(),
+        },
+        {
+          id: 'deleteAccount',
+          text: 'Delete Account',
+          danger: true,
+          action: () => this.askForDeleteAccount(),
+        },
+        
+      ],
     };
   },
 
@@ -262,11 +306,7 @@ export default {
       this.roles = session.roles;
 
       // get dashboard data, update data object
-
-      // get lobby data (parrallel request), update data object
-      this.dashboardData.lobbyPlayers = await ChallengeController.loadOpen(); //TODO later parrallel requests to backend
-
-      // this.dashboardData = await playerController.getDashboardData();
+      await this.synchronize();
 
     } catch (error) {
       console.error('Dashboard initialization failed:', error);
@@ -297,7 +337,49 @@ export default {
         this.accepting = false;
       }
     },
-  }
+
+    async synchronize() {
+      // Hier deine Synchronisierung implementieren
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      console.log("in syncronize")
+      // get lobby data (parrallel request), update data object
+      this.dashboardData.lobbyPlayers = await ChallengeController.loadOpen(); //TODO later parrallel requests to backend
+
+      // this.dashboardData = await playerController.getDashboardData();
+    },
+
+    onMenuClick(item) {
+      console.log('Menüaktion:', item.id);
+    },
+
+    exportData() {
+      console.log('Start data Export'); //TODO add worker connection
+    },
+
+    async logout() {
+      console.log('Logout'); 
+      await identificationController.logout();
+      router.push("/");
+    },
+
+    askForDeleteAccount(){
+      this.askForDeletion = true;
+    },
+
+    async deleteAccount(){
+      try {
+        console.log("Delete account");
+        await identificationController.deleteAccount();
+        router.push("/");
+      } catch (err) {
+        console.log("Error while Delete Account: ", err);
+      } finally {
+        this.askForDeletion = false;
+      }
+    }
+  
+  },
 
 };
 </script>
