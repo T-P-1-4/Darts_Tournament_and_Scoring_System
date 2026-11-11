@@ -1,0 +1,6 @@
+export enum TournamentStatus {
+  REGISTRATION = 'REGISTRATION',
+  RUNNING = 'RUNNING',
+  CLOSED =  'CLOSED',
+  CANCELLED =  'CANCELLED',
+}

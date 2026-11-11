@@ -1,0 +1,60 @@
+import type { TournamentMatchStatus } from '../value-objects/tournament-match-status.js';
+import type { TournamentStatus } from '../value-objects/tournament-status.js';
+
+export interface TournamentAddressSnapshot {
+  zipCode: string;
+  street: string;
+  houseNumber: string;
+  city: string;
+}
+
+export interface TournamentSettingsSnapshot {
+  groupSize: number;
+  // legsToWin/setsToWin from MatchConfig.gameMode
+  groupGameMode: string;
+  koGameMode: string;
+}
+
+export interface MatchSnapshot {
+  matchId: string;
+  participantA: string;
+  participantB: string;
+  gameMode: string;
+  status: TournamentMatchStatus;
+  boardId: string | null;
+  result: { winner: string; result: string } | null;
+  referee: string | null;
+}
+
+export interface GroupSnapshot {
+  groupNumber: number;
+  participantIds: string[];
+  matches: MatchSnapshot[];
+}
+
+export interface RoundSnapshot {
+  roundNumber: number;
+  matches: MatchSnapshot[];
+}
+
+export interface ParticipantSnapshot {
+  participantId: string;
+  playerId: string | null;
+  playerName: string;
+  standing: number | null;
+}
+
+// JSON serializable 
+export interface TournamentSnapshot {
+  tournamentId: string;
+  host: string;
+  name: string;
+  status: TournamentStatus;
+  address: TournamentAddressSnapshot | null;
+  scheduledStart: string | null;
+  settings: TournamentSettingsSnapshot;
+  boards: string[];
+  participants: ParticipantSnapshot[];
+  rounds: RoundSnapshot[];
+  groups: GroupSnapshot[];
+}
