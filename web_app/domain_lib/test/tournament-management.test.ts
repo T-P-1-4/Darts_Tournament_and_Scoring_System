@@ -8,6 +8,7 @@ import {
     MatchConfig,
     PlayerId,
     BoardId,
+    Group,
     TournamentMatch,
     TournamentParticipant,
     MatchResult,
@@ -177,6 +178,132 @@ describe("Tournament-Management Tests", () => {
         });
 
     });
+
+
+    describe("Group", () => {
+        test("Create round robin matches", () => {
+            const participants = Array.from({ length: 4 }, () =>
+                ParticipantId.generate()
+            );
+
+            const group = Group.create(1, participants, config());
+
+            assert.equal(group.matches.length, 6);
+            assert.deepEqual(group.participantIds, participants);
+            assert.equal(group.isFinished(), false);
+        });
+
+        test("Requires at least two participants", () => {
+            assert.throws(() => Group.create(1, [], config()));
+            assert.throws(() =>
+                Group.draw([ParticipantId.generate()], 2, config())
+            );
+        });
+
+        test("Draw groups with balanced sizes", () => {
+            const participants = Array.from({ length: 6 }, () =>
+                ParticipantId.generate()
+            );
+
+            const groups = Group.draw(participants, 3, config());
+
+            assert.equal(groups.length, 2);
+            assert.deepEqual(
+                groups.map((group) => group.participantIds.length).sort(),
+                [3, 3]
+            );
+            assert.ok(groups.every((group) => group.matches.length === 3));
+        });
+
+        test("Create return round", () => {
+            const participants = Array.from({ length: 3 }, () =>
+                ParticipantId.generate()
+            );
+
+            const group = Group.create(1, participants, config(), true);
+
+            assert.equal(group.matches.length, 6);
+
+            for (let i = 0; i < 3; i++) {
+                const firstMatch = group.matches[i]!;
+                const returnMatch = group.matches[i + 3]!;
+
+                assert.equal(returnMatch.participantA, firstMatch.participantB);
+                assert.equal(returnMatch.participantB, firstMatch.participantA);
+            }
+        });
+
+        test("Calculate table and placements", () => {
+            const [a, b, c] = Array.from({ length: 3 }, () =>
+                ParticipantId.generate()
+            );
+
+            const group = Group.create(1, [a!, b!, c!], config());
+            const snapshot = group.toSnapshot();
+            // use restore to not check tournement function within group tests
+            snapshot.matches[0]!.status = TournamentMatchStatus.CLOSED;
+            snapshot.matches[0]!.result = {
+                winner: a!,
+                result: "2:0-(6:4)",
+            };
+
+            snapshot.matches[1]!.status = TournamentMatchStatus.CLOSED;
+            snapshot.matches[1]!.result = {
+                winner: a!,
+                result: "2:1-(6:5)",
+            };
+
+            snapshot.matches[2]!.status = TournamentMatchStatus.CLOSED;
+            snapshot.matches[2]!.result = {
+                winner: b!,
+                result: "2:0-(6:2)",
+            };
+
+            const completedGroup = Group.restore(snapshot);
+
+            const names = new Map([
+                [a!, "Anna"],
+                [b!, "Ben"],
+                [c!, "Chris"],
+            ]);
+
+            const table = completedGroup.table(names);
+
+            assert.deepEqual(
+                table.map((entry) => entry.playerName),
+                ["Anna", "Ben", "Chris"]
+            );
+
+            assert.deepEqual(
+                table.map((entry) => entry.wins),
+                [2, 1, 0]
+            );
+
+            assert.deepEqual(
+                table.map((entry) => entry.played),
+                [2, 2, 2]
+            );
+
+            assert.deepEqual(completedGroup.ranking(names), [a!, b!, c!]);
+        });
+
+        test("Find match and restore", () => {
+            const participants = Array.from({ length: 3 }, () =>
+                ParticipantId.generate()
+            );
+
+            const group = Group.create(1, participants, config());
+            const match = group.matches[0]!;
+
+            assert.equal(group.findMatch(match.matchId), match);
+            assert.equal(group.findMatch(MatchId.generate()), undefined);
+
+            const restored = Group.restore(group.toSnapshot());
+
+            assert.deepEqual(restored.toSnapshot(), group.toSnapshot());
+        });
+    });
+
 
 
 });
