@@ -35,6 +35,7 @@ export interface GroupSnapshot {
 export interface RoundSnapshot {
   roundNumber: number;
   matches: MatchSnapshot[];
+  byes: string[];
 }
 
 export interface ParticipantSnapshot {
