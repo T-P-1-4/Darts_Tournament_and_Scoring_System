@@ -9,6 +9,7 @@ import {
     PlayerId,
     BoardId,
     Group,
+    Round,
     TournamentMatch,
     TournamentParticipant,
     MatchResult,
@@ -304,6 +305,180 @@ describe("Tournament-Management Tests", () => {
         });
     });
 
+
+    describe("Round", () => {
+        test("Draw from participants with byes", () => {
+            const participants = Array.from({ length: 6 }, () =>
+                ParticipantId.generate()
+            );
+
+            const round = Round.drawFromParticipants(1, participants, config());
+
+            assert.equal(round.roundNumber, 1);
+            assert.equal(round.matches.length, 2);
+            assert.equal(round.byes.length, 2);
+            assert.equal(
+                round.matches.length * 2 + round.byes.length,
+                participants.length
+            );
+        });
+
+        test("Requires at least two participants", () => {
+            assert.throws(() =>
+                Round.drawFromParticipants(1, [ParticipantId.generate()], config())
+            );
+        });
+
+        test("Draw from finished groups", () => {
+            const groups = Array.from({ length: 2 }, (_, index) =>
+                Group.create(
+                    index + 1,
+                    [ParticipantId.generate(), ParticipantId.generate()],
+                    config()
+                )
+            );
+
+            const names = new Map(
+                groups.flatMap((group) =>
+                    group.participantIds.map((id, index) => [
+                        id,
+                        `Player ${index + 1}`,
+                    ] as const)
+                )
+            );
+
+            assert.throws(() =>
+                Round.drawFromGroups(1, groups, 2, config(), names)
+            );
+
+            for (const group of groups) {
+                const match = group.matches[0]!;
+                match.assignBoard(BoardId.generate());
+                match.start();
+                match.setResult(result(match.participantA));
+            }
+
+            const round = Round.drawFromGroups(1, groups, 2, config(), names);
+
+            assert.equal(round.roundNumber, 1);
+            assert.equal(round.matches.length, 1);
+            assert.equal(round.byes.length, 0);
+        });
+
+        test("Draw from groups with byes", () => {
+            const groups = Array.from({ length: 3 }, (_, index) =>
+                Group.create(
+                    index + 1,
+                    [ParticipantId.generate(), ParticipantId.generate()],
+                    config()
+                )
+            );
+
+            const names = new Map(
+                groups.flatMap((group, groupIndex) =>
+                    group.participantIds.map((id, index) => [
+                        id,
+                        `Player ${groupIndex}-${index}`,
+                    ] as const)
+                )
+            );
+
+            for (const group of groups) {
+                const match = group.matches[0]!;
+                match.assignBoard(BoardId.generate());
+                match.start();
+                match.setResult(result(match.participantA));
+            }
+
+            // Three group winners advance. The best gets a bye.
+            const round = Round.drawFromGroups(1, groups, 3, config(), names);
+
+            assert.equal(round.matches.length, 1);
+            assert.equal(round.byes.length, 1);
+        });
+
+        test("Draw next round from finished round", () => {
+            const participants = Array.from({ length: 4 }, () =>
+                ParticipantId.generate()
+            );
+
+            const previous = Round.drawFromParticipants(1, participants, config());
+
+            for (const match of previous.matches) {
+                match.assignBoard(BoardId.generate());
+                match.start();
+                match.setResult(result(match.participantA));
+            }
+
+            const next = Round.drawNextRound(previous, config());
+
+            assert.equal(next.roundNumber, 2);
+            assert.equal(next.matches.length, 1);
+            assert.equal(next.byes.length, 0);
+        });
+
+        test("Draw next round with previous byes", () => {
+            const participants = Array.from({ length: 6 }, () =>
+                ParticipantId.generate()
+            );
+
+            const previous = Round.drawFromParticipants(1, participants, config());
+
+            for (const match of previous.matches) {
+                match.assignBoard(BoardId.generate());
+                match.start();
+                match.setResult(result(match.participantA));
+            }
+
+            const next = Round.drawNextRound(previous, config());
+
+            assert.equal(next.roundNumber, 2);
+            assert.equal(next.matches.length, 2);
+            assert.equal(next.byes.length, 0);
+        });
+
+        test("Cannot draw next round before previous round is finished", () => {
+            const participants = Array.from({ length: 4 }, () =>
+                ParticipantId.generate()
+            );
+
+            const round = Round.drawFromParticipants(1, participants, config());
+
+            assert.throws(() => Round.drawNextRound(round, config()));
+        });
+
+        test("Cannot draw next round after final", () => {
+            const participants = [
+                ParticipantId.generate(),
+                ParticipantId.generate(),
+            ];
+
+            const round = Round.drawFromParticipants(1, participants, config());
+            const match = round.matches[0]!;
+
+            match.assignBoard(BoardId.generate());
+            match.start();
+            match.setResult(result(match.participantA));
+
+            assert.throws(() => Round.drawNextRound(round, config()));
+        });
+
+        test("Find match and restore", () => {
+            const participants = Array.from({ length: 4 }, () =>
+                ParticipantId.generate()
+            );
+
+            const round = Round.drawFromParticipants(1, participants, config());
+            const match = round.matches[0]!;
+
+            assert.equal(round.findMatch(match.matchId), match);
+            assert.equal(round.findMatch(MatchId.generate()), undefined);
+
+            const restored = Round.restore(round.toSnapshot());
+
+            assert.deepEqual(restored.toSnapshot(), round.toSnapshot());
+        });
+    });
 
 
 });
