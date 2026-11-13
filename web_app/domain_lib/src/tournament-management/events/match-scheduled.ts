@@ -8,7 +8,9 @@ export interface MatchScheduled {
   readonly tournamentId: string;
   readonly matchId: string;
   readonly boardId: string;
+  readonly boardNumber: number;
   readonly participantA: ParticipantRef;
   readonly participantB: ParticipantRef;
+  readonly referee: ParticipantRef | null;
   readonly gameMode: string;
 }

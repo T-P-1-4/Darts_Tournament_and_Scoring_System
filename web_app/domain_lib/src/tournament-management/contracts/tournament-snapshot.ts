@@ -17,6 +17,7 @@ export interface TournamentSettingsSnapshot {
   groupReturnRound: boolean;
   format: TournamentFormat;
   advancingCount: number;
+  useReferee: boolean;
 }
 
 export interface MatchSnapshot {
