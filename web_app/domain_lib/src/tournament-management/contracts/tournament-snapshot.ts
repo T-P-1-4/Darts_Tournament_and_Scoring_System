@@ -1,5 +1,6 @@
 import type { TournamentMatchStatus } from '../value-objects/tournament-match-status.js';
 import type { TournamentStatus } from '../value-objects/tournament-status.js';
+import type { TournamentFormat } from '../value-objects/tournament-format.js';
 
 export interface TournamentAddressSnapshot {
   zipCode: string;
@@ -13,6 +14,9 @@ export interface TournamentSettingsSnapshot {
   // legsToWin/setsToWin from MatchConfig.gameMode
   groupGameMode: string;
   koGameMode: string;
+  groupReturnRound: boolean;
+  format: TournamentFormat;
+  advancingCount: number;
 }
 
 export interface MatchSnapshot {
@@ -54,8 +58,15 @@ export interface TournamentSnapshot {
   address: TournamentAddressSnapshot | null;
   scheduledStart: string | null;
   settings: TournamentSettingsSnapshot;
-  boards: string[];
+  boards: BoardSnapshot[];
   participants: ParticipantSnapshot[];
   rounds: RoundSnapshot[];
   groups: GroupSnapshot[];
+}
+
+export interface BoardSnapshot {
+  boardId: string;
+  number: number;
+  accepted: boolean;
+  waitingReferee: string | null;
 }
