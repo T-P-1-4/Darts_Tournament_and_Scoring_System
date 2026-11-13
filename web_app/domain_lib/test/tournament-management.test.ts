@@ -8,8 +8,10 @@ import {
     MatchConfig,
     PlayerId,
     BoardId,
+    Tournament,
     Group,
     Round,
+    TournamentBoard,
     TournamentMatch,
     TournamentParticipant,
     MatchResult,
@@ -480,5 +482,379 @@ describe("Tournament-Management Tests", () => {
         });
     });
 
+
+    describe("TournamentBoard", () => {
+        test("Create accepted board", () => {
+            const board = TournamentBoard.create(BoardId.generate(), 1);
+
+            assert.equal(board.number, 1);
+            assert.equal(board.accepted, true);
+            assert.equal(board.waitingReferee, null);
+        });
+
+        test("Request and accept board", () => {
+            const board = TournamentBoard.request(BoardId.generate(), 2);
+
+            assert.equal(board.number, 2);
+            assert.equal(board.accepted, false);
+
+            board.accept();
+
+            assert.equal(board.accepted, true);
+            assert.throws(() => board.accept());
+        });
+
+        test("Validate and change board number", () => {
+            const board = TournamentBoard.create(BoardId.generate(), 1);
+
+            board.changeNumber(3);
+            assert.equal(board.number, 3);
+
+            for (const invalid of [0, -1, 1.5, NaN]) {
+                assert.throws(() => board.changeNumber(invalid));
+            }
+
+            assert.throws(() => TournamentBoard.create(BoardId.generate(), 0));
+            assert.throws(() => TournamentBoard.request(BoardId.generate(), -1));
+        });
+
+        test("Keep and take referee", () => {
+            const board = TournamentBoard.create(BoardId.generate(), 1);
+            const referee = ParticipantId.generate();
+
+            board.keepReferee(referee);
+            assert.equal(board.waitingReferee, referee);
+
+            board.takeReferee();
+            assert.equal(board.waitingReferee, null);
+        });
+
+        test("Restore from snapshot", () => {
+            const board = TournamentBoard.create(BoardId.generate(), 1);
+            board.keepReferee(ParticipantId.generate());
+
+            const restored = TournamentBoard.restore(board.toSnapshot());
+
+            assert.deepEqual(restored.toSnapshot(), board.toSnapshot());
+        });
+    });
+
+
+    describe("Tournament Tests", () => {
+
+        const host = PlayerId.generate();
+
+        const createTournament = () => Tournament.create({
+            host,
+            name: "Dart Turnier"
+        });
+
+        const addParticipants = (tournament: Tournament) => {
+            const participants = [
+                TournamentParticipant.create({ playerName: "Spieler 1" }),
+                TournamentParticipant.create({ playerName: "Spieler 2" })
+            ];
+
+            participants.forEach(p => tournament.addParticipant(host, p));
+
+            return participants;
+        };
+
+        test("Create Tournament", () => {
+            const tournament = createTournament();
+
+            assert.equal(tournament.name, "Dart Turnier");
+            assert.equal(tournament.host, host);
+            assert.equal(tournament.status, TournamentStatus.REGISTRATION);
+            assert.equal(tournament.participants.length, 0);
+        });
+
+        test("Tournament name is trimmed and cannot be empty or too long", () => {
+            const tournament = Tournament.create({
+                host,
+                name: "  Dart Turnier  "
+            });
+
+            assert.equal(tournament.name, "Dart Turnier");
+
+            assert.throws(() => Tournament.create({ host, name: "   " }));
+            assert.throws(() => Tournament.create({ host, name: "A".repeat(101) }));
+        });
+
+        test("Update Settings", () => {
+            const tournament = createTournament();
+            const settings = TournamentSettings.default();
+
+            tournament.updateSettings(host, settings);
+
+            assert.equal(tournament.settings, settings);
+            assert.throws(() =>
+                tournament.updateSettings(PlayerId.generate(), settings)
+            );
+        });
+
+        test("Add and Remove Participants", () => {
+            const tournament = createTournament();
+            const participant = TournamentParticipant.create({
+                playerName: "Spieler 1"
+            });
+
+            tournament.addParticipant(host, participant);
+
+            assert.equal(tournament.participants.length, 1);
+
+            tournament.removeParticipant(host, participant.participantId);
+
+            assert.equal(tournament.participants.length, 0);
+            assert.throws(() =>
+                tournament.removeParticipant(host, participant.participantId)
+            );
+        });
+
+        test("Participants can register themselves, but only Host can add during Tournament", () => {
+            const tournament = createTournament();
+
+            const playerId = PlayerId.generate();
+            const participant = TournamentParticipant.create({
+                playerName: "Gast",
+                playerId
+            });
+
+            // Während der Anmeldung darf sich jeder registrieren.
+            tournament.addParticipant(playerId, participant);
+
+            assert.equal(tournament.participants.length, 1);
+
+            addParticipants(tournament);
+            tournament.startTournament(host);
+
+            // Während des laufenden Gruppenspiels darf nur der Host hinzufügen.
+            assert.throws(() => tournament.addParticipant(
+                PlayerId.generate(),
+                TournamentParticipant.create({ playerName: "Weiterer Spieler" })
+            ));
+
+            tournament.addParticipant(
+                host,
+                TournamentParticipant.create({ playerName: "Weiterer Spieler" })
+            );
+
+            assert.equal(tournament.participants.length, 4);
+        });
+
+        test("Only Host or Player itself can remove Participants", () => {
+            const tournament = createTournament();
+            const playerId = PlayerId.generate();
+
+            const participant = TournamentParticipant.create({
+                playerName: "Spieler",
+                playerId
+            });
+
+            tournament.addParticipant(host, participant);
+
+            assert.throws(() =>
+                tournament.removeParticipant(
+                    PlayerId.generate(),
+                    participant.participantId
+                )
+            );
+
+            tournament.removeParticipant(playerId, participant.participantId);
+
+            assert.equal(tournament.participants.length, 0);
+        });
+
+        test("Player cannot participate twice", () => {
+            const tournament = createTournament();
+            const playerId = PlayerId.generate();
+
+            tournament.addParticipant(host, TournamentParticipant.create({
+                playerName: "Spieler 1",
+                playerId
+            }));
+
+            assert.throws(() => tournament.addParticipant(
+                host,
+                TournamentParticipant.create({
+                    playerName: "Spieler 1",
+                    playerId
+                })
+            ));
+        });
+
+        test("Add and Remove Boards", () => {
+            const tournament = createTournament();
+            const boardId = BoardId.generate();
+
+            tournament.addBoard(host, boardId, 1);
+
+            assert.equal(tournament.boards.length, 1);
+            assert.equal(tournament.boards[0].boardId, boardId);
+            assert.equal(tournament.boards[0].number, 1);
+            assert.equal(tournament.boards[0].accepted, true);
+
+            assert.throws(() => tournament.addBoard(host, boardId, 2));
+            assert.throws(() => tournament.addBoard(host, BoardId.generate(), 1));
+
+            assert.throws(() =>
+                tournament.removeBoard(PlayerId.generate(), boardId)
+            );
+
+            tournament.removeBoard(host, boardId);
+
+            assert.equal(tournament.boards.length, 0);
+            assert.throws(() => tournament.removeBoard(host, boardId));
+        });
+
+        test("Request and Accept Board", () => {
+            const tournament = createTournament();
+            const boardId = BoardId.generate();
+
+            tournament.requestBoard(boardId, 1);
+
+            assert.equal(tournament.boards.length, 1);
+            assert.equal(tournament.boards[0].accepted, false);
+
+            tournament.acceptBoard(host, boardId);
+
+            assert.equal(tournament.boards[0].accepted, true);
+
+            assert.throws(() => tournament.acceptBoard(host, boardId));
+            assert.throws(() =>
+                tournament.acceptBoard(PlayerId.generate(), boardId)
+            );
+        });
+
+        test("Change Board Number", () => {
+            const tournament = createTournament();
+            const firstBoard = BoardId.generate();
+            const secondBoard = BoardId.generate();
+
+            tournament.addBoard(host, firstBoard, 1);
+            tournament.addBoard(host, secondBoard, 2);
+
+            tournament.changeBoardNumber(host, firstBoard, 3);
+
+            assert.equal(
+                tournament.boards.find(b => b.boardId === firstBoard)?.number,
+                3
+            );
+
+            assert.throws(() =>
+                tournament.changeBoardNumber(host, firstBoard, 2)
+            );
+
+            assert.throws(() =>
+                tournament.changeBoardNumber(PlayerId.generate(), firstBoard, 4)
+            );
+        });
+
+        test("Remove Board Request", () => {
+            const tournament = createTournament();
+            const boardId = BoardId.generate();
+
+            tournament.requestBoard(boardId, 1);
+
+            assert.equal(tournament.boards.length, 1);
+
+            tournament.removeBoard(host, boardId);
+
+            assert.equal(tournament.boards.length, 0);
+        });
+
+        test("Start Tournament", () => {
+            const tournament = createTournament();
+
+            addParticipants(tournament);
+            tournament.startTournament(host);
+
+            assert.equal(tournament.status, TournamentStatus.RUNNING);
+            assert.ok(tournament.groups.length > 0);
+        });
+
+        test("Tournament requires at least two participants to start", () => {
+            const tournament = createTournament();
+
+            assert.throws(() => tournament.startTournament(host));
+        });
+
+        test("Only Host can start Tournament", () => {
+            const tournament = createTournament();
+
+            assert.throws(() =>
+                tournament.startTournament(PlayerId.generate())
+            );
+        });
+
+        test("Tournament Started Event", () => {
+            const tournament = createTournament();
+
+            addParticipants(tournament);
+            tournament.startTournament(host);
+
+            const events = tournament.pullDomainEvents();
+
+            assert.ok(events.some(e => e.type === "TournamentStarted"));
+            assert.equal(tournament.pullDomainEvents().length, 0);
+        });
+
+        test("Only accepted Boards receive Matches", () => {
+            const tournament = createTournament();
+            const boardId = BoardId.generate();
+
+            addParticipants(tournament);
+            tournament.requestBoard(boardId, 1);
+
+            tournament.startTournament(host);
+
+            let events = tournament.pullDomainEvents();
+
+            assert.ok(events.some(e => e.type === "TournamentStarted"));
+            assert.equal(
+                events.filter(e => e.type === "MatchScheduled").length,
+                0
+            );
+
+            tournament.acceptBoard(host, boardId);
+
+            events = tournament.pullDomainEvents();
+
+            const scheduled = events.filter(e => e.type === "MatchScheduled");
+
+            assert.equal(scheduled.length, 1);
+            assert.equal(scheduled[0].boardId, boardId);
+            assert.equal(scheduled[0].boardNumber, 1);
+        });
+
+        test("Cancel Tournament", () => {
+            const tournament = createTournament();
+
+            tournament.cancelTournament(host);
+
+            assert.equal(tournament.status, TournamentStatus.CANCELLED);
+            assert.throws(() => tournament.cancelTournament(host));
+        });
+
+        test("Only Host can cancel Tournament", () => {
+            const tournament = createTournament();
+
+            assert.throws(() =>
+                tournament.cancelTournament(PlayerId.generate())
+            );
+        });
+
+        test("Restore Tournament and Snapshot", () => {
+            const tournament = createTournament();
+
+            addParticipants(tournament);
+            tournament.addBoard(host, BoardId.generate(), 5);
+
+            const restored = Tournament.restore(tournament.toSnapshot());
+
+            assert.deepEqual(restored.toSnapshot(), tournament.toSnapshot());
+        });
+
+    });
 
 });
