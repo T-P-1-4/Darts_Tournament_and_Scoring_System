@@ -185,7 +185,7 @@ export class Round {
   }
 
   // Groups can differ in size by one, so compare per played match
-  private static compareAcrossGroups(x: GroupTableEntry, y: GroupTableEntry): number {
+  static compareAcrossGroups(x: GroupTableEntry, y: GroupTableEntry): number {
     const perMatch = (e: GroupTableEntry, value: number): number =>
       e.played === 0 ? 0 : value / e.played;
     return (
