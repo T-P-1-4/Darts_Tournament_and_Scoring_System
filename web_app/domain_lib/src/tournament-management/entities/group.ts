@@ -48,6 +48,23 @@ export class Group {
     return new Group(groupNumber, [...participantIds], matches);
   }
 
+    // Late joiner, plays against every member of the group (twice with a return round)
+  addParticipant(participantId: ParticipantId, config: MatchConfig, returnRound = false): void {
+    if (this.participantIds.includes(participantId)) {
+      throw new Error('Participant is already part of the group');
+    }
+    const members = [...this.participantIds];
+    this.participantIds.push(participantId);
+    for (const member of members) {
+      this.matches.push(TournamentMatch.create(member, participantId, config));
+    }
+    if (returnRound) {
+      for (const member of members) {
+        this.matches.push(TournamentMatch.create(participantId, member, config));
+      }
+    }
+  }
+
   // draw in random groups, difference in group size max 1
   static draw(participantIds: ParticipantId[], groupSize: number, config: MatchConfig, returnRound = false,): Group[] {
     const count = participantIds.length;
