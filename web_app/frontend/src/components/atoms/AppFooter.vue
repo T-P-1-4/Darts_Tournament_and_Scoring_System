@@ -1,9 +1,15 @@
 <template>
   <footer class="footer">
     <hr class="divider" />
-    <router-link to="/imprint" class="imprint-link">
-      Imprint
-    </router-link>
+    <div class="footer-links">
+      <router-link to="/" class="imprint-link">
+        Home
+      </router-link>
+      <span>|</span>
+      <router-link to="/imprint" class="imprint-link">
+        Imprint
+      </router-link>
+    </div>
   </footer>
 </template>
 
@@ -16,7 +22,7 @@ export default {
 <style scoped>
 .footer {
   min-width: 0;
-  text-align: center;
+  padding: 0.25rem 0;
 }
 
 .divider {
@@ -25,9 +31,16 @@ export default {
   margin: 0 0 0.5rem;
 }
 
+.footer-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
 .imprint-link {
   color: var(--color-primary);
-  text-decoration: none;
+  text-decoration: underline;
 }
 
 .imprint-link:hover {
