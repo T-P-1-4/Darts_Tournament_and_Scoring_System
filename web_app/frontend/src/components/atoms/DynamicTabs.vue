@@ -14,8 +14,13 @@
         </div>
 
         <div class="tabs-content">
-            <component v-if="currentTab" :is="currentTab.component" :key="currentTab.id" />
-        </div>
+            <component
+                v-if="currentTab"
+                :is="currentTab.component"
+                :key="currentTab.id"
+                v-bind="currentTab.props || {}"
+            />
+          </div>
     </div>
 </template>
 
