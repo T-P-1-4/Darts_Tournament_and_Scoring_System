@@ -1,0 +1,391 @@
+<template>
+    <LoadingOverlay :visible="sendDatatoBackend" :loading="true" :cancelable="false"
+        text="Send Data to Backend" />
+
+    <div class="container">
+        <main class="home">
+            <div class="textbox">
+                <h1>Configure Your Tournament</h1>
+            </div>
+
+            <h3>Set Tournamentname*</h3>
+            <div class="actions">
+                <BaseInput :model-value="name" @update:model-value="name = $event" />
+            </div>
+
+            <h3>Select Date and Time*</h3>
+
+            <div class="actions">
+                    <input ref="dateInput" type="date" v-model="selectedDate" class="datetime-input date-input"
+                        @click="openDatePicker" />
+
+                    <div class="game-mode">
+                        <h3>Hour</h3>
+
+                        <BaseDropdown :options="hourOptions" :selected-index="Number(selectedHour)"
+                            :name="'selectedHour'" @change="onTimeDropdownChange" />
+
+                        <h3>Minutes</h3>
+                        <BaseDropdown :options="minuteOptions" :selected-index="minuteOptions.indexOf(selectedMinute)"
+                            :name="'selectedMinute'" @change="onTimeDropdownChange" />
+
+                    </div>
+
+
+                <p class="datetime-preview">
+                    <span>{{ formattedDateTime }}</span>
+                </p>
+
+            </div>
+
+
+            <h3>Select max count of participants</h3>
+
+            <div class="actions">
+                <BaseDropdown :options="['- No Limit -', '4', '8', '16', '32', '64', '128']" :selected-index="0"
+                    :name="'participantCount'" @change="onDropdownChange" />
+
+            </div>
+
+            <div class="actions start-button" v-if="onCreation">
+                <BaseButton text="Create Tournament" :active="true" @click="createTournament" />
+            </div>
+
+            <div class="actions start-button" v-if="!onCreation">
+                <BaseButton text="Safe Changes to Tournament" :active="true" @click="safeChanges" />
+            </div>
+        </main>
+
+    </div>
+</template>
+<script>
+import BaseButton from '@/components/atoms/BaseButton.vue';
+import BaseDropdown from '@/components/atoms/BaseDropdown.vue';
+import BaseInput from '@/components/atoms/BaseInput.vue';
+import identificationController from '@/controllers/IdentityController';
+import { ChallengeController } from '@/controllers/ChallengeController';
+import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
+
+export default {
+    name: 'LocalGameConfigView',
+
+    components: {
+        BaseButton,
+        BaseDropdown,
+        BaseInput,
+        LoadingOverlay
+    },
+
+    props: {
+        onCreation: {
+            type: Boolean,
+            default: false,
+        }
+    },
+
+
+    data() {
+        const now = new Date();
+
+        const localDate = [
+            now.getFullYear(),
+            String(now.getMonth() + 1).padStart(2, '0'),
+            String(now.getDate()).padStart(2, '0')
+        ].join('-');
+
+        const minutes = Math.floor(now.getMinutes() / 15) * 15;
+
+        return {
+            isLoggedIn: false,
+            playerId: null,
+            sendDatatoBackend: false,
+
+            name: 'tournament name',
+
+            selectedDate: localDate,
+            selectedHour: String(now.getHours()).padStart(2, '0'),
+            selectedMinute: String(minutes).padStart(2, '0'),
+
+            participantCount: 0,
+        };
+    },
+
+    computed: {
+        hourOptions() {
+            return Array.from(
+                { length: 24 },
+                (_, i) => String(i).padStart(2, '0')
+            );
+        },
+
+        minuteOptions() {
+            return ['00', '15', '30', '45'];
+        },
+
+        selectedDateTime() {
+            return `${this.selectedDate}T${this.selectedHour}:${this.selectedMinute}`;
+        },
+
+        formattedDateTime() {
+            if (!this.selectedDate) return '';
+            const [year, month, day] = this.selectedDate.split('-');
+
+            return `${day}.${month}.${year} – ${this.selectedHour}:${this.selectedMinute}`;
+        }
+    },
+
+
+    async mounted() {
+        const session = await identificationController.getSession();
+
+        this.isLoggedIn = session.loggedIn;
+        this.playerId = session.playerId;
+    },
+
+
+    methods: {
+
+        openDatePicker() {
+            const input = this.$refs.dateInput;
+
+            if (!input) return;
+
+            input.showPicker?.();
+        },
+
+        onTimeDropdownChange({ name, selectedIndex }) {
+
+            if (name === 'selectedHour') {
+                this.selectedHour = this.hourOptions[selectedIndex];
+            }
+
+            if (name === 'selectedMinute') {
+                this.selectedMinute = this.minuteOptions[selectedIndex];
+            }
+
+        },
+
+        onDropdownChange({ name, selectedIndex }) {
+
+            if (name === 'participantCount') {
+                const options = ['- No Limit -', '4', '8', '16', '32', '64', '128'];
+
+                if (selectedIndex < 0 || selectedIndex >= options.length) return;
+
+                this.participantCount = selectedIndex === 0
+                    ? 0
+                    : Number(options[selectedIndex]);
+
+                return;
+            }
+        },
+
+        async cancelAction() {
+            console.log('[LocalGameConfigView] cancelling challenge');
+            await ChallengeController.cancel();
+        },
+
+        createTournament() {
+            // TODO use sendDatatoBackend for overlay
+            const tournamentData = {
+                hostId: this.playerId,
+                tournamentName: this.name,
+
+                tournamentDate: this.selectedDate,
+                tournamentHour: this.selectedHour,
+                tournamentMinutes: this.selectedMinute,
+                tournamentParticipantCount: this.participantCount,
+            }
+            console.log("create Tournament:", tournamentData);
+
+            // TODO TournamentContrller create controller
+            // push router tp tournament/id
+        },
+
+        safeChanges() {
+            // TODO use sendDatatoBackend for overlay
+            const tournamentData = {
+                hostId: this.playerId,
+                tournamentName: this.name,
+
+                tournamentDate: this.selectedDate,
+                tournamentHour: this.selectedHour,
+                tournamentMinutes: this.selectedMinute,
+                tournamentParticipantCount: this.participantCount,
+            }
+            console.log("create Tournament:", tournamentData);
+            // TODO safe changes while tournament was already created (on settings tab in tournament view)
+        }
+    }
+
+};
+
+</script>
+
+<style scoped>
+.container {
+    box-sizing: border-box;
+    min-height: 95dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+.home {
+    box-sizing: border-box;
+    flex: 1;
+    min-height: 0;
+    padding: 12px 20px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.textbox {
+    width: 100%;
+    max-width: 400px;
+    margin: 0 0 8px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.textbox h1 {
+    margin: 0;
+    font-size: 1.8rem;
+    line-height: 1.2;
+    color: var(--color-primary);
+}
+
+.home h3 {
+    width: 100%;
+    max-width: 400px;
+    margin: 8px 0 4px;
+    font-size: 1rem;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.home p {
+    margin: 4px 0;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    color: var(--color-text);
+    text-align: center;
+}
+
+.actions {
+    width: 100%;
+    max-width: 400px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.game-mode {
+    width: 85%;
+    max-width: 400px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.datetime-input {
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    padding: 0 12px;
+
+    color: var(--color-primary);
+    background: var(--color-bg-subtle);
+
+    border: 1px solid var(--color-border);
+    border-radius: 0;
+
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+
+    outline: none;
+    box-sizing: border-box;
+    color-scheme: dark;
+}
+
+.datetime-input:focus {
+    border-color: var(--color-primary);
+    background: var(--color-surface-raised);
+}
+
+.date-input {
+    cursor: pointer;
+}
+
+.date-input::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    padding: 8px;
+    filter: invert(88%) sepia(100%) saturate(600%)
+        hue-rotate(15deg);
+}
+
+.datetime-preview {
+    margin: 14px 0 0;
+    color: var(--color-muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.datetime-preview span {
+    color: var(--color-primary);
+    font-weight: 700;
+}
+
+.start-button {
+    margin-top: 12px;
+}
+
+@media (max-width: 480px) {
+    .home {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .game-mode {
+        width: 100%;
+        gap: 8px;
+    }
+}
+
+@media (max-height: 700px) {
+    .home {
+        justify-content: flex-start;
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+    .textbox {
+        margin-bottom: 4px;
+    }
+
+    .home h3 {
+        margin-top: 5px;
+        margin-bottom: 3px;
+    }
+
+    .game-mode {
+        gap: 6px;
+        margin-top: 2px;
+    }
+
+    .start-button {
+        margin-top: 8px;
+    }
+}
+
+</style>
