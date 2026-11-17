@@ -15,13 +15,24 @@
       <tbody>
         <tr
           v-for="(row, rowIndex) in rows"
-          :key="row.id ?? rowIndex"
+          :key="row.player_id ?? rowIndex"
         >
           <td
             v-for="column in displayedColumns"
             :key="column.key"
           >
-            {{ formatValue(row[column.key]) }}
+
+            <BaseButton
+              v-if="column.type === 'button'"
+              :text="column.buttonText"
+              :danger="column.danger"
+              @click="handleAction(column, row)"
+            />
+
+            <template v-else>
+              {{ formatValue(row[column.key]) }}
+            </template>
+
           </td>
         </tr>
       </tbody>
@@ -34,8 +45,14 @@
 </template>
 
 <script>
+import BaseButton from './BaseButton.vue';
+
 export default {
   name: "BaseTable",
+
+  components: {
+    BaseButton
+  },
 
   props: {
     columns: {
@@ -63,6 +80,13 @@ export default {
   },
 
   methods: {
+    handleAction(column, row) {
+      this.$emit('row-action', {
+        action: column.action,
+        row
+      });
+    },
+
     formatValue(value) {
       if (value === null || value === undefined || value === "") {
         return "–";
