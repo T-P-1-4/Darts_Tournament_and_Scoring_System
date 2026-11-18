@@ -16,6 +16,8 @@
         <tr
           v-for="(row, rowIndex) in rows"
           :key="row.player_id ?? rowIndex"
+          :class="{ 'clickable-row': rowClick }"
+          @click="handleRowClick(row)"
         >
           <td
             v-for="column in displayedColumns"
@@ -26,7 +28,7 @@
               v-if="column.type === 'button'"
               :text="column.buttonText"
               :danger="column.danger"
-              @click="handleAction(column, row)"
+              @click.stop="handleAction(column, row)"
             />
 
             <template v-else>
@@ -68,8 +70,15 @@ export default {
     reverse: {
       type: Boolean,
       default: false
+    },
+
+    rowClick: {
+      type: Boolean,
+      default: false
     }
   },
+
+  emits: ['row-action', 'row-click'],
 
   computed: {
     displayedColumns() {
@@ -85,6 +94,12 @@ export default {
         action: column.action,
         row
       });
+    },
+
+    handleRowClick(row) {
+      if (!this.rowClick) return;
+
+      this.$emit('row-click', row);
     },
 
     formatValue(value) {
@@ -150,6 +165,10 @@ export default {
 
 .base-table tbody tr:nth-child(even) {
   background-color: var(--color-surface-raised);
+}
+
+.base-table tbody tr.clickable-row {
+  cursor: pointer;
 }
 
 @media (hover: hover) and (pointer: fine) {
