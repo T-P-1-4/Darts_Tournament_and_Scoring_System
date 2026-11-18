@@ -1,8 +1,9 @@
-
 <template>
     <div class="wrapper">
 
         <h3 class="table-title" v-if="standings">Tournament Standings</h3>
+        <h3 class="table-title" v-else-if="statistics">Tournament Statistics</h3>
+        <h3 class="table-title" v-else-if="highlights">Tournament Highlights</h3>
         <h3 class="table-title" v-else>Tournament Participants ({{ participants.length }})</h3>
 
         <BaseTable
@@ -27,6 +28,14 @@ export default {
 
     props: {
         standings: {
+            type: Boolean,
+            default: false,
+        },
+        statistics: {
+            type: Boolean,
+            default: false,
+        },
+        highlights: {
             type: Boolean,
             default: false,
         },
@@ -86,4 +95,5 @@ export default {
 .table-title {
     margin-bottom: 12px;
 }
+
 </style>
