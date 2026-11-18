@@ -120,7 +120,7 @@ export default {
   color: var(--color-text);
   background: var(--color-bg);
 
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-right: none;
 
   text-decoration: none;
@@ -132,7 +132,7 @@ export default {
 }
 
 .tab:last-child a {
-  border-right: 1px solid var(--color-border);
+  border-right: 2px solid var(--color-border);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -143,13 +143,13 @@ export default {
 }
 
 .tab.active a {
-  color: var(--color-primary);
-  background: var(--color-bg);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
 
-  border-top: 2px solid var(--color-primary);
-  border-right: 1px solid var(--color-primary);
-  border-left: 1px solid var(--color-primary);
-  border-bottom: none;
+  border-top: 2px solid var(--color-border);
+  border-right: 2px solid var(--color-border);
+  border-left: 2px solid var(--color-border);
+  border-bottom: 2px solid var(--color-border);
 
   padding-top: 11px;
 }
@@ -158,7 +158,7 @@ export default {
   color: var(--color-border);
   cursor: not-allowed;
   pointer-events: none;
-  border-bottom: solid 1px var(--color-border);
+  border-bottom: solid 2px var(--color-border);
 }
 
 .tabs-content {
@@ -171,7 +171,7 @@ export default {
 
   background: var(--color-bg);
 
-  border: solid 1px ;
+  border: solid 2px ;
   border-color: var(--color-border);
   border-top: none;
 
