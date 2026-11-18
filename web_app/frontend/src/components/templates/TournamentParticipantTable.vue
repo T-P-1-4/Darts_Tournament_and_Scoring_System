@@ -2,12 +2,13 @@
 <template>
     <div class="wrapper">
 
-        <h3 class="table-title">Tournament participants</h3>
+        <h3 class="table-title" v-if="standings">Tournament Standings</h3>
+        <h3 class="table-title" v-else>Tournament Participants ({{ participants.length }})</h3>
 
         <BaseTable
             :columns="tableData.columns"
             :rows="participants"
-            :row-click="true"
+            :row-click="rowClick"
             @row-click="handleParticipantClick"
         />
 
@@ -18,13 +19,21 @@
 import BaseTable from '../atoms/BaseTable.vue';
 
 export default {
-    name: "TournamentParticipants",
+    name: "TournamentParticipantTable",
 
     components: {
         BaseTable
     },
 
     props: {
+        standings: {
+            type: Boolean,
+            default: false,
+        },
+        rowClick: {
+            type: Boolean,
+            default: false,
+        },
         tableData: {
             type: Object,
             required: true,
