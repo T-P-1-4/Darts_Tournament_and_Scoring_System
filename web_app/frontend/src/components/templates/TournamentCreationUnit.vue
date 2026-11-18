@@ -10,11 +10,13 @@
 
             <h3>Set Tournamentname*</h3>
             <div class="actions">
-                <BaseInput :model-value="name" @update:model-value="name = $event" />
+                <BaseInput 
+                :model-value="name"
+                placeholder="Tournamentname"
+                @update:model-value="name = $event" />
             </div>
 
             <h3>Select Date and Time*</h3>
-
             <div class="actions">
                     <input ref="dateInput" type="date" v-model="selectedDate" class="datetime-input date-input"
                         @click="openDatePicker" />
@@ -31,16 +33,18 @@
 
                     </div>
 
-
                 <p class="datetime-preview">
                     <span>{{ formattedDateTime }}</span>
                 </p>
 
             </div>
 
+            <h3>Tournament Address*</h3>
+            <div class="actions">
+                <AddressInput v-model="address" />
+            </div>
 
             <h3>Select max count of participants</h3>
-
             <div class="actions">
                 <BaseDropdown :options="['- No Limit -', '4', '8', '16', '32', '64', '128']" :selected-index="0"
                     :name="'participantCount'" @change="onDropdownChange" />
@@ -65,6 +69,7 @@ import BaseInput from '@/components/atoms/BaseInput.vue';
 import identificationController from '@/controllers/IdentityController';
 import { ChallengeController } from '@/controllers/ChallengeController';
 import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
+import AddressInput from '@/components/molecules/AddressInput.vue';
 
 export default {
     name: 'LocalGameConfigView',
@@ -73,7 +78,8 @@ export default {
         BaseButton,
         BaseDropdown,
         BaseInput,
-        LoadingOverlay
+        LoadingOverlay,
+        AddressInput
     },
 
     props: {
@@ -100,13 +106,19 @@ export default {
             playerId: null,
             sendDatatoBackend: false,
 
-            name: 'tournament name',
+            name: '',
 
             selectedDate: localDate,
             selectedHour: String(now.getHours()).padStart(2, '0'),
             selectedMinute: String(minutes).padStart(2, '0'),
 
             participantCount: 0,
+
+            address: {
+                street: '',
+                postalCode: '',
+                city: '',
+            },
         };
     },
 
@@ -186,6 +198,7 @@ export default {
         },
 
         createTournament() {
+            // TODO check if required data is not empty
             // TODO use sendDatatoBackend for overlay
             const tournamentData = {
                 hostId: this.playerId,
@@ -195,6 +208,7 @@ export default {
                 tournamentHour: this.selectedHour,
                 tournamentMinutes: this.selectedMinute,
                 tournamentParticipantCount: this.participantCount,
+                tournamentAddress: { ...this.address }
             }
             console.log("create Tournament:", tournamentData);
 
@@ -203,6 +217,7 @@ export default {
         },
 
         safeChanges() {
+            // TODO check if required data is not empty
             // TODO use sendDatatoBackend for overlay
             const tournamentData = {
                 hostId: this.playerId,
