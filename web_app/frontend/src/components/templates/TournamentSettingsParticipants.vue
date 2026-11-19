@@ -28,7 +28,7 @@ import BaseInput from '../atoms/BaseInput.vue';
 import BaseTable from '../atoms/BaseTable.vue';
 
 export default {
-    name: "ScoringHistory",
+    name: "TournamentSettingsParticipants",
 
     components: {
         BaseTable,
