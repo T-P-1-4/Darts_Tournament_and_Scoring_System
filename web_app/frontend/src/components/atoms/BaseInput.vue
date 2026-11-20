@@ -1,9 +1,14 @@
 <template>
   <input
     class="base-input"
-    :type="isPassword ? 'password' : 'text'"
+    :type="isPassword ? 'password' : type"
     :value="modelValue"
-    @input="$emit('update:modelValue', $event.target.value)"
+    :min="min"
+    :max="max"
+    :step="step"
+    :placeholder="placeholder"
+    :disabled="disabled"
+    @input="handleInput"
   />
 </template>
 
@@ -12,17 +17,54 @@ export default {
   name: "BaseInput",
 
   props: {
+    modelValue: {
+      type: [String, Number],
+      default: ''
+    },
+    type: {
+      type: String,
+      default: 'text'
+    },
     isPassword: {
       type: Boolean,
       default: false
     },
-    modelValue: {
+    min: {
+      type: [Number, String],
+      default: undefined
+    },
+    max: {
+      type: [Number, String],
+      default: undefined
+    },
+    step: {
+      type: [Number, String],
+      default: undefined
+    },
+    placeholder: {
       type: String,
       default: ''
+    },
+    disabled: {
+      type: Boolean,
+      default: false
     }
   },
 
-  emits: ['update:modelValue']
+  emits: ['update:modelValue'],
+
+  methods: {
+    handleInput(event) {
+      const value = event.target.value;
+
+      this.$emit(
+        'update:modelValue',
+        this.type === 'number' && value !== ''
+          ? Number(value)
+          : value
+      );
+    }
+  }
 }
 </script>
 
