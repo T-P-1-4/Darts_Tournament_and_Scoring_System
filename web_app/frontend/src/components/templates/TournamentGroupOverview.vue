@@ -13,13 +13,24 @@
             @change="handleGroupChange"
         />
 
-        <TournamentResultsUnit
-            v-if="selectedGroupData"
-            :stage-data="selectedGroupData"
-            :participants="participants"
-            :show-actions="false"
-            :clickable-rows="clickableRows"
-        />
+        <template v-if="selectedGroupData">
+
+            <TournamentResultsUnit
+                :stage-data="selectedGroupData"
+                :participants="participants"
+                :show-actions="false"
+                :clickable-rows="clickableRows"
+            />
+
+            <TournamentParticipantTable
+                :standings="true"
+                :statistics="false"
+                :highlights="false"
+                :row-click="false"
+                :table-data="selectedGroupStandingsData"
+            />
+
+        </template>
 
         <p v-else class="empty-message">
             No groups available.
@@ -28,8 +39,10 @@
     </div>
 </template>
 
+
 <script>
 import BaseDropdown from '../atoms/BaseDropdown.vue';
+import TournamentParticipantTable from './TournamentParticipantTable.vue';
 import TournamentResultsUnit from './TournamentResultsUnit.vue';
 
 export default {
@@ -37,11 +50,11 @@ export default {
 
     components: {
         BaseDropdown,
+        TournamentParticipantTable,
         TournamentResultsUnit
     },
 
     props: {
-
         stageData: {
             type: Object,
             required: true,
@@ -56,11 +69,16 @@ export default {
             default: () => []
         },
 
+        groupStandingsColumns: {
+            type: Array,
+            required: true,
+            default: () => []
+        },
+
         clickableRows: {
             type: Boolean,
-            default: false,
+            default: false
         }
-
     },
 
     data() {
@@ -93,12 +111,35 @@ export default {
                 return null;
             }
 
-            const [groupName, matches] = selectedGroup;
+            const [groupName, groupData] = selectedGroup;
 
             return {
                 groupStage: {
-                    [groupName]: matches
+                    [groupName]: groupData.matches || []
                 }
+            };
+        },
+
+        selectedGroupStandingsData() {
+
+            const selectedGroup = this.groupEntries[
+                this.selectedGroupIndex
+            ];
+
+            if (!selectedGroup) {
+                return null;
+            }
+
+            const [, groupData] = selectedGroup;
+
+            const rows = (groupData.standings || []).map(player => ({
+                ...player,
+                losses: player.games - player.wins
+            }));
+
+            return {
+                columns: this.groupStandingsColumns,
+                rows
             };
         }
 
@@ -119,7 +160,7 @@ export default {
                 : name;
         },
 
-         handleMatchAction(value) {
+        handleMatchAction(value) {
 
             if (value.action === 'edit') {
 
@@ -130,9 +171,8 @@ export default {
                     match: value.row
                 });
 
-            }
-            else{
-                console.log("unknowen event", value);
+            } else {
+                console.log("unknown event", value);
             }
 
         }
