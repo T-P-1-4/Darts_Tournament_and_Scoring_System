@@ -48,7 +48,13 @@ const routes = [
     meta: {
       requiresAuth: false
     }
-  }
+  },
+  {
+   path: '/tournament',
+    name: 'tournament',
+    component: () => import('../views/TournamentView.vue')
+  },
+  
 ]
 
 const router = createRouter({
