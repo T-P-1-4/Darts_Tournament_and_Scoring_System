@@ -63,21 +63,7 @@ export default {
 
                 rows: [
                     { playerId: 1, number: 1, name: "eins" },
-                    { playerId: 2, number: 2, name: "zwei" },
-                    { playerId: 3, number: 3, name: "drei" },
-                    { playerId: 4, number: 4, name: "vier" },
-                    { playerId: 5, number: 5, name: "fünf" },
-                    { playerId: 6, number: 6, name: "sechs" },
-                    { playerId: 7, number: 7, name: "sieben" },
-                    { playerId: 8, number: 8, name: "acbt" },
-                    { playerId: 9, number: 1, name: "neuen" },
-                    { playerId: 10, number: 2, name: "zehn" },
-                    { playerId: 11, number: 3, name: "elf" },
-                    { playerId: 12, number: 4, name: "zwölf" },
-                    { playerId: 13, number: 5, name: "dreizehn" },
-                    { playerId: 14, number: 6, name: "vuerzehn" },
-                    { playerId: 15, number: 7, name: "fünfzehn" },
-                    { playerId: 16, number: 8, name: "sechzehn" }
+                   
                 ]
             })
         }
