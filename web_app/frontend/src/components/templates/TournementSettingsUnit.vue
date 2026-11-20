@@ -37,9 +37,26 @@ export default defineComponent({
       required: true,
       default: () => {}
     },
+
+    tournamentData: {
+      type: Object,
+      default: () => ({})
+    },
+
+    stageData: {
+      type: Object,
+      default: () => ({})
+    }
   },
 
-  setup(props) {
+  emits: ['update-tournament', 'save-settings'],
+
+  setup(props, {emit}) {
+
+    const handleUpdateTournament = (updatedData) => {
+      emit('update-tournament', updatedData);
+    };
+
     const handleMatchAction = (value) => {
       if (value.action === 'edit') {
         console.log('Edit match:', value.match)
@@ -50,9 +67,7 @@ export default defineComponent({
     };
 
     const handleSaveSettings = async (settings) => {
-        console.log('New Tournament settings:', settings);
-
-        // TODO emit to parent and hanlde with controller
+        emit('save-settings', settings);
     };
 
     const tabs = [
@@ -62,6 +77,8 @@ export default defineComponent({
         component: () => import('@/components/templates/TournamentCreationUnit.vue'),
         props: {
           onCreation: false,
+          tournamentData: props.tournamentData,
+          onUpdateTournament: handleUpdateTournament
         }
       },
       {
@@ -103,7 +120,7 @@ export default defineComponent({
         name: 'Results',
         component: () => import('@/components/templates/TournamentResultsUnit.vue'),
         props: {
-          stageData: props.tournamentResults,
+          stageData: props.stageData,
           participants: props.participants,
           showActions: true,
           onMatchAction: handleMatchAction
