@@ -31,6 +31,12 @@ export default defineComponent({
       required: true,
       default: () => []
     },
+
+    tournamentFormat: {
+      type: Object,
+      required: true,
+      default: () => {}
+    },
   },
 
   setup(props) {
@@ -41,7 +47,13 @@ export default defineComponent({
 
         // TODO Open edit result popup Call TournamentController or send to parent component
       }
-    }
+    };
+
+    const handleSaveSettings = async (settings) => {
+        console.log('New Tournament settings:', settings);
+
+        // TODO emit to parent and hanlde with controller
+    };
 
     const tabs = [
       {
@@ -55,7 +67,12 @@ export default defineComponent({
       {
         id: 'GameMode',
         name: 'Game Mode',
-        component: () => import('@/views/ImprintView.vue')
+        component: () => import('@/components/templates/TournamentGameModeUnit.vue'),
+        props: {
+          tournamentFormat: props.tournamentFormat,
+          onSave: handleSaveSettings,
+        }
+
       },
       {
         id: 'Participants',
