@@ -28,7 +28,7 @@
               v-if="column.type === 'button'"
               :text="column.buttonText"
               :danger="column.danger"
-              @click.stop="handleAction(column, row)"
+              @click="handleAction(column, row)"
             />
 
             <template v-else>
