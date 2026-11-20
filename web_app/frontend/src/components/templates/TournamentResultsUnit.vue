@@ -4,7 +4,7 @@
 
         <template v-if="stageData.groupStage">
 
-            <h3 class="table-title">
+            <h3 class="table-title" v-if="showActions">
                 Group Stage
             </h3>
 
@@ -20,7 +20,9 @@
                 <BaseTable
                     :columns="matchColumns"
                     :rows="getMatchRows(matches, 'groupStage', groupName)"
+                    :row-click="clickableRows"
                     @row-action="handleMatchAction"
+                    @row-click="handleRowClick"
                 />
 
             </div>
@@ -29,7 +31,7 @@
 
         <template v-if="stageData.KOStage">
 
-            <h3 class="table-title">
+            <h3 class="table-title" v-if="showActions">
                 Knockout Stage
             </h3>
 
@@ -45,7 +47,9 @@
                 <BaseTable
                     :columns="matchColumns"
                     :rows="getMatchRows(matches, 'KOStage', roundName)"
+                    :row-click="clickableRows"
                     @row-action="handleMatchAction"
+                    @row-click="handleRowClick"
                 />
 
             </div>
@@ -66,91 +70,29 @@ export default {
     },
 
     props: {
-        // Complete tournament stage data
         stageData: {
             type: Object,
             required: true,
             default: () => ({
-                groupStage: {
-                    group1: [
-                        {
-                            playerIdA: 1,
-                            participantIdA: 101,
-                            avgA: 34.2,
-                            playerIdB: 2,
-                            participantIdB: 102,
-                            avgB: 45.3,
-                            result: "3:1",
-                            done: true,
-                            winner: 1
-                        },
-                        {
-                            playerIdA: 3,
-                            participantIdA: 103,
-                            avgA: "",
-                            playerIdB: 4,
-                            participantIdB: 104,
-                            avgB: "",
-                            result: "",
-                            done: false,
-                            winner: null
-                        }
-                    ],
-
-                    group2: [
-                        {
-                            playerIdA: 5,
-                            participantIdA: 105,
-                            avgA: 34.2,
-                            playerIdB: 6,
-                            participantIdB: 106,
-                            avgB: 55.2,
-                            result: "2:3",
-                            done: true,
-                            winner: 6
-                        }
-                    ]
-                },
-
-                KOStage: {
-                    quarterfinal: [
-                        {
-                            playerIdA: 1,
-                            participantIdA: 101,
-                            avgA: 34.2,
-                            playerIdB: 5,
-                            participantIdB: 105,
-                            avgB: 34.2,
-                            result: "3:2",
-                            done: true,
-                            winner: 1
-                        }
-                    ],
-
-                    semifinal: [],
-                    final: []
-                }
+                groupStage: {},
+                KOStage: {}
             })
         },
 
-        // All tournament participants
         participants: {
             type: Array,
             required: true,
-            default: () => [
-                { playerId: 1, participantId: 101, name: "Player 1" },
-                { playerId: 2, participantId: 102, name: "Player 2" },
-                { playerId: 3, participantId: 103, name: "Player 3" },
-                { playerId: 4, participantId: 104, name: "Player 4" },
-                { playerId: 5, participantId: 105, name: "Player 5" },
-                { playerId: 6, participantId: 106, name: "Player 6" }
-            ]
+            default: () => []
         },
 
-        // Enable match actions
         showActions: {
             type: Boolean,
             default: false
+        },
+
+        clickableRows: {
+            type: Boolean,
+            default: false,
         }
 
     },
@@ -216,6 +158,7 @@ export default {
                     ...match,
 
                     matchIndex: index,
+                    matchId: match.matchId,
                     stageType,
                     stageName,
 
@@ -280,7 +223,21 @@ export default {
                 });
 
             }
+            else{
+                console.log("unknowen event", value);
+            }
 
+        },
+
+        handleRowClick(row) {
+            console.log(row);
+            if (row.done) {
+                // TODO forward to stats page of game
+                console.log("Rout to match with Id ", row.matchId);
+            }
+            else {
+                console.log("match not done yet, no routing to stats");
+            }
         }
 
     }
