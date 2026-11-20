@@ -1,4 +1,3 @@
-
 <template>
   
   <div class="home-container">
@@ -29,6 +28,43 @@ export default defineComponent({
   },
 
 setup() {
+
+  const tournamentSettings = {
+    maxParticipants: 32,
+    referee: false,
+
+    groupStage: {
+        enabled: true,
+        started: false,
+        groupSize: {
+            min: 2,
+            max: 12
+        },
+        returnMatches: false,
+        qualifiedPlayers: 8,
+
+        gameConfig: {
+            sets: 1,
+            legs: 5,
+            startMode: 'SI',
+            endMode: 'DO',
+            startScore: 501
+        }
+    },
+
+    KOStage: {
+        enabled: true,
+        started: false,
+
+        gameConfig: {
+            sets: 1,
+            legs: 5,
+            startMode: 'SI',
+            endMode: 'DO',
+            startScore: 501
+        }
+    }
+};
 
     const tournamentResults = {
       groupStage: {
@@ -113,7 +149,8 @@ setup() {
 
         props: {
               tournamentResults: tournamentResults,
-              participants: participants
+              participants: participants,
+              tournamentFormat: tournamentSettings,
           }
       },
       {
