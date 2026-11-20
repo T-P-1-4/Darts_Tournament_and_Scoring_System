@@ -10,33 +10,31 @@
 
             <h3>Set Tournamentname*</h3>
             <div class="actions">
-                <BaseInput 
-                :model-value="name"
-                placeholder="Tournamentname"
-                @update:model-value="name = $event" />
+                <BaseInput
+                    :model-value="name"
+                    placeholder="Tournamentname"
+                    @update:model-value="name = $event" />
             </div>
 
             <h3>Select Date and Time*</h3>
             <div class="actions">
-                    <input ref="dateInput" type="date" v-model="selectedDate" class="datetime-input date-input"
-                        @click="openDatePicker" />
+                <input ref="dateInput" type="date" v-model="selectedDate" class="datetime-input date-input"
+                    @click="openDatePicker" />
 
-                    <div class="game-mode">
-                        <h3>Hour</h3>
+                <div class="game-mode">
+                    <h3>Hour</h3>
 
-                        <BaseDropdown :options="hourOptions" :selected-index="Number(selectedHour)"
-                            :name="'selectedHour'" @change="onTimeDropdownChange" />
+                    <BaseDropdown :options="hourOptions" :selected-index="Number(selectedHour)"
+                        :name="'selectedHour'" @change="onTimeDropdownChange" />
 
-                        <h3>Minutes</h3>
-                        <BaseDropdown :options="minuteOptions" :selected-index="minuteOptions.indexOf(selectedMinute)"
-                            :name="'selectedMinute'" @change="onTimeDropdownChange" />
-
-                    </div>
+                    <h3>Minutes</h3>
+                    <BaseDropdown :options="minuteOptions" :selected-index="minuteOptions.indexOf(selectedMinute)"
+                        :name="'selectedMinute'" @change="onTimeDropdownChange" />
+                </div>
 
                 <p class="datetime-preview">
                     <span>{{ formattedDateTime }}</span>
                 </p>
-
             </div>
 
             <h3>Tournament Address*</h3>
@@ -46,9 +44,13 @@
 
             <h3>Select max count of participants</h3>
             <div class="actions">
-                <BaseDropdown :options="['- No Limit -', '4', '8', '16', '32', '64', '128']" :selected-index="0"
-                    :name="'participantCount'" @change="onDropdownChange" />
-
+                <BaseDropdown
+                    :options="participantCountOptions"
+                    :selected-index="participantCountOptions.indexOf(
+                        participantCount === 0 ? '- No Limit -' : String(participantCount)
+                    )"
+                    :name="'participantCount'"
+                    @change="onDropdownChange" />
             </div>
 
             <div class="actions start-button" v-if="onCreation">
@@ -56,12 +58,12 @@
             </div>
 
             <div class="actions start-button" v-if="!onCreation">
-                <BaseButton text="Safe Changes to Tournament" :active="true" @click="safeChanges" />
+                <BaseButton text="Save Changes to Tournament" :active="true" @click="safeChanges" />
             </div>
         </main>
-
     </div>
 </template>
+
 <script>
 import BaseButton from '@/components/atoms/BaseButton.vue';
 import BaseDropdown from '@/components/atoms/BaseDropdown.vue';
@@ -72,7 +74,7 @@ import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
 import AddressInput from '@/components/molecules/AddressInput.vue';
 
 export default {
-    name: 'LocalGameConfigView',
+    name: 'TournamentCreationUnit',
 
     components: {
         BaseButton,
@@ -86,9 +88,15 @@ export default {
         onCreation: {
             type: Boolean,
             default: false,
+        },
+
+        tournamentData: {
+            type: Object,
+            default: () => ({})
         }
     },
 
+    emits: ['create-tournament','update-tournament'],
 
     data() {
         const now = new Date();
@@ -100,25 +108,28 @@ export default {
         ].join('-');
 
         const minutes = Math.floor(now.getMinutes() / 15) * 15;
+        const initialData = this.onCreation ? {} : this.tournamentData;
 
         return {
             isLoggedIn: false,
             playerId: null,
             sendDatatoBackend: false,
 
-            name: '',
+            name: initialData.tournamentName || '',
 
-            selectedDate: localDate,
-            selectedHour: String(now.getHours()).padStart(2, '0'),
-            selectedMinute: String(minutes).padStart(2, '0'),
+            selectedDate: initialData.tournamentDate || localDate,
+            selectedHour: initialData.tournamentHour || String(now.getHours()).padStart(2, '0'),
+            selectedMinute: initialData.tournamentMinutes || String(minutes).padStart(2, '0'),
 
-            participantCount: 0,
+            participantCount: initialData.tournamentParticipantCount ?? 0,
 
             address: {
-                street: '',
-                postalCode: '',
-                city: '',
+                street: initialData.tournamentAddress?.street || '',
+                postalCode: initialData.tournamentAddress?.postalCode || '',
+                city: initialData.tournamentAddress?.city || '',
             },
+
+            participantCountOptions: ['- No Limit -', '4', '8', '16', '32', '64', '128']
         };
     },
 
@@ -146,6 +157,26 @@ export default {
         }
     },
 
+    watch: {
+        tournamentData: {
+            deep: true,
+            handler(newData) {
+                if (this.onCreation) return;
+
+                this.name = newData.tournamentName || '';
+                this.selectedDate = newData.tournamentDate || this.selectedDate;
+                this.selectedHour = newData.tournamentHour || this.selectedHour;
+                this.selectedMinute = newData.tournamentMinutes || this.selectedMinute;
+                this.participantCount = newData.tournamentParticipantCount ?? 0;
+
+                this.address = {
+                    street: newData.tournamentAddress?.street || '',
+                    postalCode: newData.tournamentAddress?.postalCode || '',
+                    city: newData.tournamentAddress?.city || ''
+                };
+            }
+        }
+    },
 
     async mounted() {
         const session = await identificationController.getSession();
@@ -153,7 +184,6 @@ export default {
         this.isLoggedIn = session.loggedIn;
         this.playerId = session.playerId;
     },
-
 
     methods: {
 
@@ -174,13 +204,12 @@ export default {
             if (name === 'selectedMinute') {
                 this.selectedMinute = this.minuteOptions[selectedIndex];
             }
-
         },
 
         onDropdownChange({ name, selectedIndex }) {
 
             if (name === 'participantCount') {
-                const options = ['- No Limit -', '4', '8', '16', '32', '64', '128'];
+                const options = this.participantCountOptions;
 
                 if (selectedIndex < 0 || selectedIndex >= options.length) return;
 
@@ -193,48 +222,79 @@ export default {
         },
 
         async cancelAction() {
-            console.log('[LocalGameConfigView] cancelling challenge');
+            console.log('[TournamentCreationUnit] cancelling challenge');
             await ChallengeController.cancel();
         },
 
-        createTournament() {
-            // TODO check if required data is not empty
-            // TODO use sendDatatoBackend for overlay
-            const tournamentData = {
+        getTournamentData() {
+            return {
+                tournamentId: this.onCreation ? null : this.tournamentData.tournamentId,
+
                 hostId: this.playerId,
                 tournamentName: this.name,
 
                 tournamentDate: this.selectedDate,
                 tournamentHour: this.selectedHour,
                 tournamentMinutes: this.selectedMinute,
-                tournamentParticipantCount: this.participantCount,
-                tournamentAddress: { ...this.address }
-            }
-            console.log("create Tournament:", tournamentData);
 
-            // TODO TournamentContrller create controller
-            // push router tp tournament/id
+                tournamentParticipantCount: this.participantCount,
+
+                tournamentAddress: { ...this.address }
+            };
+        },
+
+        validateTournamentData(data) {
+            if (!data.tournamentName.trim()) {
+                alert('Please enter a tournament name.');
+                return false;
+            }
+
+            if (!data.tournamentDate) {
+                alert('Please select a tournament date.');
+                return false;
+            }
+
+            if (
+                !data.tournamentAddress.street ||
+                !data.tournamentAddress.postalCode ||
+                !data.tournamentAddress.city
+            ) {
+                alert('Please complete the tournament address.');
+                return false;
+            }
+
+            return true;
+        },
+
+        async createTournament() {
+            const tournamentData = this.getTournamentData();
+
+            if (!this.validateTournamentData(tournamentData)) return;
+
+            if (this.onCreation) {
+                try {
+                    this.sendDatatoBackend = true;
+                    // TODO use controller
+                    // await TournamentController.createTournament(tournamentData);
+                } catch (error) {
+                    console.error('Could not create tournament:', error);
+                } finally {
+                    this.sendDatatoBackend = false;
+                }
+            } else {
+                this.$emit('update-tournament', tournamentData);
+            }
         },
 
         safeChanges() {
-            // TODO check if required data is not empty
-            // TODO use sendDatatoBackend for overlay
-            const tournamentData = {
-                hostId: this.playerId,
-                tournamentName: this.name,
+            const tournamentData = this.getTournamentData();
 
-                tournamentDate: this.selectedDate,
-                tournamentHour: this.selectedHour,
-                tournamentMinutes: this.selectedMinute,
-                tournamentParticipantCount: this.participantCount,
-            }
-            console.log("create Tournament:", tournamentData);
-            // TODO safe changes while tournament was already created (on settings tab in tournament view)
-        }
+            if (!this.validateTournamentData(tournamentData)) return;
+
+            this.$emit('update-tournament', tournamentData);
+        },
     }
-
 };
-
 </script>
 
 <style scoped>
