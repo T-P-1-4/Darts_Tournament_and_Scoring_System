@@ -1,0 +1,123 @@
+<template>
+  <div class="home-container">
+    <DynamicTabs :tabs="tabs" />
+  </div>
+</template>
+
+<script>
+import { defineComponent } from 'vue'
+
+import DynamicTabs from '@/components/atoms/DynamicTabs.vue'
+
+export default defineComponent({
+  name: 'TournamentSettingsUnit',
+
+  components: {
+    DynamicTabs
+  },
+
+  props: {
+    tournamentResults: {
+      type: Object,
+      required: true,
+      default: () => ({
+        groupStage: {},
+        KOStage: {}
+      })
+    },
+
+    participants: {
+      type: Array,
+      required: true,
+      default: () => []
+    },
+  },
+
+  setup(props) {
+    const handleMatchAction = (value) => {
+      if (value.action === 'edit') {
+        console.log('Edit match:', value.match)
+        console.log('Stage:', value.stageType, value.stageName)
+
+        // TODO Open edit result popup Call TournamentController or send to parent component
+      }
+    }
+
+    const tabs = [
+      {
+        id: 'Tournament-Data',
+        name: 'Tournament Data',
+        component: () => import('@/components/templates/TournamentCreationUnit.vue'),
+        props: {
+          onCreation: false,
+        }
+      },
+      {
+        id: 'GameMode',
+        name: 'Game Mode',
+        component: () => import('@/views/ImprintView.vue')
+      },
+      {
+        id: 'Participants',
+        name: 'Participants',
+        component: () => import('@/components/templates/TournamentSettingsParticipants.vue'),
+
+        props: {
+          tableData: {
+            columns: [
+              { key: "number", label: "#" },
+              { key: "name", label: "Participant" },
+              {
+                key: "actions",
+                label: "Actions",
+                type: "button",
+                buttonText: "Delete",
+                danger: true,
+                action: "delete"
+              }
+            ],
+
+            rows: props.participants,
+          }
+        }
+      },
+      {
+        id: 'Results',
+        name: 'Results',
+        component: () => import('@/components/templates/TournamentResultsUnit.vue'),
+        props: {
+          stageData: props.tournamentResults,
+          participants: props.participants,
+          showActions: true,
+          onMatchAction: handleMatchAction
+        }
+      },
+      {
+        id: 'Boards',
+        name: 'Boards',
+        component: () => import('@/components/templates/TournamentResultsUnit.vue'),
+        props: {
+          standings: true,
+          statistics: false,
+          highlights: false,
+          rowClick: false,
+        }
+      }
+    ]
+
+    return {
+      tabs
+    }
+  }
+})
+</script>
+
+<style scoped>
+.home-container {
+  box-sizing: border-box;
+  height: 95dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+</style>
