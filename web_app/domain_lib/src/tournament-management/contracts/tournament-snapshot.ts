@@ -10,14 +10,14 @@ export interface TournamentAddressSnapshot {
 }
 
 export interface TournamentSettingsSnapshot {
+  format: TournamentFormat;
+  advancingCount: number;
   groupSize: number;
   // legsToWin/setsToWin from MatchConfig.gameMode
   groupGameMode: string;
   koGameMode: string;
-  groupReturnRound: boolean;
-  format: TournamentFormat;
-  advancingCount: number;
   useReferee: boolean;
+  groupReturnRound: boolean;
 }
 
 export interface MatchSnapshot {
@@ -48,6 +48,7 @@ export interface ParticipantSnapshot {
   playerId: string | null;
   playerName: string;
   standing: number | null;
+  withdrawn: boolean;
 }
 
 // JSON serializable 
@@ -59,6 +60,7 @@ export interface TournamentSnapshot {
   address: TournamentAddressSnapshot | null;
   scheduledStart: string | null;
   settings: TournamentSettingsSnapshot;
+  maxParticipants: number;
   boards: BoardSnapshot[];
   participants: ParticipantSnapshot[];
   rounds: RoundSnapshot[];
