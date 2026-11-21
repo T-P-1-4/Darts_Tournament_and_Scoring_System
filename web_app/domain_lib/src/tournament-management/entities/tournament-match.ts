@@ -109,6 +109,18 @@ export class TournamentMatch {
     );
   }
 
+  // Lost without playing (participant withdrawn) 
+  forfeit(result: MatchResult): void {
+    if (this._status === TournamentMatchStatus.CLOSED) {
+      throw new Error('Match result can only be set once');
+    }
+    if (!this.plays(result.winner)) {
+      throw new Error('Winner must be one of the match participants');
+    }
+    this._result = result;
+    this._status = TournamentMatchStatus.CLOSED;
+  }
+
   toSnapshot(): MatchSnapshot {
     return {
       matchId: this.matchId,
