@@ -1,3 +1,36 @@
 name = "tournament-worker"
-main = "src/index.js"
-compatibility_date = "2026-10-30"
+main = "src/index.ts"
+compatibility_date = "2026-11-20"
+
+# SQLite database
+[[d1_databases]]
+binding = "DB"
+database_name = "tournament-db"
+migrations_dir = "migrations"
+database_id = "<ID-FROM-D1-CREATE>"
+
+# Access worker (login sessions and permissions)
+[[services]]
+binding = "ACCESS"
+service = "access-worker"
+entrypoint = "AccessRpc"
+
+# Game worker (match integration)
+[[services]]
+binding = "GAME"
+service = "game-worker"
+entrypoint = "GameRpc"
+
+# Game worker -> tournament worker: MatchStarted / MatchFinished
+# Queue avoids circular service bindings
+[[queues.consumers]]
+queue = "match-events"
+max_batch_size = 10
+max_batch_timeout = 2
+
+# Frontend origins (pages.dev and branch previews)
+[vars]
+ALLOWED_ORIGINS = "https://darts-tournament-and-scoring-system.pages.dev,https://identity.darts-tournament-and-scoring-system.pages.dev,https://game.darts-tournament-and-scoring-system.pages.dev,https://tournament.darts-tournament-and-scoring-system.pages.dev"
+
+[observability]
+enabled = true
