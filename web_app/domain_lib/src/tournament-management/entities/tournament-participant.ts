@@ -9,16 +9,26 @@ export class TournamentParticipant {
     readonly playerName: string,
     readonly playerId: PlayerId | null,
     private _standing: Standing | null,
+    // taken out of a running tournament, all open matches are lost
+    private _withdrawn: boolean,
   ) {}
 
   static create(input: { playerName: string; playerId?: PlayerId }): TournamentParticipant {
     const playerName = input.playerName.trim();
     if (!playerName) throw new Error('playerName must not be empty');
-    return new TournamentParticipant(ParticipantId.generate(), playerName, input.playerId ?? null, null);
+    return new TournamentParticipant(ParticipantId.generate(), playerName, input.playerId ?? null, null, false);
   }
 
   get standing(): Standing | null {
     return this._standing;
+  }
+
+  get withdrawn(): boolean {
+    return this._withdrawn;
+  }
+
+  withdraw(): void {
+    this._withdrawn = true;
   }
 
   assignStanding(standing: Standing): void {
@@ -31,6 +41,7 @@ export class TournamentParticipant {
       s.playerName,
       s.playerId ? PlayerId.create(s.playerId) : null,
       s.standing !== null ? Standing.create(s.standing) : null,
+      s.withdrawn,
     );
   }
 
@@ -40,6 +51,7 @@ export class TournamentParticipant {
       playerId: this.playerId,
       playerName: this.playerName,
       standing: this._standing?.value ?? null,
+      withdrawn: this._withdrawn,
     };
   }
 }
