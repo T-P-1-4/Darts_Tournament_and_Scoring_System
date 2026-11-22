@@ -7,7 +7,6 @@ compatibility_date = "2026-11-20"
 binding = "DB"
 database_name = "tournament-db"
 migrations_dir = "migrations"
-database_id = "<ID-FROM-D1-CREATE>"
 
 # Access worker (login sessions and permissions)
 [[services]]
