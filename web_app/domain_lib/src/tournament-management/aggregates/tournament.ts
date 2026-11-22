@@ -3,7 +3,7 @@ import type { MatchId } from '../../shared/ids/match-id.js';
 import type { ParticipantId } from '../../shared/ids/participant-id.js';
 import { PlayerId } from '../../shared/ids/player-id.js';
 import { TournamentId } from '../../shared/ids/tournament-id.js';
-import type { MatchResult } from '../../shared/value-objects/match-result.js';
+import { MatchResult } from '../../shared/value-objects/match-result.js';
 import type { ParticipantRef } from '../contracts/participant-ref.js';
 import type {
   TournamentAddressSnapshot,
@@ -13,6 +13,7 @@ import { Group, type GroupTableEntry } from '../entities/group.js';
 import type { TournamentMatch } from '../entities/tournament-match.js';
 import { TournamentParticipant } from '../entities/tournament-participant.js';
 import { Round } from '../entities/round.js';
+import type { MatchScheduled } from '../events/match-scheduled.js';
 import type { TournamentEvent } from '../events/tournament-event.js';
 import { TournamentMatchStatus } from '../value-objects/tournament-match-status.js';
 import { Standing } from '../value-objects/standing.js';
@@ -23,11 +24,13 @@ import { TournamentStatus } from '../value-objects/tournament-status.js';
 import { TournamentBoard } from '../entities/board.js';
 
 export interface CreateTournamentInput {
+  tournamentId?: TournamentId; // the frontend creates the id, otherwise it is generated
   host: PlayerId;
   name: string;
   address?: TournamentAddressSnapshot;
   scheduledStart?: Date; // just for planning purpose, host starts tournament manually
   settings?: TournamentSettings;
+  maxParticipants?: number; // 0 = no limit
 }
 
 export class Tournament {
@@ -36,11 +39,12 @@ export class Tournament {
   private constructor(
     readonly tournamentId: TournamentId,
     readonly host: PlayerId,
-    readonly name: string,
-    readonly address: TournamentAddress | null,
-    readonly scheduledStart: Date | null, // optional, only for planning
+    private _name: string,
+    private _address: TournamentAddress | null,
+    private _scheduledStart: Date | null, // optional, only for planning
     private _status: TournamentStatus,
     private _settings: TournamentSettings,
+    private _maxParticipants: number, // 0 = no limit
     private readonly _boards: TournamentBoard[],
     private readonly _participants: TournamentParticipant[],
     private readonly _rounds: Round[],
@@ -53,13 +57,14 @@ export class Tournament {
       throw new Error('Tournament name must be 1-100 characters');
     }
     return new Tournament(
-      TournamentId.generate(),
+      input.tournamentId ?? TournamentId.generate(),
       input.host,
       name,
       input.address ? TournamentAddress.create(input.address) : null,
       input.scheduledStart ?? null,
       TournamentStatus.REGISTRATION,
       input.settings ?? TournamentSettings.default(),
+      ensureMaxParticipants(input.maxParticipants ?? 0),
       [],
       [],
       [],
@@ -75,6 +80,22 @@ export class Tournament {
 
   get settings(): TournamentSettings {
     return this._settings;
+  }
+
+  get name(): string {
+    return this._name;
+  }
+
+  get address(): TournamentAddress | null {
+    return this._address;
+  }
+
+  get scheduledStart(): Date | null {
+    return this._scheduledStart;
+  }
+
+  get maxParticipants(): number {
+    return this._maxParticipants;
   }
 
   get boards(): readonly TournamentBoard[] {
@@ -118,6 +139,34 @@ export class Tournament {
     this._settings = settings;
   }
 
+  // Name, address, start date can be changed until the tournament is finished
+  updateDetails(
+    actor: PlayerId,
+    details: {
+      name?: string;
+      address?: TournamentAddressSnapshot | null;
+      scheduledStart?: Date | null;
+      maxParticipants?: number;
+    },
+  ): void {
+    this.assertHost(actor);
+    this.assertStatus(TournamentStatus.REGISTRATION, TournamentStatus.RUNNING);
+    // everything is checked before anything changes
+    const name = details.name === undefined ? this._name : cleanName(details.name);
+    const address =
+      details.address === undefined
+        ? this._address
+        : details.address === null
+          ? null
+          : TournamentAddress.create(details.address);
+    const maxParticipants = ensureMaxParticipants(details.maxParticipants ?? this._maxParticipants);
+
+    this._name = name;
+    this._address = address;
+    if (details.scheduledStart !== undefined) this._scheduledStart = details.scheduledStart;
+    this._maxParticipants = maxParticipants;
+  }
+
   // Everyone can join a tournament while the registration is open (not even registered players)
   // After the start only the host can add a participant, and only while the group stage is running:
   // the participant joins the smallest group and plays against all of its members
@@ -127,6 +176,8 @@ export class Tournament {
     if (playerId !== null && this._participants.some((p) => p.playerId === playerId)) {
       throw new Error('Player already participates');
     }
+
+    this.assertCapacity();
 
     if (this._status === TournamentStatus.REGISTRATION) {
       this._participants.push(participant);
@@ -151,14 +202,26 @@ export class Tournament {
   }
 
   removeParticipant(actor: PlayerId, participantId: ParticipantId): void {
-    this.assertStatus(TournamentStatus.REGISTRATION);
+    this.assertStatus(TournamentStatus.REGISTRATION, TournamentStatus.RUNNING);
     const index = this._participants.findIndex((p) => p.participantId === participantId);
     const participant = this._participants[index];
     if (!participant) throw new Error('Participant not found');
-    if (this.host !== actor && participant.playerId !== actor) {
-      throw new Error('Only the host or the player itself may remove a participant');
+
+    if (this._status === TournamentStatus.REGISTRATION) {
+      if (this.host !== actor && participant.playerId !== actor) {
+        throw new Error('Only the host or the player itself may remove a participant');
+      }
+      this._participants.splice(index, 1);
+      return;
     }
-    this._participants.splice(index, 1);
+
+    // Running: only the host, the participant stays in the tables but every open match is lost
+    this.assertHost(actor);
+    if (participant.withdrawn) throw new Error('Participant is already withdrawn');
+    participant.withdraw();
+    this.forfeitWithdrawn();
+    this.drawNextKnockoutRound();
+    this.scheduleMatches();
   }
 
   // Boards / Devices at location
@@ -260,6 +323,8 @@ export class Tournament {
     this._rounds.push(
       Round.drawFromGroups(1, this._groups, advancing, this._settings.koMatchConfig, this.names()),
     );
+    this.forfeitWithdrawn();
+    this.drawNextKnockoutRound();
     this.scheduleMatches();
   }
 
@@ -346,6 +411,7 @@ export class Tournament {
       s.scheduledStart ? new Date(s.scheduledStart) : null,
       s.status,
       TournamentSettings.restore(s.settings),
+      s.maxParticipants,
       s.boards.map((b) => TournamentBoard.restore(b)),
       s.participants.map((p) => TournamentParticipant.restore(p)),
       s.rounds.map((r) => Round.restore(r)),
@@ -362,6 +428,7 @@ export class Tournament {
       address: this.address?.toSnapshot() ?? null,
       scheduledStart: this.scheduledStart?.toISOString() ?? null,
       settings: this._settings.toSnapshot(),
+      maxParticipants: this._maxParticipants,
       boards: this._boards.map((b) => b.toSnapshot()),
       participants: this._participants.map((p) => p.toSnapshot()),
       rounds: this._rounds.map((r) => r.toSnapshot()),
@@ -369,7 +436,7 @@ export class Tournament {
     };
   }
 
-  // KO stage
+  // ---------- Knockout stage ----------
 
   // Group stage is over, KO stage is part of the format but not drawn yet
   private isKnockoutPending(): boolean {
@@ -389,12 +456,15 @@ export class Tournament {
 
   // Next KO round is drawn automatically as soon as every match of the last round is finished
   private drawNextKnockoutRound(): void {
-    const last = this._rounds[this._rounds.length - 1];
-    if (!last || !last.isFinished() || this.isKnockoutFinished()) return;
-    this._rounds.push(Round.drawNextRound(last, this._settings.koMatchConfig));
+    for (;;) {
+      const last = this._rounds[this._rounds.length - 1];
+      if (!last || !last.isFinished() || this.isKnockoutFinished()) return;
+      this._rounds.push(Round.drawNextRound(last, this._settings.koMatchConfig));
+      this.forfeitWithdrawn();
+    }
   }
 
-  // KO stage, winner 1st, everybody eliminated in the same round shares a place
+  // KO stage: winner 1st, everybody eliminated in the same round shares a place
   // (final 2nd, semifinal 3rd, quarterfinal 5th, ...). Players without KO place follow
   // in the order of the group tables: all group winners, then all runners-up and so on.
   private computeStandings(): Map<ParticipantId, number> {
@@ -462,27 +532,66 @@ export class Tournament {
           busyParticipants.add(referee);
           if (board.waitingReferee === referee) board.takeReferee();
         }
-        this.record({
-          type: 'MatchScheduled',
-          occurredAt: now(),
-          tournamentId: this.tournamentId,
-          matchId: next.matchId,
-          boardId: board.boardId,
-          boardNumber: board.number,
-          participantA: this.refOf(next.participantA),
-          participantB: this.refOf(next.participantB),
-          referee: referee ? this.refOf(referee) : null,
-          gameMode: next.config.gameMode,
-        });
+        this.record(this.scheduledEvent(next, board));
         break;
       }
     }
   }
 
-  // Referee of a match 
-  // group stage: another member of the group (whoever refereed the least so far),
-  // KO first round: random participant, KO from the second round on, the loser of the last
-  // match on this board keeps on the board and referees the next game.
+  private scheduledEvent(match: TournamentMatch, board: TournamentBoard): MatchScheduled {
+    return {
+      type: 'MatchScheduled',
+      occurredAt: now(),
+      tournamentId: this.tournamentId,
+      matchId: match.matchId,
+      boardId: board.boardId,
+      boardNumber: board.number,
+      participantA: this.refOf(match.participantA),
+      participantB: this.refOf(match.participantB),
+      referee: match.referee ? this.refOf(match.referee) : null,
+      gameMode: match.config.gameMode,
+    };
+  }
+
+  // Scheduled matches whose game is not started yet, to send them to the match management again
+  pendingMatchEvents(): MatchScheduled[] {
+    const events: MatchScheduled[] = [];
+    for (const match of this.allMatches()) {
+      const board = this._boards.find((b) => b.boardId === match.boardId);
+      if (match.status === TournamentMatchStatus.NEXT && board) events.push(this.scheduledEvent(match, board));
+    }
+    return events;
+  }
+
+  // Every open match of a withdrawn participant is lost (the opponent wins)
+  // A game that was already created in the match management is cancelled by MatchForfeited
+  private forfeitWithdrawn(): void {
+    const out = new Set(this._participants.filter((p) => p.withdrawn).map((p) => p.participantId));
+    if (out.size === 0) return;
+    for (const match of this.allMatches()) {
+      if (match.status === TournamentMatchStatus.CLOSED) continue;
+      const aOut = out.has(match.participantA);
+      const bOut = out.has(match.participantB);
+      if (!aOut && !bOut) continue;
+
+      const hadGame = match.status === TournamentMatchStatus.NEXT || match.status === TournamentMatchStatus.RUNNING;
+      const winner = aOut && !bOut ? match.participantB : match.participantA;
+      match.forfeit(MatchResult.create({ winner, result: forfeitScore(match, winner) }));
+      if (hadGame) {
+        this.record({
+          type: 'MatchForfeited',
+          occurredAt: now(),
+          tournamentId: this.tournamentId,
+          matchId: match.matchId,
+        });
+      }
+    }
+  }
+
+  // Referee of a match (only if the tournament uses referees):
+  // group stage: another member of the group 
+  // KO first round: random participant, KO from the second round on: the loser of the last
+  // match on this board keeps on the board and referees the next game
   // found = false: a referee would be possible, but nobody is free right now (match waits)
   // found = true with referee = null: no referee needed or possible 
   private findReferee(
@@ -500,8 +609,9 @@ export class Tournament {
       return { found: true, referee: waiting };
     }
 
+    const withdrawn = new Set(this._participants.filter((p) => p.withdrawn).map((p) => p.participantId));
     const pool = (group?.participantIds ?? this._participants.map((p) => p.participantId)).filter(
-      (id) => !match.plays(id),
+      (id) => !match.plays(id) && !withdrawn.has(id),
     );
     if (pool.length === 0) return { found: true, referee: null };
     const available = pool.filter((id) => !busy.has(id));
@@ -552,6 +662,13 @@ export class Tournament {
     }
   }
 
+  private assertCapacity(): void {
+    const active = this._participants.filter((p) => !p.withdrawn).length;
+    if (this._maxParticipants > 0 && active >= this._maxParticipants) {
+      throw new Error('Tournament is full');
+    }
+  }
+
   private assertBoardFree(boardId: BoardId, number: number): void {
     if (this._boards.some((b) => b.boardId === boardId)) throw new Error('Board already added');
     if (this._boards.some((b) => b.number === number)) throw new Error('Board number already in use');
@@ -590,4 +707,27 @@ export class Tournament {
 
 function now(): string {
   return new Date().toISOString();
+}
+
+// Forfeit: full win for the opponent in the format the group table reads, e.g. 2:0 or 2:0-(4:0)
+// TODO chekc for tournaments with sets?
+function forfeitScore(match: TournamentMatch, winner: ParticipantId): string {
+  const { legsToWin, setsToWin } = match.config;
+  const wins = setsToWin > 1 ? `${setsToWin}:0-(${setsToWin * legsToWin}:0)` : `${legsToWin}:0`;
+  return winner === match.participantA ? wins : wins.replace(/(\d+):(\d+)/g, '$2:$1');
+}
+
+function cleanName(value: string): string {
+  const name = value.trim();
+  if (name.length < 1 || name.length > 100) {
+    throw new Error('Tournament name must be 1-100 characters');
+  }
+  return name;
+}
+
+function ensureMaxParticipants(value: number): number {
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error('maxParticipants must be an integer >= 0');
+  }
+  return value;
 }
