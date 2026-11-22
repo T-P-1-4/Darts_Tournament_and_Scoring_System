@@ -6,6 +6,7 @@ on:
       - main
       - identity
       - game
+      - tournament
 
   workflow_dispatch:
 
@@ -95,6 +96,13 @@ jobs:
 
           printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET
 
+      - name: Create match queue if missing
+        working-directory: web_app/backend/game-worker/src
+        run: |
+          if ! npx wrangler queues info match-events > /dev/null 2>&1; then
+            npx wrangler queues create match-events
+          fi
+
       - name: Deploy game-worker
         working-directory: web_app/backend/game-worker/src
         run: npx wrangler deploy
@@ -110,3 +118,7 @@ jobs:
       - name: Deploy tournament-worker
         working-directory: web_app/backend/tournament-worker/src
         run: npx wrangler deploy
+
+      - name: Apply D1 migrations (tournament-worker)
+        working-directory: web_app/backend/tournament-worker/src
+        run: npx wrangler d1 migrations apply DB --remote
