@@ -1,9 +1,9 @@
 import { ChallengeRoom, deleteStaleChallenges, handleChallenges } from './challenge';
 import { json, originAllowed, type Env } from './env';
-import { connectToGame, GameRoom } from './game';
+import { connectToGame, GameRoom, GameRpc } from './game';
 
 // Durable Object classes have to be exported from the entry module
-export { GameRoom, ChallengeRoom };
+export { GameRoom, ChallengeRoom, GameRpc };
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {

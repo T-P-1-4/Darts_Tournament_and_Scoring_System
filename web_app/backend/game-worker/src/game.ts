@@ -1,8 +1,10 @@
-import { DurableObject } from 'cloudflare:workers';
-import { rejectBadSocket, type Env } from './env';
+import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
+import type { MatchScheduled } from 'domain-lib';
+import { rejectBadSocket, type Env, type MatchMessage } from './env';
 import { MatchSession, type Command, type MatchSetup } from './match-session';
 
 //   WS /api/games/:matchId/ws      one route for challenge games and (later) tournament games
+//                                  tournament games: the board device connects with ?boardId and enters for both players
 //
 //   client -> server  { type: 'command', requestId, command }
 //                     { type: 'cancel', requestId }              any player, whether on turn or not
@@ -15,22 +17,26 @@ export async function connectToGame(
   request: Request,
   env: Env,
   matchId: string,
-  playerId: string
+  playerId: string | null,
+  boardId: string | null = null
 ): Promise<Response> {
   const bad = rejectBadSocket(request, env);
   if (bad) return bad;
 
   const headers = new Headers(request.headers);
-  headers.set('x-player-id', playerId);   // set by the worker, the client can not choose who it is
+  headers.delete('x-player-id');
+  headers.delete('x-board-id');
+  if (playerId) headers.set('x-player-id', playerId);   // set by the worker, the client can not choose who it is
+  if (boardId) headers.set('x-board-id', boardId);      // only checked for tournament games
   return env.GAME_ROOM.get(env.GAME_ROOM.idFromName(matchId)).fetch(new Request(request, { headers }));
 }
 
 const commandKey = (seq: number) => `c:${String(seq).padStart(6, '0')}`;
+const BOARD = 'board';   // tag of the board device of a tournament game, it enters for both players
 
-/**
- * One instance per match, the source of truth is the command log in the Durable Objects
- * own storage. D1 gets a copy of the match (as JSON) at the start and after every leg.
- */
+
+// One instance per match, the source of truth is the command log in the Durable Objects
+// own storage. D1 gets a copy of the match (as JSON) at the start and after every leg.
 export class GameRoom extends DurableObject<Env> {
   private setup?: MatchSetup;
   private session?: MatchSession;
@@ -56,7 +62,10 @@ export class GameRoom extends DurableObject<Env> {
 
   // Called by the worker after a challenge was accepted (RPC)
   async init(setup: MatchSetup): Promise<void> {
-    if (this.setup) throw new Error('Match already exists.');
+    if (this.setup) {
+      if (setup.tournament) return;   // the tournament sends the match again (resync)
+      throw new Error('Match already exists.');
+    }
     await this.ctx.storage.put('setup', setup);
     this.setup = setup;
     this.session = new MatchSession(setup);
@@ -68,21 +77,25 @@ export class GameRoom extends DurableObject<Env> {
     if (!setup) return new Response('Unknown match', { status: 404 });
 
     const playerId = request.headers.get('x-player-id');
-    const me = [setup.participantA, setup.participantB].find((p) => p.playerId === playerId);
-    // tournament games later, a referee / board owner connects with `you: null` (and enter for both)
-    if (!me) return new Response('Not a participant of this match', { status: 403 });
+    const me = playerId ? [setup.participantA, setup.participantB].find((p) => p.playerId === playerId) : undefined;
+    // tournament games: the board device connects with its boardId and `you: null` (and enter for both)
+    const boardId = request.headers.get('x-board-id');
+    const isBoard = !!setup.tournament && !!boardId && boardId === setup.tournament.boardId;
+    if (!me && !isBoard) return new Response('Not a participant of this match', { status: 403 });
 
     const pair = new WebSocketPair();
-    this.ctx.acceptWebSocket(pair[1], [me.participantId]);
+    this.ctx.acceptWebSocket(pair[1], [isBoard ? BOARD : me!.participantId]);
     pair[1].send(
       JSON.stringify({
         type: 'sync',
         matchId: setup.matchId,
-        tournamentId: null,
+        tournamentId: setup.tournament?.tournamentId ?? null,
+        boardNumber: setup.tournament?.boardNumber ?? null,
+        referee: setup.referee ?? null,
         config: { gameMode: setup.gameMode },
         participantA: setup.participantA,
         participantB: setup.participantB,
-        you: me.participantId,
+        you: isBoard ? null : me!.participantId,
         commands: this.commands
       })
     );
@@ -116,6 +129,7 @@ export class GameRoom extends DurableObject<Env> {
       }
 
       if (events.some((e) => e.type === 'LegFinished')) await this.saveToD1();
+      await this.notifyTournament(seq);
     } catch (e) {
       ws.send(JSON.stringify({ type: 'rejected', requestId, reason: e instanceof Error ? e.message : String(e) }));
     }
@@ -125,8 +139,20 @@ export class GameRoom extends DurableObject<Env> {
   // A cancelled matchs row in D1 and the storage of this object are deleted
   private async cancelMatch(ws: WebSocket, requestId?: string): Promise<void> {
     if (this.cancelling) return;   // the opponent cancelled at the same moment, that one answers both
-    if (this.session!.isFinished) throw new Error('Das Match ist bereits beendet.');
+    if (this.setup?.tournament) throw new Error('Tournament Games cannot get cancelled.');
+    if (this.session!.isFinished) throw new Error('Match is already Finished.');
 
+    await this.closeMatch(this.ctx.getTags(ws)[0], ws, requestId);
+  }
+
+  // Called by the tournament-worker (MatchForfeited): a withdrawn participant lost the match
+  async cancelByTournament(): Promise<void> {
+    if (!this.setup || this.cancelling) return;
+    if (this.session?.isFinished) return;   // a finished match keeps its result
+    await this.closeMatch('tournament');
+  }
+
+  private async closeMatch(by: string, ws?: WebSocket, requestId?: string): Promise<void> {
     this.cancelling = true;
     try {
       await this.deleteFromD1();
@@ -135,8 +161,8 @@ export class GameRoom extends DurableObject<Env> {
       throw e;
     }
 
-    const message = { type: 'cancelled', by: this.ctx.getTags(ws)[0] };
-    ws.send(JSON.stringify({ ...message, requestId }));
+    const message = { type: 'cancelled', by };
+    ws?.send(JSON.stringify({ ...message, requestId }));
     for (const peer of this.ctx.getWebSockets()) {
       if (peer !== ws) peer.send(JSON.stringify(message));
     }
@@ -146,16 +172,18 @@ export class GameRoom extends DurableObject<Env> {
     this.session = undefined;
     this.commands = [];
     await this.ctx.storage.deleteAll();
+    await this.ctx.storage.deleteAlarm();
     for (const peer of this.ctx.getWebSockets()) peer.close(1000, 'cancelled');
   }
 
   // only the player whose turn it is may enter, undo only for the player who entered the last visit
   private authorize(participantId: string, command: Command): void {
+    if (participantId === BOARD) return;   // the board device of a tournament game enters for both players
     const { leg } = this.session!;
 
     if (command?.type === 'undo') {
       if (leg.visitList.at(-1)?.participantId !== participantId) {
-        throw new Error('Nur dein eigener letzter Wurf kann zurückgenommen werden.');
+        throw new Error('Only the own last visit can be undone in online matches.');
       }
     } else if (leg.activePlayer() !== participantId) {
       throw new Error('Du bist nicht am Zug.');
@@ -166,18 +194,23 @@ export class GameRoom extends DurableObject<Env> {
     const { setup, session } = this;
     if (!setup || !session) return;
 
+    const { tournament } = setup;
+    const copy = { ...setup, tournament: tournament && { tournamentId: tournament.tournamentId, boardNumber: tournament.boardNumber } };
+
     try {
       await this.env.DB.prepare(
-        `INSERT INTO games (match_id, status, player_a_id, player_b_id, data, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-         ON CONFLICT(match_id) DO UPDATE SET status = ?2, data = ?5, updated_at = ?6`
+        `INSERT INTO games (match_id, status, player_a_id, player_b_id, tournament_id, board_number, data, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+         ON CONFLICT(match_id) DO UPDATE SET status = ?2, data = ?7, updated_at = ?8`
       )
         .bind(
           setup.matchId,
           session.isFinished ? 'FINISHED' : 'RUNNING',
           setup.participantA.playerId,
           setup.participantB.playerId,
-          JSON.stringify({ setup, commands: this.commands }),
+          tournament?.tournamentId ?? null,
+          tournament?.boardNumber ?? null,
+          JSON.stringify({ setup: copy, commands: this.commands }),
           Date.now()
         )
         .run();
@@ -189,5 +222,90 @@ export class GameRoom extends DurableObject<Env> {
 
   private async deleteFromD1(): Promise<void> {
     await this.env.DB.prepare('DELETE FROM games WHERE match_id = ?1').bind(this.setup!.matchId).run();
+  }
+
+  // Tournament games: the first input starts the match, the last leg finishes it.
+  // Both go to the tournament-worker through the queue match-events (never throws, the input is already stored)
+  private async notifyTournament(seq: number): Promise<void> {
+    const { setup, session } = this;
+    if (!setup?.tournament || !session) return;
+    const { tournamentId } = setup.tournament;
+    const { matchId } = setup;
+
+    try {
+      if (seq === 1) await this.sendToTournament({ type: 'MatchStarted', tournamentId, matchId });
+
+      if (session.isFinished) {
+        const finished = session.match.pullDomainEvents().find((e) => e.type === 'MatchFinished');
+        if (finished?.type === 'MatchFinished') {
+          await this.sendToTournament({
+            type: 'MatchFinished',
+            tournamentId,
+            matchId,
+            winnerId: finished.winnerId,
+            result: finished.result
+          });
+        }
+      }
+    } catch (e) {
+      console.error('tournament notify failed', e);
+    }
+  }
+
+  // if the queue is not reachable the message is kept and sent again by the alarm
+  private async sendToTournament(message: MatchMessage): Promise<void> {
+    try {
+      await this.env.MATCH_EVENTS.send(message);
+    } catch (e) {
+      console.error('match event failed', e);
+      const pending = (await this.ctx.storage.get<MatchMessage[]>('pending')) ?? [];
+      await this.ctx.storage.put('pending', [...pending, message]);
+      await this.ctx.storage.setAlarm(Date.now() + 30_000);
+    }
+  }
+
+  async alarm(): Promise<void> {
+    const pending = (await this.ctx.storage.get<MatchMessage[]>('pending')) ?? [];
+    const failed: MatchMessage[] = [];
+    for (const message of pending) {
+      try {
+        await this.env.MATCH_EVENTS.send(message);
+      } catch {
+        failed.push(message);
+      }
+    }
+
+    if (failed.length === 0) {
+      await this.ctx.storage.delete('pending');
+    } else {
+      await this.ctx.storage.put('pending', failed);
+      await this.ctx.storage.setAlarm(Date.now() + 60_000);
+    }
+  }
+}
+
+// Called by the tournament-worker (service binding GAME, entrypoint GameRpc)
+export class GameRpc extends WorkerEntrypoint<Env> {
+  // MatchScheduled: creates the game of the match for its board
+  async createTournamentMatch(event: MatchScheduled): Promise<void> {
+    const dto = (p: MatchScheduled['participantA']) => ({
+      participantId: p.participantId,
+      playerId: p.playerId,
+      displayName: p.playerName
+    });
+
+    await this.env.GAME_ROOM.get(this.env.GAME_ROOM.idFromName(event.matchId)).init({
+      matchId: event.matchId,
+      gameMode: event.gameMode,
+      participantA: dto(event.participantA),
+      participantB: dto(event.participantB),
+      referee: event.referee ? dto(event.referee) : null,
+      tournament: { tournamentId: event.tournamentId, boardId: event.boardId, boardNumber: event.boardNumber }
+    });
+  }
+
+  // MatchForfeited: a withdrawn participant lost the match, the game is not played anymore
+  async cancelTournamentMatch(matchId: string): Promise<void> {
+    await this.env.GAME_ROOM.get(this.env.GAME_ROOM.idFromName(matchId)).cancelByTournament();
   }
 }
