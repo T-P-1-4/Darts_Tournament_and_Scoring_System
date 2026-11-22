@@ -1,4 +1,5 @@
 import {
+  BoardId,
   Leg,
   Match,
   MatchConfig,
@@ -6,7 +7,8 @@ import {
   Participant,
   ParticipantId,
   PlayerId,
-  ScoringRuleService
+  ScoringRuleService,
+  TournamentId
 } from 'domain-lib';
 
 export type Command =
@@ -17,7 +19,7 @@ export type Command =
 
 export interface ParticipantDto {
   participantId: string;
-  playerId: string;
+  playerId: string | null;   // null: player without account (tournament)
   displayName: string;
 }
 
@@ -26,6 +28,9 @@ export interface MatchSetup {
   gameMode: string;
   participantA: ParticipantDto;
   participantB: ParticipantDto;
+  // only tournament games: the referee and where the match is played
+  referee?: ParticipantDto | null;
+  tournament?: { tournamentId: string; boardId: string; boardNumber: number };
 }
 
 const scoringRuleService = new ScoringRuleService();
@@ -41,13 +46,12 @@ const inner = (m: Match) => m as unknown as Internals;
 const toParticipant = (p: ParticipantDto) =>
   Participant.create({
     participantId: ParticipantId.create(p.participantId),
-    playerId: PlayerId.create(p.playerId),
+    playerId: p.playerId ? PlayerId.create(p.playerId) : null,
     displayName: p.displayName
   });
 
-/**
- * Same logic as buildMatch / createLeg / applyVisit in the GameController
- */
+
+ // Same logic as buildMatch / createLeg / applyVisit in the GameController
 export class MatchSession {
   readonly match: Match;
   leg: Leg;
@@ -55,12 +59,12 @@ export class MatchSession {
   constructor(setup: MatchSetup) {
     this.match = Match.create({
       matchId: MatchId.create(setup.matchId),
-      tournamentId: null,
+      tournamentId: setup.tournament ? TournamentId.create(setup.tournament.tournamentId) : null,
       config: MatchConfig.create({ gameMode: setup.gameMode }),
       participantA: toParticipant(setup.participantA),
       participantB: toParticipant(setup.participantB),
-      referee: null,
-      boardIds: []
+      referee: setup.referee ? toParticipant(setup.referee) : null,
+      boardIds: setup.tournament ? [BoardId.create(setup.tournament.boardId)] : []
     });
     this.match.start();
     this.leg = this.createLeg();
@@ -70,7 +74,7 @@ export class MatchSession {
     return inner(this.match)._isFinished;
   }
 
-  /** Throws if the input is illegal (state stays as it was). Returns the leg's domain events. */
+  // Throws if the input is illegal (state stays as it was). Returns the leg's domain events
   apply(command: Command) {
     if (this.isFinished) throw new Error('Das Match ist beendet.');
 
