@@ -7,11 +7,17 @@ export interface AccessRpc {
   getUsernames(playerIds: string[]): Promise<Record<string, string>>;
 }
 
+// Messages for the tournament-worker (queue match-events): the game of a tournament match started / finished
+export type MatchMessage =
+  | { type: 'MatchStarted'; tournamentId: string; matchId: string }
+  | { type: 'MatchFinished'; tournamentId: string; matchId: string; winnerId: string; result: string };
+
 export interface Env {
   DB: D1Database;
   GAME_ROOM: DurableObjectNamespace<GameRoom>;
   CHALLENGE_ROOM: DurableObjectNamespace<ChallengeRoom>;
   ACCESS: AccessRpc;
+  MATCH_EVENTS: Queue<MatchMessage>;   // see [[queues.producers]] in wrangler.toml
   ALLOWED_ORIGINS: string;   // comma separated, see [vars] in wrangler.toml
 }
 
