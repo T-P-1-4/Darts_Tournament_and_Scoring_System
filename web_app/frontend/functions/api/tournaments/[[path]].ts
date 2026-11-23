@@ -33,11 +33,12 @@ export const onRequest = async (context: {
   params: { path?: string | string[] };
 }): Promise<Response> => {
   const { request, env, params } = context;
+  
+  const suffix = Array.isArray(params.path)
+    ? params.path.join("/")
+    : params.path ?? "";
 
-  const path = Array.isArray(params.path)
-    ? `/${params.path.join("/")}`
-    : `/${params.path ?? ""}`;
-
+  const path = `/tournaments${suffix ? `/${suffix}` : ""}`;
   const route = ALLOWED.find((r) => r.pattern.test(path));
 
   if (!route) {
