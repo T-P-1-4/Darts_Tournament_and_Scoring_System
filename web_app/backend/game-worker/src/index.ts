@@ -21,7 +21,18 @@ export default {
 
       // challenge games and tournament games share this one route
       const game = url.pathname.match(/^\/api\/games\/([0-9a-f-]{36})\/ws$/i);
-      if (game) return await connectToGame(request, env, game[1], session.playerId);
+
+      if (game) {
+        const boardId = url.searchParams.get('boardId');
+
+        // Tournament board connects for both players
+        if (boardId) {
+          return await connectToGame(request, env, game[1], null, boardId);
+        }
+
+        // Normal challenge game: connect as the logged-in player
+        return await connectToGame(request, env, game[1], session.playerId);
+      }
 
       return (
         (await handleChallenges(request, env, url, session.playerId)) ??
