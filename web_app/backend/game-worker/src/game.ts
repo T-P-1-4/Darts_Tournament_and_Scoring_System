@@ -236,7 +236,12 @@ export class GameRoom extends DurableObject<Env> {
       if (seq === 1) await this.sendToTournament({ type: 'MatchStarted', tournamentId, matchId });
 
       if (session.isFinished) {
-        const finished = session.match.pullDomainEvents().find((e) => e.type === 'MatchFinished');
+        const events = session.match.pullDomainEvents();
+        console.log('[TOURNAMENT NOTIFY] Domain events:', events);
+
+
+
+        const finished = events.find((e) => e.type === 'MatchFinished');
         if (finished?.type === 'MatchFinished') {
           await this.sendToTournament({
             type: 'MatchFinished',

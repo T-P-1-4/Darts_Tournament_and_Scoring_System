@@ -10,7 +10,7 @@ import {
   PlayerId,
   type Tournament,
   TournamentMatchStatus,
-} from 'domain-lib'; 
+} from 'domain-lib';
 import { routes } from './routes.js';
 import { type Env, HttpError, type MatchMessage, mutate } from './store.js';
 import { allMatches } from './view.js';
@@ -74,16 +74,45 @@ export default {
   async queue(batch: MessageBatch<MatchMessage>, env: Env): Promise<void> {
     for (const message of batch.messages) {
       try {
-        await mutate(env, message.body.tournamentId, (t) => applyMatchMessage(t, message.body));
+        console.log('[QUEUE] Received:', message.body);
+
+        await mutate(
+          env,
+          message.body.tournamentId,
+          (t) => applyMatchMessage(t, message.body)
+        );
+
+        console.log('[QUEUE] Successfully processed:', message.body);
         message.ack();
+
       } catch (error) {
-        if (error instanceof HttpError && error.status === 409) {
-          message.retry(); // changed at the same time, try again later
-        } else {
-          console.error('match message dropped', message.body, error); // unknown tournament or rule of the domain
+        console.error('[QUEUE] Processing failed:', {
+          message: message.body,
+          error: error instanceof Error
+            ? {
+              name: error.name,
+              message: error.message,
+              stack: error.stack
+            }
+            : String(error)
+        });
+
+        if (
+          error instanceof HttpError &&
+          error.status >= 400 &&
+          error.status < 500 &&
+          error.status !== 409
+        ) {
+          // Permanent client/domain error: do not retry 
+          console.error('[QUEUE] Permanent error, dropping message:', message.body);
           message.ack();
+        } else {
+          // Conflict or temporary server/infrastructure error
+          console.warn('[QUEUE] Retrying message:', message.body);
+          message.retry();
         }
       }
     }
   },
+
 } satisfies ExportedHandler<Env, MatchMessage>;
