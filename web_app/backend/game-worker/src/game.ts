@@ -102,38 +102,63 @@ export class GameRoom extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
+
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
     let requestId: string | undefined;
+
     try {
       const msg = JSON.parse(String(raw));
       requestId = msg.requestId;
-      if (!this.session) throw new Error('Das Spiel existiert nicht mehr.');   // cancelled
+
+      if (!this.session) {
+        throw new Error('Das Spiel existiert nicht mehr.');
+      }
+
       if (msg.type === 'cancel') {
         await this.cancelMatch(ws, requestId);
         return;
       }
+
       if (msg.type !== 'command') return;
 
       const command = msg.command as Command;
       this.authorize(this.ctx.getTags(ws)[0], command);
 
-      const events = this.session!.apply(command);   // throws if illegal -> nothing is stored
+      const events = this.session.apply(command);
+
       const seq = this.commands.length + 1;
       this.commands.push({ seq, command });
+
       await this.ctx.storage.put(commandKey(seq), command);
 
       const applied = { type: 'applied', seq, command };
+
       ws.send(JSON.stringify({ ...applied, requestId }));
+
       for (const peer of this.ctx.getWebSockets()) {
         if (peer !== ws) peer.send(JSON.stringify(applied));
       }
 
-      if (events.some((e) => e.type === 'LegFinished')) await this.saveToD1();
-      await this.notifyTournament(seq);
+      if (events.some((e) => e.type === 'LegFinished')) {
+        await this.saveToD1();
+      }
+
+      const finishedEvent = events.find((e) => e.type === 'MatchFinished');
+
+      await this.notifyTournament(
+        seq,
+        finishedEvent?.type === 'MatchFinished' ? finishedEvent : undefined
+      );
+
     } catch (e) {
-      ws.send(JSON.stringify({ type: 'rejected', requestId, reason: e instanceof Error ? e.message : String(e) }));
+      ws.send(JSON.stringify({
+        type: 'rejected',
+        requestId,
+        reason: e instanceof Error ? e.message : String(e)
+      }));
     }
   }
+
 
   // Either player may cancel at any time (no turn check), but not a finished match
   // A cancelled matchs row in D1 and the storage of this object are deleted
@@ -226,36 +251,49 @@ export class GameRoom extends DurableObject<Env> {
 
   // Tournament games: the first input starts the match, the last leg finishes it.
   // Both go to the tournament-worker through the queue match-events (never throws, the input is already stored)
-  private async notifyTournament(seq: number): Promise<void> {
-    const { setup, session } = this;
-    if (!setup?.tournament || !session) return;
+
+  private async notifyTournament(
+    seq: number,
+    finished?: { winnerId: string; result: string }
+  ): Promise<void> {
+    const { setup } = this;
+
+    if (!setup?.tournament) return;
+
     const { tournamentId } = setup.tournament;
     const { matchId } = setup;
 
     try {
-      if (seq === 1) await this.sendToTournament({ type: 'MatchStarted', tournamentId, matchId });
+      if (seq === 1) {
+        console.log('[Game] Sending MatchStarted:', matchId);
 
-      if (session.isFinished) {
-        const events = session.match.pullDomainEvents();
-        console.log('[TOURNAMENT NOTIFY] Domain events:', events);
+        await this.sendToTournament({
+          type: 'MatchStarted',
+          tournamentId,
+          matchId
+        });
+      }
 
+      if (finished) {
+        console.log('[Game] Sending MatchFinished:', {
+          matchId,
+          winnerId: finished.winnerId,
+          result: finished.result
+        });
 
-
-        const finished = events.find((e) => e.type === 'MatchFinished');
-        if (finished?.type === 'MatchFinished') {
-          await this.sendToTournament({
-            type: 'MatchFinished',
-            tournamentId,
-            matchId,
-            winnerId: finished.winnerId,
-            result: finished.result
-          });
-        }
+        await this.sendToTournament({
+          type: 'MatchFinished',
+          tournamentId,
+          matchId,
+          winnerId: finished.winnerId,
+          result: finished.result
+        });
       }
     } catch (e) {
       console.error('tournament notify failed', e);
     }
   }
+
 
   // if the queue is not reachable the message is kept and sent again by the alarm
   private async sendToTournament(message: MatchMessage): Promise<void> {

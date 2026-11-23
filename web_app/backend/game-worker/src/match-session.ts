@@ -76,7 +76,7 @@ export class MatchSession {
 
   // Throws if the input is illegal (state stays as it was). Returns the leg's domain events
   apply(command: Command) {
-    if (this.isFinished) throw new Error('Das Match ist beendet.');
+    if (this.isFinished) throw new Error('Match is already Finbished.');
 
     switch (command.type) {
       case 'visit': {
