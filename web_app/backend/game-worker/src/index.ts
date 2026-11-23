@@ -15,10 +15,7 @@ export default {
     }
 
     try {
-      // every route needs a login, the playerId always comes from the session, never from the client
-      const session = await env.ACCESS.getSession(request.headers.get('cookie'));
-      if (!session) return json({ message: 'Not LoggedIn.' }, 401);
-
+      // declaration must happen before session is checked, boards of tournaments do not have a session
       // challenge games and tournament games share this one route
       const game = url.pathname.match(/^\/api\/games\/([0-9a-f-]{36})\/ws$/i);
 
@@ -29,8 +26,13 @@ export default {
         if (boardId) {
           return await connectToGame(request, env, game[1], null, boardId);
         }
+      }
 
-        // Normal challenge game: connect as the logged-in player
+      // every route needs a login, the playerId always comes from the session, never from the client
+      const session = await env.ACCESS.getSession(request.headers.get('cookie'));
+      if (!session) return json({ message: 'Not LoggedIn.' }, 401);
+
+      if (game) {
         return await connectToGame(request, env, game[1], session.playerId);
       }
 
