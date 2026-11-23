@@ -27,6 +27,11 @@ binding = "ACCESS"
 service = "access-worker"
 entrypoint = "AccessRpc"
 
+# Game worker -> tournament worker: MatchStarted / MatchFinished
+[[queues.producers]]
+binding = "MATCH_EVENTS"
+queue = "match-events"
+
 # removes challenges nobody accepted
 [triggers]
 crons = ["*/15 * * * *"]
