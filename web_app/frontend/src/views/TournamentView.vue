@@ -3,7 +3,7 @@
   <div class="home-container">
     
     <AppHeader
-      site-name="tournamentData.tournamentName"
+      :site-name="tournamentData.tournamentName"
       navigation-name="Tournament"
       :menu-items="menuItems"
       :syncable="true"
@@ -14,18 +14,9 @@
 
     <p v-if="error" class="error">{{ error }}</p>
 
-    <div v-if="isHost && hostActions.length" class="host-actions">
-      <BaseButton
-        v-for="action in hostActions"
-        :key="action.text"
-        :text="action.text"
-        :active="true"
-        @click="action.run" />
-    </div>
-
     <DynamicTabs v-if="model" :tabs="tabs" />
 
-    <AppFooter />
+    <AppFooter/>
 
   </div>
 </template>
@@ -150,8 +141,7 @@ setup() {
 
   // Menu actions
   const useBoard = () => {
-    console.log('Route to BoardView');
-    // TODO: router.push(`/tournament/${tournamentId.value}/board`);
+    router.push(`/tournament/${tournamentId.value}/board`);
   };
 
   const startTournament = () =>
