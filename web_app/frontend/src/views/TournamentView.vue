@@ -4,7 +4,20 @@
     
     <AppHeader/> 
 
-    <DynamicTabs :tabs="tabs" />
+    <LoadingOverlay :visible="loading" :loading="true" :cancelable="false" text="Loading Tournament" />
+
+    <p v-if="error" class="error">{{ error }}</p>
+
+    <div v-if="isHost && hostActions.length" class="host-actions">
+      <BaseButton
+        v-for="action in hostActions"
+        :key="action.text"
+        :text="action.text"
+        :active="true"
+        @click="action.run" />
+    </div>
+
+    <DynamicTabs v-if="model" :tabs="tabs" />
 
     <AppFooter />
 
@@ -12,238 +25,341 @@
 </template>
 
 <script>
-import { defineComponent } from 'vue'
+import { computed, defineComponent, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 import AppFooter from '@/components/atoms/AppFooter.vue'
+import BaseButton from '@/components/atoms/BaseButton.vue'
 import DynamicTabs from '@/components/atoms/DynamicTabs.vue'
 import AppHeader from '@/components/molecules/AppHeader.vue';
+import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
+import identificationController from '@/controllers/IdentityController';
+import { TournamentController } from '@/controllers/TournamentController';
+
+const getTournamentResultsView = (results) => {
+    if (!results) {
+        return {
+            groupStage: {},
+            KOStage: {}
+        };
+    }
+
+
+    return {
+        groupStage: Object.fromEntries(
+            Object.entries(results.groupStage || {}).map(
+                ([groupName, groupData]) => [
+                    groupName,
+                    Array.isArray(groupData.matches)
+                        ? groupData.matches
+                        : []
+                ]
+            )
+        ),
+
+        KOStage: {
+            quarterfinal: results.KOStage?.quarterfinal || [],
+            semifinal: results.KOStage?.semifinal || [],
+            final: results.KOStage?.final || []
+        }
+    };
+};
+
+const participantColumns = [
+  { key: "number", label: "#", sortable: true },
+  { key: "name", label: "Participant", sortable: true }
+];
+
+
+const highlightColumns = [
+  { key: "number", label: "#", sortable: true },
+  { key: "name", label: "Participant", sortable: true },
+  { key: "shortGames", label: "Short Games", sortable: true },
+  { key: "highScores", label: "170+", sortable: true },
+  { key: "highFinishes", label: "100+", sortable: true }
+];
+
+
+const statisticsColumns = [
+  { key: "name", label: "Participant" },
+  { key: "average", label: "Average" },
+  { key: "games", label: "Games" },
+  { key: "wins", label: "Wins" },
+  { key: "losses", label: "Losses" },
+
+  { key: "oneEighties", label: "180s" },
+  { key: "scores140Plus", label: "140+" },
+  { key: "scores100Plus", label: "100+" },
+  { key: "scores80Plus", label: "80+" },
+  { key: "scores60Plus", label: "60+" },
+  { key: "scores40Plus", label: "40+" },
+  { key: "scores20Plus", label: "20+" },
+  { key: "scoresUnder20", label: "20-" },
+
+  { key: "average3", label: "3DA" },
+  { key: "average6", label: "6DA" },
+  { key: "average9", label: "9DA" },
+  { key: "average12", label: "12DA" },
+  { key: "average15", label: "15DA" },
+  { key: "average18", label: "18DA" },
+
+  { key: "bestLeg", label: "Best Leg" }
+];
+
+
+const groupStandingsColumns = [
+  { key: "position", label: "#", sortable: true },
+  { key: "name", label: "Participant", sortable: true },
+  { key: "points", label: "Points", sortable: true },
+  { key: "games", label: "Games", sortable: true },
+  { key: "wins", label: "W", sortable: true },
+  { key: "losses", label: "L", sortable: true },
+  { key: "setsWon", label: "Sets Won", sortable: true },
+  { key: "setDifference", label: "Sets +/-", sortable: true },
+  { key: "legsWon", label: "Legs Won", sortable: true },
+  { key: "legDifference", label: "Leg +/-", sortable: true }
+];
 
 export default defineComponent({
   name: 'TournamentView',
 
   components: {
     AppFooter,
+    BaseButton,
     DynamicTabs,
+    LoadingOverlay,
     AppHeader // TODO just set sync button and name of tournament
   },
 
 setup() {
+  const route = useRoute();
+  const tournamentId = computed(() => route.params.tournamentId ?? route.params.id);
 
-  const tournamentSettings = {
-    maxParticipants: 32,
-    referee: false,
+  // everything the tabs show comes from the TournamentController (data is kept in the tournament-worker)
+  const model = ref(null);
+  const session = ref({ loggedIn: false, playerId: null });
+  const loading = ref(true);
+  const error = ref('');
 
-    groupStage: {
-        enabled: true,
-        started: false,
-        groupSize: {
-            min: 2,
-            max: 12
-        },
-        returnMatches: false,
-        qualifiedPlayers: 8,
+  // settings and host actions are only for the host of this tournament
+  const isHost = computed(
+    () =>
+      !!model.value &&
+      session.value.loggedIn &&
+      session.value.playerId === model.value.tournamentData.hostId
+  );
 
-        gameConfig: {
-            sets: 1,
-            legs: 5,
-            startMode: 'SI',
-            endMode: 'DO',
-            startScore: 501
-        }
-    },
-
-    KOStage: {
-        enabled: true,
-        started: false,
-
-        gameConfig: {
-            sets: 1,
-            legs: 5,
-            startMode: 'SI',
-            endMode: 'DO',
-            startScore: 501
-        }
+  const reload = async () => {
+    try {
+      model.value = await TournamentController.loadTournament(tournamentId.value);
+      error.value = '';
+    } catch (e) {
+      error.value = e.message;
+    } finally {
+      loading.value = false;
     }
-};
+  };
 
-    const tournamentResults = {
-      groupStage: {
-        group1: [
-          {
-            matchId: "1jkdghfouwefhiqe",
-            playerIdA: 1,
-            participantIdA: 101,
-            avgA: 34.2,
-            playerIdB: 2,
-            participantIdB: 102,
-            avgB: 45.3,
-            result: "3:1",
-            done: true,
-            winner: 1
-          },
-          {
-            matchId: "2jkdghfouwefhiqe",
-            playerIdA: 3,
-            participantIdA: 103,
-            avgA: "",
-            playerIdB: 4,
-            participantIdB: 104,
-            avgB: "",
-            result: "",
-            done: false,
-            winner: null
-          }
-        ],
-
-        group2: [
-          {
-            matchId: "3jkdghfouwefhiqe",
-            playerIdA: 5,
-            participantIdA: 105,
-            avgA: 34.2,
-            playerIdB: 6,
-            participantIdB: 106,
-            avgB: 55.2,
-            result: "2:3",
-            done: true,
-            winner: 6
-          }
-        ]
-      },
-
-      KOStage: {
-        quarterfinal: [
-          {
-            matchId: "4jkdghfouwefhiqe",
-            playerIdA: 1,
-            participantIdA: 101,
-            avgA: 34.2,
-            playerIdB: 5,
-            participantIdB: 105,
-            avgB: 34.2,
-            result: "3:2",
-            done: true,
-            winner: 1
-          }
-        ],
-
-        semifinal: [],
-        final: []
-      }
+  // run an action of the host, then show the new state
+  const act = async (action) => {
+    try {
+      await action();
+      await reload();
+    } catch (e) {
+      alert(e.message);
     }
+  };
 
-    const participants = [ // TODO update data eventually lookup for stats?
-      { playerId: 1, participantId: 101, name: "Player 1", number:"" },
-      { playerId: 2, participantId: 102, name: "Player 2", number:"" },
-      { playerId: 3, participantId: 103, name: "Player 3", number:"" },
-      { playerId: 4, participantId: 104, name: "Player 4", number:"" },
-      { playerId: 5, participantId: 105, name: "Player 5", number:"" },
-      { playerId: 6, participantId: 106, name: "Player 6", number:"" }
-    ]
+  const updateTournament = (updatedData) =>
+    act(() => TournamentController.updateTournament(tournamentId.value, updatedData));
 
-    const tabs = [
-      {
+  const saveTournamentSettings = (settings) =>
+    act(() => TournamentController.saveSettings(tournamentId.value, settings));
+
+  const deleteParticipant = (participant) =>
+    act(() => TournamentController.removeParticipant(tournamentId.value, participant.participantId));
+
+  const hostActions = computed(() => {
+    const m = model.value;
+    if (!m) return [];
+    const id = tournamentId.value;
+    const actions = [];
+
+    if (m.status === 'REGISTRATION') {
+      actions.push({ text: 'Start Tournament', run: () => act(() => TournamentController.startTournament(id)) });
+    }
+    // the first KO draw is started by the host, the following rounds are drawn automatically
+    if (m.phases.koPending) {
+      actions.push({ text: 'Start KO Stage', run: () => act(() => TournamentController.startKnockoutStage(id)) });
+    }
+    if (m.phases.canEnd) {
+      actions.push({ text: 'End Tournament', run: () => act(() => TournamentController.endTournament(id)) });
+    }
+    if (m.status === 'REGISTRATION' || m.status === 'RUNNING') {
+      actions.push({
+        text: 'Cancel Tournament',
+        run: () => confirm('Cancel the tournament?') && act(() => TournamentController.cancelTournament(id))
+      });
+    }
+    return actions;
+  });
+
+  // Group-Stage and KO-Stage only exist when the phase is part of the tournament and was drawn
+  const tabs = computed(() => {
+    const m = model.value;
+    if (!m) return [];
+    const list = [];
+
+    if (isHost.value) {
+      list.push({
         id: 'Settings',
         name: 'Settings',
         component: () => import('@/components/templates/TournementSettingsUnit.vue'),
 
         props: {
-              tournamentResults: tournamentResults,
-              participants: participants,
-              tournamentFormat: tournamentSettings,
+              tournamentResults: m.tournamentResults,
+              participants: m.participants,
+              tournamentFormat: m.tournamentSettings,
+              tournamentData: m.tournamentData,
+              stageData: getTournamentResultsView(m.tournamentResults),
+              onUpdateTournament: updateTournament,
+              onSaveSettings: saveTournamentSettings,
+              onDeleteParticipant: deleteParticipant,
           }
-      },
-      {
-        id: 'Participants',
-        name: 'Participants',
-        component: () => import('@/components/templates/TournamentParticipantTable.vue'),
+      });
+    }
 
-        props: {
-          standings: false,
-          statistics: false,
-          highlights: false,
-          rowClick: true,
-          tableData: {
-            columns: [
-              { key: "number", label: "#" },
-              { key: "name", label: "Participant" }
-            ],
-            rows: participants,
-          }
+    list.push({
+      id: 'Participants',
+      name: 'Participants',
+      component: () => import('@/components/templates/TournamentParticipantTable.vue'),
+
+      props: {
+        standings: false,
+        statistics: false,
+        highlights: false,
+        rowClick: true,
+        tableData: {
+          columns: participantColumns,
+          rows: m.participants,
         }
-      },
-      {
+      }
+    });
+
+    if (m.phases.group) {
+      list.push({
         id: 'Group-Stage',
         name: 'Group-Stage',
         component: () => import('@/components/templates/TournamentGroupOverview.vue'),
 
           props: {
-              stageData: tournamentResults,
-              participants: participants,
-              clickableRows:true
+            stageData: m.tournamentResults,
+            participants: m.participants,
+            clickableRows: true,
+            groupStandingsColumns: groupStandingsColumns
           }
       
-      },
-      {
+      });
+    }
+
+    if (m.phases.ko) {
+      list.push({
         id: 'KO-Stage',
         name: 'KO-Stage',
         component: () => import('@/components/templates/TournamentKOOverview.vue'),
 
           props: {
-              stageData: tournamentResults,
-              participants: participants,
+              stageData: m.tournamentResults,
+              participants: m.participants,
               clickableRows:true
           }
-      },
-      {
+      });
+    }
+
+    // the values of highlights and statistics come from the insight worker later
+    if (m.status !== 'REGISTRATION') {
+      list.push({
         id: 'Highlights',
         name: 'Highlights',
         component: () => import('@/components/templates/TournamentParticipantTable.vue'),
 
         props: {
-                    standings: false,
-                    statistics:false,
-                    highlights:true,
-                    rowClick: false,
-                }
-      },
-      {
+          standings: false,
+          statistics: false,
+          highlights: true,
+          rowClick: false,
+          tableData: {
+            columns: highlightColumns,
+            rows: m.highlights,
+
+          }
+        }
+      });
+
+      list.push({
         id: 'Statistics',
         name: 'Statistics',
         component: () => import('@/components/templates/TournamentParticipantTable.vue'),
 
         props: {
-                    standings: false,
-                    statistics:true,
-                    highlights:false,
-                    rowClick: false,
-                }
-      },
-      {
+          standings: false,
+          statistics: true,
+          highlights: false,
+          rowClick: false,
+          tableData: {
+            columns: statisticsColumns,
+            rows: m.statistics,
+
+          }
+        }
+      });
+    }
+
+    // final places exist when the tournament is finished
+    if (m.status === 'CLOSED') {
+      list.push({
         id: 'Standings',
         name: 'Standings',
         component: () => import('@/components/templates/TournamentParticipantTable.vue'),
 
         props: {
-                    standings: true,
-                    statistics:false,
-                    highlights:false,
-                    rowClick: false,
-                }
-      },
-      {
-        id: 'Live-Games',
-        name: 'Live-Games',
-        component: () => import('@/views/ImprintView.vue')
-      },
-      
-    ]
-
-
-    return {
-      tabs
+          standings: true,
+          statistics: false,
+          highlights: false,
+          rowClick: false,
+          tableData: {
+            columns: participantColumns,
+            rows: m.standings,
+          }
+        }
+      });
     }
+
+    list.push({
+      id: 'Live-Games',
+      name: 'Live-Games',
+      component: () => import('@/views/ImprintView.vue')
+    });
+
+    return list;
+  });
+
+  onMounted(async () => {
+    session.value = await identificationController.getSession();
+    await reload();
+  });
+
+  watch(tournamentId, reload);
+
+  return {
+    tabs,
+    model,
+    loading,
+    error,
+    isHost,
+    hostActions
   }
+}
 })
 </script>
 
@@ -254,5 +370,18 @@ setup() {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.host-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.error {
+  margin: 8px 12px;
+  color: var(--color-text);
+  text-align: center;
 }
 </style>
