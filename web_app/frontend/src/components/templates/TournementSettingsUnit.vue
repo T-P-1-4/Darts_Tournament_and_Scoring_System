@@ -5,8 +5,7 @@
 </template>
 
 <script>
-import { defineComponent } from 'vue'
-
+import { computed, defineComponent } from 'vue'
 import DynamicTabs from '@/components/atoms/DynamicTabs.vue'
 
 export default defineComponent({
@@ -49,7 +48,7 @@ export default defineComponent({
     }
   },
 
-  emits: ['update-tournament', 'save-settings'],
+  emits: ['update-tournament', 'save-settings', 'delete-participant'],
 
   setup(props, {emit}) {
 
@@ -70,7 +69,14 @@ export default defineComponent({
         emit('save-settings', settings);
     };
 
-    const tabs = [
+    // event of the participant table (action delete), adjust the name to TournamentSettingsParticipants
+    const handleParticipantAction = (value) => {
+      if (value?.action === 'delete') {
+        emit('delete-participant', value.row ?? value.participant ?? value);
+      }
+    };
+
+    const tabs = computed(() => [
       {
         id: 'Tournament-Data',
         name: 'Tournament Data',
@@ -97,6 +103,7 @@ export default defineComponent({
         component: () => import('@/components/templates/TournamentSettingsParticipants.vue'),
 
         props: {
+          onAction: handleParticipantAction,
           tableData: {
             columns: [
               { key: "number", label: "#" },
@@ -137,7 +144,7 @@ export default defineComponent({
           rowClick: false,
         }
       }
-    ]
+    ])
 
     return {
       tabs
