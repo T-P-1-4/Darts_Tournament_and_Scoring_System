@@ -143,12 +143,7 @@ export class GameRoom extends DurableObject<Env> {
         await this.saveToD1();
       }
 
-      const finishedEvent = events.find((e) => e.type === 'MatchFinished');
-
-      await this.notifyTournament(
-        seq,
-        finishedEvent?.type === 'MatchFinished' ? finishedEvent : undefined
-      );
+      await this.notifyTournament(seq);
 
     } catch (e) {
       ws.send(JSON.stringify({
@@ -252,13 +247,10 @@ export class GameRoom extends DurableObject<Env> {
   // Tournament games: the first input starts the match, the last leg finishes it.
   // Both go to the tournament-worker through the queue match-events (never throws, the input is already stored)
 
-  private async notifyTournament(
-    seq: number,
-    finished?: { winnerId: string; result: string }
-  ): Promise<void> {
-    const { setup } = this;
+  private async notifyTournament(seq: number): Promise<void> {
+    const { setup, session } = this;
 
-    if (!setup?.tournament) return;
+    if (!setup?.tournament || !session) return;
 
     const { tournamentId } = setup.tournament;
     const { matchId } = setup;
@@ -274,20 +266,27 @@ export class GameRoom extends DurableObject<Env> {
         });
       }
 
-      if (finished) {
-        console.log('[Game] Sending MatchFinished:', {
-          matchId,
-          winnerId: finished.winnerId,
-          result: finished.result
-        });
+      if (session.isFinished) {
+        // MatchFinished is recorded in the match itself, apply() only returns the events of the leg
+        const events = session.match.pullDomainEvents();
+        console.log('[TOURNAMENT NOTIFY] Domain events:', events);
 
-        await this.sendToTournament({
-          type: 'MatchFinished',
-          tournamentId,
-          matchId,
-          winnerId: finished.winnerId,
-          result: finished.result
-        });
+        const finished = events.find((e) => e.type === 'MatchFinished');
+        if (finished?.type === 'MatchFinished') {
+          console.log('[Game] Sending MatchFinished:', {
+            matchId,
+            winnerId: finished.winnerId,
+            result: finished.result
+          });
+
+          await this.sendToTournament({
+            type: 'MatchFinished',
+            tournamentId,
+            matchId,
+            winnerId: finished.winnerId,
+            result: finished.result
+          });
+        }
       }
     } catch (e) {
       console.error('tournament notify failed', e);
