@@ -83,9 +83,11 @@ export default {
   },
 
   async mounted() {
-    // Read tournament ID from query parameter:
-    // /tournament/register?tournament-id=UUID
-    this.tournamentId = this.$route.query['tournament-id'];
+    // support uri param as also query params
+    this.tournamentId =
+      this.$route.params.tournamentId ||
+      this.$route.query['tournament-id'] ||
+      null;
 
     if (!this.tournamentId) {
       this.errorMessage = 'Tournament ID is missing.';
@@ -129,6 +131,7 @@ export default {
 
         // Redirect after successful registration
         this.$router.push(`/tournament/${this.tournamentId}`);
+
       } catch (error) {
         console.error('Tournament registration failed:', error);
 
@@ -136,6 +139,7 @@ export default {
           error?.response?.data?.message ||
           error?.message ||
           'Registration failed. Please try again.';
+
       } finally {
         this.isRegistering = false;
       }
