@@ -69,6 +69,7 @@ export default {
         }
     },
 
+    emits: ["action"],
 
     methods: {
 
@@ -91,15 +92,11 @@ export default {
         },
 
         async handleDeleteParticipant(value) {
-            console.log("Delete:", value);
-
-            // TODO
-            // await TournamentController.deleteParticipant(value.playerId);
-
-            this.participants = this.participants.filter(
-                participant => participant.playerId !== value.playerId
-            );
-        },
+            this.$emit("action", {
+                action: "delete",
+                row: value
+            });
+        },  
 
         async handleRowAction(value) {
             if (value.action === "delete") {
@@ -108,6 +105,7 @@ export default {
         }
     }
 };
+
 
 </script>
 
