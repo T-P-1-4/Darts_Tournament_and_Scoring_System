@@ -54,6 +54,16 @@ const routes = [
     name: 'tournament',
     component: () => import('../views/TournamentView.vue')
   },
+  {
+   path: '/tournament/create',
+    name: 'create-tournament',
+    component: () => import('../views/TournamentCreationView.vue')
+  },
+  {
+   path: '/tournament/register',
+    name: 'register-tournament',
+    component: () => import('../views/TournamentRegisterView.vue')
+  },
   
 ]
 
