@@ -50,7 +50,7 @@ const routes = [
     }
   },
   {
-   path: '/tournament',
+   path: '/tournament/:tournamentId',
     name: 'tournament',
     component: () => import('../views/TournamentView.vue')
   },
