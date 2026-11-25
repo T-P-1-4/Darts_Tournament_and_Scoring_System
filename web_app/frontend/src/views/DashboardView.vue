@@ -46,7 +46,7 @@
       </div>
 
       <div class="side-content">
-        <DashboardInterface :data="dashboardData"/>
+        <DashboardInterface :data="dashboardData" @create-tournament="handleTournamentCreation"/>
       </div>
 
     </div>
@@ -336,6 +336,10 @@ export default {
       } finally {
         this.accepting = false;
       }
+    },
+
+    handleTournamentCreation(){
+      this.$router.push('/tournament/create');
     },
 
     async synchronize() {

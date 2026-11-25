@@ -44,7 +44,7 @@
 
     <div class="footer">
       <div class="divider"></div>
-      <BaseButton text="Host Tournament" :active="true" @click="$emit('create-game')" />
+      <BaseButton text="Host Tournament" :active="true" @click="$emit('create-tournament')" />
     </div>
 
   </div>
@@ -77,7 +77,7 @@ export default {
     };
   },
 
-  emits: ['create-game', 'play', 'history-click'],
+  emits: ['create-tournament', 'play', 'history-click'],
 
   methods: {
     openHistoryItem(payload) {
