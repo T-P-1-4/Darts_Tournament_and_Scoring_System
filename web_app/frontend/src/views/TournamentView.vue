@@ -32,7 +32,7 @@
 
 <script>
 import { computed, defineComponent, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import AppFooter from '@/components/atoms/AppFooter.vue'
 import BaseButton from '@/components/atoms/BaseButton.vue'
@@ -137,27 +137,9 @@ export default defineComponent({
     AppHeader // TODO just set sync button and name of tournament
   },
 
-  data() {
-    return {
-      menuItems: [
-        {
-          id: 'toRegister',
-          text: 'Register',
-          active: true,
-          action: () => this.$router.push(`${this.$route.path}/register`), 
-        },
-        {
-          id: 'BoardRegistration',
-          text: 'Use Device as Board',
-          action: () => this.useBoard(), // TODO implement useBoard and push new buttons in only dor host
-        },
-
-      ],
-    }
-  },
-
 setup() {
   const route = useRoute();
+  const router = useRouter();
   const tournamentId = computed(() => route.params.tournamentId ?? route.params.id);
 
   // everything the tabs show comes from the TournamentController (data is kept in the tournament-worker)
@@ -165,6 +147,78 @@ setup() {
   const session = ref({ loggedIn: false, playerId: null });
   const loading = ref(true);
   const error = ref('');
+
+  // Menu actions
+  const useBoard = () => {
+    console.log('Route to BoardView');
+    // TODO: router.push(`/tournament/${tournamentId.value}/board`);
+  };
+
+  const startTournament = () =>
+    act(() => TournamentController.startTournament(tournamentId.value));
+
+  const startKnockoutStage = () =>
+    act(() => TournamentController.startKnockoutStage(tournamentId.value));
+
+  const endTournament = () =>
+    act(() => TournamentController.endTournament(tournamentId.value));
+
+  const cancelTournament = () => {
+    if (confirm('Cancel the tournament?')) {
+      return act(() =>
+        TournamentController.cancelTournament(tournamentId.value)
+      );
+    }
+  };
+
+  const menuItems = computed(() => {
+    const items = [
+      {
+        id: 'toRegister',
+        text: 'Register',
+        active: true,
+        action: () => router.push(
+          `/tournament/${tournamentId.value}/register`
+        )
+      },
+      {
+        id: 'useBoard',
+        text: 'Use Device as Board',
+        action: useBoard
+      },
+    ];
+
+    if (isHost.value) {
+      items.push(
+        {
+          id: 'startTournament',
+          text: 'Start Tournament',
+          active: true,
+          action: startTournament
+        },
+        {
+          id: 'startKO',
+          text: 'Start KO-Phase',
+          active: true,
+          action: startKnockoutStage
+        },
+        {
+          id: 'endTournament',
+          text: 'End Tournament',
+          active: true,
+          action: endTournament
+        },
+        {
+          id: 'cancelTournament',
+          text: 'Cancel Tournament',
+          danger: true,
+          action: cancelTournament
+        }
+      );
+    }
+
+    return items;
+  });
 
   // settings and host actions are only for the host of this tournament
   const isHost = computed(
@@ -174,9 +228,6 @@ setup() {
       session.value.playerId === model.value.tournamentData.hostId
   );
 
-  const useBoard = async () => {
-    console.log("rout to BoardView "); // TODO 
-  };
 
   const reload = async () => {
     try {
@@ -386,7 +437,13 @@ setup() {
     loading,
     error,
     isHost,
-    hostActions
+    hostActions,
+    cancelTournament,
+    menuItems,
+    useBoard,
+    startTournament,
+    startKnockoutStage,
+    endTournament
   }
 }
 })
