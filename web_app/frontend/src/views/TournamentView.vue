@@ -2,7 +2,13 @@
   
   <div class="home-container">
     
-    <AppHeader/> 
+    <AppHeader
+      site-name="tournamentData.tournamentName"
+      navigation-name="Tournament"
+      :menu-items="menuItems"
+      :syncable="true"
+      :sync-action="reload"
+    />
 
     <LoadingOverlay :visible="loading" :loading="true" :cancelable="false" text="Loading Tournament" />
 
@@ -131,6 +137,25 @@ export default defineComponent({
     AppHeader // TODO just set sync button and name of tournament
   },
 
+  data() {
+    return {
+      menuItems: [
+        {
+          id: 'toRegister',
+          text: 'Register',
+          active: true,
+          action: () => this.$router.push(`${this.$route.path}/register`), 
+        },
+        {
+          id: 'BoardRegistration',
+          text: 'Use Device as Board',
+          action: () => this.useBoard(), // TODO implement useBoard and push new buttons in only dor host
+        },
+
+      ],
+    }
+  },
+
 setup() {
   const route = useRoute();
   const tournamentId = computed(() => route.params.tournamentId ?? route.params.id);
@@ -148,6 +173,10 @@ setup() {
       session.value.loggedIn &&
       session.value.playerId === model.value.tournamentData.hostId
   );
+
+  const useBoard = async () => {
+    console.log("rout to BoardView "); // TODO 
+  };
 
   const reload = async () => {
     try {
