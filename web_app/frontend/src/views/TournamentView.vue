@@ -26,7 +26,6 @@ import { computed, defineComponent, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AppFooter from '@/components/atoms/AppFooter.vue'
-import BaseButton from '@/components/atoms/BaseButton.vue'
 import DynamicTabs from '@/components/atoms/DynamicTabs.vue'
 import AppHeader from '@/components/molecules/AppHeader.vue';
 import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
@@ -122,7 +121,6 @@ export default defineComponent({
 
   components: {
     AppFooter,
-    BaseButton,
     DynamicTabs,
     LoadingOverlay,
     AppHeader // TODO just set sync button and name of tournament
