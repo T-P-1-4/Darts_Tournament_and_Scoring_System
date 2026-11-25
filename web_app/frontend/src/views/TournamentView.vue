@@ -3,7 +3,7 @@
   <div class="home-container">
     
     <AppHeader
-      :site-name="tournamentData.tournamentName"
+      :site-name="tournamentData.tournamentName ?? 'Tournament'"
       navigation-name="Tournament"
       :menu-items="menuItems"
       :syncable="true"
@@ -136,6 +136,10 @@ setup() {
   const session = ref({ loggedIn: false, playerId: null });
   const loading = ref(true);
   const error = ref('');
+
+  const tournamentData = computed(
+    () => model.value?.tournamentData ?? {}
+  );
 
   // Menu actions
   const useBoard = () => {
@@ -431,7 +435,9 @@ setup() {
     useBoard,
     startTournament,
     startKnockoutStage,
-    endTournament
+    endTournament,
+    tournamentData,
+    reload
   }
 }
 })
