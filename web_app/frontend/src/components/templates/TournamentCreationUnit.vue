@@ -69,7 +69,7 @@ import BaseButton from '@/components/atoms/BaseButton.vue';
 import BaseDropdown from '@/components/atoms/BaseDropdown.vue';
 import BaseInput from '@/components/atoms/BaseInput.vue';
 import identificationController from '@/controllers/IdentityController';
-import { ChallengeController } from '@/controllers/ChallengeController';
+import TournamentController  from '@/controllers/TournamentController';
 import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
 import AddressInput from '@/components/molecules/AddressInput.vue';
 
@@ -221,11 +221,6 @@ export default {
             }
         },
 
-        async cancelAction() {
-            console.log('[TournamentCreationUnit] cancelling challenge');
-            await ChallengeController.cancel();
-        },
-
         getTournamentData() {
             return {
                 tournamentId: this.onCreation ? null : this.tournamentData.tournamentId,
@@ -272,12 +267,19 @@ export default {
             if (!this.validateTournamentData(tournamentData)) return;
 
             if (this.onCreation) {
+                if (!this.isLoggedIn) {
+                    alert('Please log in to create a tournament.');
+                    return;
+                }
+
                 try {
                     this.sendDatatoBackend = true;
-                    // TODO use controller
-                    // await TournamentController.createTournament(tournamentData);
+                    // the controller creates the id and sends the data to the tournament-worker
+                    const tournamentId = await TournamentController.createTournament(tournamentData);
+                    this.$router.push(`/tournament/${tournamentId}`);
                 } catch (error) {
                     console.error('Could not create tournament:', error);
+                    alert(error.message);
                 } finally {
                     this.sendDatatoBackend = false;
                 }
