@@ -46,6 +46,21 @@
             />
           </div>
 
+          <div
+            v-if="question"
+            class="question-buttons"
+          >
+            <BaseButton
+              :text="questionButton1"
+              @click="$emit('question1')"
+            />
+
+            <BaseButton
+              :text="questionButton2"
+              @click="$emit('question2')"
+            />
+          </div>
+
         </div>
       </div>
     </Transition>
@@ -62,7 +77,7 @@ export default {
     BaseButton
   },
 
-  emits: ['cancel', 'checkout', 'danger'],
+  emits: ['cancel', 'checkout', 'danger', 'question1', 'question2'],
 
   props: {
     visible: {
@@ -97,6 +112,18 @@ export default {
       type: String,
       default: 'Delete',
     },
+    question: {
+      type: Boolean,
+      default: false,
+    },
+    questionButton1: {
+      type: String,
+      default: 'Yes',
+    },
+    questionButton2: {
+      type: String,
+      default: 'No',
+    },
   },
 
   data() {
@@ -107,7 +134,10 @@ export default {
 
   computed: {
     keyboardBlocked() {
-      return this.visible && !(this.checkout && !this.loading);
+      return this.visible && !(
+        (this.checkout || this.question || this.danger) &&
+        !this.loading
+      );
     },
   },
 
@@ -177,8 +207,8 @@ export default {
         window.addEventListener('keydown', this.blockKeyboard, true);
         window.addEventListener('keypress', this.blockKeyboard, true);
         window.addEventListener('keyup', this.blockKeyboard, true);
-      } else {
-        // Checkout, only allow 1, 2, 3 
+      } else if (this.checkout && !this.question && !this.danger) {
+        // Checkout, only allow 1, 2, 3
         window.addEventListener('keydown', this.handleCheckoutKey, true);
       }
     },
@@ -274,6 +304,13 @@ export default {
   align-items: center;
   justify-content: center;
   gap: 48px;
+}
+
+.question-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
 }
 
 @keyframes spin {

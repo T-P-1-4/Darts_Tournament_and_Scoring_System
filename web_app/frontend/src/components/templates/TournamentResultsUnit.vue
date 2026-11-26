@@ -1,4 +1,14 @@
 <template>
+    <LoadingOverlay
+        :visible="showWinnerOverlay"
+        :loading="false"
+        :question="true"
+        :text="winnerQuestion"
+        :question-button1="winnerButton1"
+        :question-button2="winnerButton2"
+        @question1="selectWinner(matchPlayerA)"
+        @question2="selectWinner(matchPlayerB)"
+    />
     <div class="wrapper">
 
         <template v-if="stageData.groupStage">
@@ -60,12 +70,23 @@
 
 <script>
 import BaseTable from '../atoms/BaseTable.vue';
+import LoadingOverlay from '../molecules/LoadingOverlay.vue';
 
 export default {
     name: "TournamentResultsUnit",
 
     components: {
-        BaseTable
+        BaseTable,
+        LoadingOverlay
+    },
+
+    data() {
+        return {
+            showWinnerOverlay: false,
+            selectedMatch: null,
+            matchPlayerA: null,
+            matchPlayerB: null
+        };
     },
 
     props: {
@@ -100,7 +121,21 @@ export default {
 
     computed: {
 
-        participantMap() { //TODO use real data from backend, lookup for participant or player 
+        winnerQuestion() {
+            return this.selectedMatch
+                ? `Who won the match between ${this.matchPlayerA.name} and ${this.matchPlayerB.name}?`
+                : '';
+        },
+
+        winnerButton1() {
+            return this.matchPlayerA?.name || 'Player A';
+        },
+
+        winnerButton2() {
+            return this.matchPlayerB?.name || 'Player B';
+        },
+
+        participantMap() { 
             return new Map(
                 this.participants.map(participant => [
                     participant.playerId,
@@ -211,21 +246,50 @@ export default {
         },
 
         handleMatchAction(value) {
-
             if (value.action === 'edit') {
+                const match = value.row;
 
-                this.$emit('match-action', {
-                    action: 'edit',
-                    stageType: value.row.stageType,
-                    stageName: value.row.stageName,
-                    match: value.row
-                });
+                this.matchPlayerA = this.getParticipant(
+                    match.playerIdA,
+                    match.participantIdA
+                );
 
+                this.matchPlayerB = this.getParticipant(
+                    match.playerIdB,
+                    match.participantIdB
+                );
+
+                if (!this.matchPlayerA || !this.matchPlayerB) {
+                    console.warn('Cannot select winner: participants are missing.');
+                    return;
+                }
+
+                this.selectedMatch = match;
+                this.showWinnerOverlay = true;
+            } else {
+                console.log("unknown event", value);
             }
-            else{
-                console.log("unknowen event", value);
-            }
+        },
 
+        selectWinner(winner) {
+            if (!this.selectedMatch || !winner) return;
+
+            this.$emit('match-action', {
+                action: 'set-winner',
+                stageType: this.selectedMatch.stageType,
+                stageName: this.selectedMatch.stageName,
+                match: this.selectedMatch,
+                winner
+            });
+
+            this.closeWinnerOverlay();
+        },
+
+        closeWinnerOverlay() {
+            this.showWinnerOverlay = false;
+            this.selectedMatch = null;
+            this.matchPlayerA = null;
+            this.matchPlayerB = null;
         },
 
         handleRowClick(row) {
