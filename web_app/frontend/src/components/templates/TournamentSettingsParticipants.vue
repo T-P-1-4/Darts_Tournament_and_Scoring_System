@@ -78,15 +78,10 @@ export default {
 
             if (!name) return;
 
-            // TODO first call Controller & get participantId back
-
-            const newPlayer = {
-                playerId: Date.now(), // TODO set new participantId
-                number: this.participants.length + 1,
-                name: name
-            };
-
-            this.participants.push(newPlayer);
+            this.$emit("action", {
+                action: "add",
+                name: name,
+            });
 
             this.newPlayerName = "";
         },

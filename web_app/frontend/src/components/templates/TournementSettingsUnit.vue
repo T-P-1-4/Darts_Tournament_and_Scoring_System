@@ -34,7 +34,7 @@ export default defineComponent({
     tournamentFormat: {
       type: Object,
       required: true,
-      default: () => {}
+      default: () => { }
     },
 
     tournamentData: {
@@ -48,9 +48,11 @@ export default defineComponent({
     }
   },
 
-  emits: ['update-tournament', 'save-settings', 'delete-participant'],
+  emits: ['update-tournament', 'save-settings', 'delete-participant', 'add-participant',
+    'delete-board', 'accept-board', 'change-board'
+  ],
 
-  setup(props, {emit}) {
+  setup(props, { emit }) {
 
     const handleUpdateTournament = (updatedData) => {
       emit('update-tournament', updatedData);
@@ -66,13 +68,34 @@ export default defineComponent({
     };
 
     const handleSaveSettings = async (settings) => {
-        emit('save-settings', settings);
+      emit('save-settings', settings);
     };
 
     // event of the participant table (action delete), adjust the name to TournamentSettingsParticipants
     const handleParticipantAction = (value) => {
       if (value?.action === 'delete') {
         emit('delete-participant', value.row ?? value.participant ?? value);
+      } else if (value?.action === 'add') {
+        emit('add-participant', value.name);
+      }
+    };
+
+    const handleBoardAction = (value) => {
+      if (!value?.action) return;
+
+      const board = value.row;
+
+      switch (value.action) {
+        case 'delete':
+          emit('delete-board', board);
+          break;
+
+        case 'accept':
+          emit('accept-board', board);
+          break;
+
+        default:
+          console.warn('Unknown board action:', value.action);
       }
     };
 
@@ -136,12 +159,37 @@ export default defineComponent({
       {
         id: 'Boards',
         name: 'Boards',
-        component: () => import('@/components/templates/TournamentResultsUnit.vue'),
+
+        component: () =>
+          import('@/components/templates/TournamentBoardUnit.vue'),
+
         props: {
-          standings: true,
-          statistics: false,
-          highlights: false,
-          rowClick: false,
+          onAction: handleBoardAction,
+
+          tableData: {
+            columns: [
+              { key: "number", label: "Board #" },
+              { key: "boardId", label: "Board ID" },
+              { key: "status", label: "Boardstatus" },
+              {
+                key: "delete",
+                label: "Delete",
+                type: "button",
+                buttonText: "Delete",
+                danger: true,
+                action: "delete"
+              },
+              {
+                key: "accept",
+                label: "Accept",
+                type: "button",
+                buttonText: "Accept",
+                action: "accept"
+              }
+            ],
+
+            rows: []
+          }
         }
       }
     ])

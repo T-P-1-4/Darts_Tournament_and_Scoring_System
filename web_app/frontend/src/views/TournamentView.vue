@@ -251,6 +251,21 @@ setup() {
   const deleteParticipant = (participant) =>
     act(() => TournamentController.removeParticipant(tournamentId.value, participant.participantId));
 
+  const addParticipant = (name) =>
+    act(() => TournamentController.register(tournamentId.value, name));
+
+  const acceptBoard = (board) => {
+    act(() => TournamentController.acceptBoard(tournamentId.value, board.boardId));
+  }
+
+  const removeBoard = (board) => {
+    act(() => TournamentController.removeBoard(tournamentId.value, board.boardId));
+  }
+
+  const changeBoardNumber = (board) => {
+    act(() => TournamentController.changeBoardNumber(tournamentId.value, board.boardId, board.number));
+  }
+
   const hostActions = computed(() => {
     const m = model.value;
     if (!m) return [];
@@ -297,6 +312,10 @@ setup() {
               onUpdateTournament: updateTournament,
               onSaveSettings: saveTournamentSettings,
               onDeleteParticipant: deleteParticipant,
+              onAddParticipant: addParticipant,
+              onAcceptBoard: acceptBoard,
+              onDeleteBoard: removeBoard,
+              onChangeBoard: changeBoardNumber,
           }
       });
     }
