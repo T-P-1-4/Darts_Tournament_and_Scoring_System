@@ -1,4 +1,10 @@
 <template>
+    <LoadingOverlay
+      :visible="loading"
+      text="Asking for Device ussage."
+      :loading="true"
+    />
+
   <div class="home-container">
     <main class="home">
       <BaseInput
@@ -56,7 +62,7 @@ export default defineComponent({
     const route = useRoute();
 
     this.tournamentId = route.params.tournamentId;
-    this.boardId = BoardId.create();
+    this.boardId = BoardId.generate();
 
     if (!this.boardId) {
       this.boardId = crypto.randomUUID();
