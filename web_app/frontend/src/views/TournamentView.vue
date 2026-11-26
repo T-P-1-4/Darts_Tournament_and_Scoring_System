@@ -266,6 +266,24 @@ setup() {
     act(() => TournamentController.changeBoardNumber(tournamentId.value, board.boardId, board.number));
   }
 
+  const setMatchWinner = (value) => {
+    if (value?.action !== 'set-winner') return;
+
+    const match = value.match;
+    const winner = value.winner;
+
+    console.log('Set match winner:', {
+      matchId: match.matchId,
+      stageType: value.stageType,
+      stageName: value.stageName,
+      winnerParticipantId: winner.participantId,
+      winnerPlayerId: winner.playerId
+    });
+
+    // TODO update data and send to backend
+    // updateTournament();
+  };
+
   const hostActions = computed(() => {
     const m = model.value;
     if (!m) return [];
@@ -317,6 +335,7 @@ setup() {
               onAcceptBoard: acceptBoard,
               onDeleteBoard: removeBoard,
               onChangeBoard: changeBoardNumber,
+              onSetMatchWinner: setMatchWinner,
           }
       });
     }

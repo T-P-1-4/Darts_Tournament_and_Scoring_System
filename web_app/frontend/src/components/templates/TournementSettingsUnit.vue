@@ -54,7 +54,7 @@ export default defineComponent({
   },
 
   emits: ['update-tournament', 'save-settings', 'delete-participant', 'add-participant',
-    'delete-board', 'accept-board', 'change-board'
+    'delete-board', 'accept-board', 'change-board', 'set-match-winner'
   ],
 
   setup(props, { emit }) {
@@ -64,11 +64,8 @@ export default defineComponent({
     };
 
     const handleMatchAction = (value) => {
-      if (value.action === 'edit') {
-        console.log('Edit match:', value.match)
-        console.log('Stage:', value.stageType, value.stageName)
-
-        // TODO Open edit result popup Call TournamentController or send to parent component
+      if (value?.action === 'set-winner') {
+        emit('set-match-winner', value);
       }
     };
 
