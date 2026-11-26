@@ -1,29 +1,50 @@
 <template>
   <LoadingOverlay
-    :visible="loading || waitingForApproval"
-    :text="waitingForApproval
-      ? 'Waiting for host approval...'
-      : 'Requesting device...'"
+    :visible="loading"
+    text="Requesting device..."
     :loading="true"
   />
 
   <div class="home-container">
     <main class="home">
-      <BaseInput
-        v-model="boardNumber"
-        placeholder="Set Boardnumber for Tournament"
-        type="number"
-      />
 
-      <BaseButton
-        text="Request new Device"
-        :disabled="loading || waitingForApproval || !boardNumber"
-        @click="requestBoard"
-      />
+      <template v-if="!boardAssigned">
+        <BaseInput
+          v-model="boardNumber"
+          placeholder="Set Boardnumber for Tournament"
+          type="number"
+        />
+
+        <BaseButton
+          text="Request new Device"
+          :disabled="loading || waitingForApproval || !boardNumber"
+          @click="requestBoard"
+        />
+      </template>
+
+      <template v-else>
+        <div class="board-status">
+          <h2>Board {{ assignedBoardNumber }}</h2>
+
+          <p>
+            Your board has been assigned.
+          </p>
+
+          <p>
+            Waiting for a match assignment...
+          </p>
+
+          <div class="waiting-indicator">
+            <span class="dot"></span>
+            Waiting for match
+          </div>
+        </div>
+      </template>
 
       <p v-if="message" class="message">
         {{ message }}
       </p>
+
     </main>
 
     <AppFooter />
@@ -60,6 +81,8 @@ export default defineComponent({
 
       loading: false,
       waitingForApproval: false,
+      boardAssigned: false,
+      assignedBoardNumber: null,
 
       pollingInterval: null,
       approvalTimeout: null,
@@ -108,10 +131,14 @@ export default defineComponent({
           number
         );
 
-        this.waitingForApproval = true; // start polling after successfull request
-        this.message = 'Board request sent. Waiting for host approval.';
+        this.waitingForApproval = true;
 
-        this.startPolling();
+        this.message = 'Board request sent.';
+        await this.checkBoardStatus();
+
+        if (this.waitingForApproval) {
+          this.startPolling();
+        }
 
       } catch (error) {
         console.error('Error requesting board:', error);
@@ -174,11 +201,29 @@ export default defineComponent({
           this.boardId
         );
 
-        if (board) {
+        console.log('Board status:', board);
+
+        if (!this.waitingForApproval) return;
+
+        if (!board) return;
+        this.boardAssigned = true;
+        this.assignedBoardNumber = board.number;
+
+        // Match exist -> forward
+        if (board.match) {
           this.stopPolling();
 
           this.waitingForApproval = false;
-          this.message = 'Board successfully approved.';
+
+          await this.$router.push({ // TODO use queryparams from Gameview an improce game controller
+            path: '/game',
+            query: {
+              mode: 'online',
+              matchId: board.match
+            }
+          });
+
+          return;
         }
 
       } catch (error) {
@@ -216,5 +261,55 @@ export default defineComponent({
 
 .message {
   text-align: center;
+}
+
+.board-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+
+  padding: 32px;
+  width: 100%;
+  max-width: 400px;
+
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-raised);
+}
+
+.board-status h2 {
+  font-size: 2rem;
+  color: var(--color-primary);
+  margin: 0;
+}
+
+.board-status p {
+  margin: 0;
+}
+
+.waiting-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e5a000;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
 }
 </style>
