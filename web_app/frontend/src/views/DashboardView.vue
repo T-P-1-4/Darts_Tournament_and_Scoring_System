@@ -294,12 +294,12 @@ export default {
       // get current
       const session = await identificationController.getSession();
 
-      /* for development no need to return to login
+      // for development no need to return to login
       if (!session.loggedIn) {
         this.$router.push('/login');
         return;
       }
-        */
+        
 
       this.isLoggedIn = true;
       this.playerId = session.playerId;
@@ -348,7 +348,7 @@ export default {
 
       console.log("in syncronize")
       // get lobby data (parrallel request), update data object
-      //this.dashboardData.lobbyPlayers = await ChallengeController.loadOpen(); //TODO later parrallel requests to backend
+      this.dashboardData.lobbyPlayers = await ChallengeController.loadOpen(); //TODO later parrallel requests to backend
 
       // this.dashboardData = await playerController.getDashboardData();
     },

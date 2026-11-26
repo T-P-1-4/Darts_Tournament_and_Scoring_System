@@ -1,9 +1,11 @@
 <template>
-    <LoadingOverlay
-      :visible="loading"
-      text="Asking for Device ussage."
-      :loading="true"
-    />
+  <LoadingOverlay
+    :visible="loading || waitingForApproval"
+    :text="waitingForApproval
+      ? 'Waiting for host approval...'
+      : 'Requesting device...'"
+    :loading="true"
+  />
 
   <div class="home-container">
     <main class="home">
@@ -15,7 +17,7 @@
 
       <BaseButton
         text="Request new Device"
-        :disabled="loading || !boardNumber"
+        :disabled="loading || waitingForApproval || !boardNumber"
         @click="requestBoard"
       />
 
@@ -35,6 +37,7 @@ import { useRoute } from 'vue-router';
 import AppFooter from '@/components/atoms/AppFooter.vue';
 import BaseButton from '@/components/atoms/BaseButton.vue';
 import BaseInput from '@/components/atoms/BaseInput.vue';
+import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
 
 import TournamentController from '@/controllers/TournamentController';
 import { BoardId } from 'domain-lib';
@@ -45,7 +48,8 @@ export default defineComponent({
   components: {
     AppFooter,
     BaseButton,
-    BaseInput
+    BaseInput,
+    LoadingOverlay
   },
 
   data() {
@@ -53,7 +57,13 @@ export default defineComponent({
       tournamentId: null,
       boardNumber: '',
       boardId: null,
+
       loading: false,
+      waitingForApproval: false,
+
+      pollingInterval: null,
+      approvalTimeout: null,
+
       message: ''
     };
   },
@@ -68,6 +78,10 @@ export default defineComponent({
       this.boardId = crypto.randomUUID();
       localStorage.setItem('boardId', this.boardId);
     }
+  },
+
+  beforeUnmount() {
+    this.stopPolling();
   },
 
   methods: {
@@ -94,14 +108,83 @@ export default defineComponent({
           number
         );
 
+        this.waitingForApproval = true; // start polling after successfull request
         this.message = 'Board request sent. Waiting for host approval.';
+
+        this.startPolling();
+
       } catch (error) {
         console.error('Error requesting board:', error);
         this.message = 'Could not send board request. Please try again.';
       } finally {
         this.loading = false;
       }
-    }
+    },
+
+    startPolling() {
+      this.stopPolling();
+
+      this.pollingInterval = setInterval(async () => {
+        await this.checkBoardStatus();
+      }, 30000); // 30s
+
+      this.approvalTimeout = setTimeout(async () => {
+        await this.handleApprovalTimeout();
+      }, 5 * 60 * 1000); // 5min
+    },
+
+    stopPolling() {
+      if (this.pollingInterval) {
+        clearInterval(this.pollingInterval);
+        this.pollingInterval = null;
+      }
+
+      if (this.approvalTimeout) {
+        clearTimeout(this.approvalTimeout);
+        this.approvalTimeout = null;
+      }
+    },
+
+    async handleApprovalTimeout() {
+      if (!this.waitingForApproval) return;
+
+      this.stopPolling();
+
+      try {
+        await TournamentController.removeBoard(
+          this.tournamentId,
+          this.boardId
+        );
+
+        this.message = 'Request expired. Board was removed.';
+      } catch (error) {
+        console.error('Error removing board:', error);
+        this.message = 'Request expired. Could not remove board.';
+      } finally {
+        this.waitingForApproval = false;
+      }
+    },
+
+    async checkBoardStatus() {
+      if (!this.waitingForApproval) return;
+
+      try {
+        const board = await TournamentController.getBoard(
+          this.tournamentId,
+          this.boardId
+        );
+
+        if (board) {
+          this.stopPolling();
+
+          this.waitingForApproval = false;
+          this.message = 'Board successfully approved.';
+        }
+
+      } catch (error) {
+        console.error('Error checking board status:', error);
+      }
+    },
   }
 });
 </script>
