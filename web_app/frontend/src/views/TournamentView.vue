@@ -306,6 +306,7 @@ setup() {
         props: {
               tournamentResults: m.tournamentResults,
               participants: m.participants,
+              boards: m.boards,
               tournamentFormat: m.tournamentSettings,
               tournamentData: m.tournamentData,
               stageData: getTournamentResultsView(m.tournamentResults),

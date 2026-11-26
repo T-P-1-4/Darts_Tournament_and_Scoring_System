@@ -168,6 +168,16 @@ export function toViewModel(view) {
     }
   }
 
+  const boards = (view.hostBoards ?? []).map((board) => ({
+    boardId: board.boardId,
+    number: board.number,
+    status: board.accepted
+      ? "connected"
+      : board.waitingReferee
+        ? "waiting"
+        : "requested",
+  }));
+
   const highlights = participants.map((p) => ({
     playerId: p.playerId,
     participantId: p.participantId,
@@ -261,7 +271,7 @@ export function toViewModel(view) {
     highlights,
     statistics,
     standings,
-    boards: view.hostBoards ?? [], // only for the host
+    boards: boards, // only for the host
     phases: {
       group: view.groups.length > 0,
       ko: view.rounds.length > 0,

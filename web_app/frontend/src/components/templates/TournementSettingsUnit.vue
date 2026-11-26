@@ -45,7 +45,12 @@ export default defineComponent({
     stageData: {
       type: Object,
       default: () => ({})
-    }
+    },
+
+    boards: {
+      type: Array,
+      default: () => []
+    },
   },
 
   emits: ['update-tournament', 'save-settings', 'delete-participant', 'add-participant',
@@ -188,7 +193,7 @@ export default defineComponent({
               }
             ],
 
-            rows: []
+            rows: props.boards
           }
         }
       }
