@@ -278,6 +278,42 @@ export class Tournament {
     this._boards.splice(this._boards.indexOf(board), 1);
   }
 
+  // The host sets or corrects the winner. Only the tournament is changed,
+  // the game in the match management stays untouched
+  setMatchWinner(actor: PlayerId, matchId: MatchId, winner: ParticipantId): void {
+    this.assertStatus(TournamentStatus.RUNNING);
+    this.assertHost(actor);
+    const match = this.requireMatch(matchId);
+    if (!match.plays(winner)) throw new Error('Winner must be one of the two participants');
+    if (this._participants.some((p) => p.withdrawn && match.plays(p.participantId))) {
+      throw new Error('Matches of withdrawn participants cannot be changed');
+    }
+    this.assertResultChangeAllowed(match);
+
+    const wasClosed = match.status === TournamentMatchStatus.CLOSED;
+    if (wasClosed && match.result?.winner === winner) return;
+
+    match.overrideResult(MatchResult.create({ winner, result: forfeitScore(match, winner) }));
+    if (!wasClosed) this.keepLoserAtBoard(match);
+    this.drawNextKnockoutRound(); // last match of a KO round: draw the next one
+    this.scheduleMatches(); // the board and the players of the match are free again
+  }
+
+  // Group results are locked as soon as the KO stage is drawn,
+  // KO results as soon as the next round is drawn (the pairings depend on them)
+  private assertResultChangeAllowed(match: TournamentMatch): void {
+    if (this._groups.some((g) => g.findMatch(match.matchId))) {
+      if (this._rounds.length > 0) {
+        throw new Error('Group results cannot be changed after the knockout stage is drawn');
+      }
+      return;
+    }
+    const last = this._rounds[this._rounds.length - 1];
+    if (!last?.findMatch(match.matchId)) {
+      throw new Error('Results of earlier rounds cannot be changed');
+    }
+  }
+
   // Tournament lifecycle
 
   // Starts manually with the currently registered participants
@@ -336,20 +372,23 @@ export class Tournament {
   // after start form match-managenment 
   markMatchRunning(matchId: MatchId): void {
     this.assertStatus(TournamentStatus.RUNNING);
-    this.requireMatch(matchId).start();
+    const match = this.requireMatch(matchId);
+    if (match.status !== TournamentMatchStatus.NEXT) return; // closed by the host/forfeited
+    match.start();
   }
 
   // result comes from MatchFinished from match-management, bord is free after that
   setMatchResult(matchId: MatchId, result: MatchResult): void {
     this.assertStatus(TournamentStatus.RUNNING);
     const match = this.requireMatch(matchId);
+    if (match.status === TournamentMatchStatus.CLOSED) return; // the host already set the result
     match.setResult(result);
     this.keepLoserAtBoard(match);
     this.drawNextKnockoutRound();
     this.scheduleMatches();
   }
 
-  // TODO will get used in tournamnets. in group stage another group member will be the referee, in ko first round random selection of games and who is the ref, later the looser of last round will keep on the board to ref the next game
+  // assignes a referee to call a gameon a certain board
   assignReferee(actor: PlayerId, matchId: MatchId, referee: ParticipantId): void {
     this.assertHost(actor);
     this.assertStatus(TournamentStatus.RUNNING);

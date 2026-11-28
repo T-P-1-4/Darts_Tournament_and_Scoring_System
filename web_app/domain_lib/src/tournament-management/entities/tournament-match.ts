@@ -121,6 +121,15 @@ export class TournamentMatch {
     this._status = TournamentMatchStatus.CLOSED;
   }
 
+  // The host sets or corrects the result in every status, the game in the match management is not touched
+  overrideResult(result: MatchResult): void {
+    if (!this.plays(result.winner)) {
+      throw new Error('Winner must be one of the match participants');
+    }
+    this._result = result;
+    this._status = TournamentMatchStatus.CLOSED;
+  }
+
   toSnapshot(): MatchSnapshot {
     return {
       matchId: this.matchId,
