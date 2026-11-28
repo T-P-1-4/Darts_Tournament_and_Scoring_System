@@ -315,6 +315,10 @@ export const TournamentController = {
     return request('DELETE', `/${tournamentId}/participants/${participantId}`);
   },
 
+  // host sets the winner of a match (only the tournament is changed)
+  setMatchWinner: (tournamentId, matchId, winnerId) =>
+    request('PUT', `/${tournamentId}/matches/${matchId}/result`, { winnerId }),
+
   startTournament: (tournamentId) => request('POST', `/${tournamentId}/start`),
   startKnockoutStage: (tournamentId) => request('POST', `/${tournamentId}/knockout`),
   endTournament: (tournamentId) => request('POST', `/${tournamentId}/end`),
