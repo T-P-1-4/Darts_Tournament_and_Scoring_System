@@ -23,6 +23,7 @@
             />
 
             <TournamentParticipantTable
+                :key="selectedGroupIndex"
                 :standings="true"
                 :statistics="false"
                 :highlights="false"
@@ -141,6 +142,20 @@ export default {
                 columns: this.groupStandingsColumns,
                 rows
             };
+        }
+
+    },
+
+    watch: {
+
+        groupEntries(newGroups) {
+
+            if (
+                this.selectedGroupIndex >= newGroups.length
+            ) {
+                this.selectedGroupIndex = 0;
+            }
+
         }
 
     },
