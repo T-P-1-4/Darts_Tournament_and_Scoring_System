@@ -134,7 +134,7 @@ export default {
 
     function handleCheckoutEvent(value){
       console.log('Checkout:', value);
-      submitCheckout(value);
+      submitCheckout(Number(value));
       if (showOverlay.value === true) showOverlay.value = false;
     }
 
