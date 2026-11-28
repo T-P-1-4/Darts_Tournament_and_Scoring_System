@@ -123,7 +123,7 @@ export default defineComponent({
     AppFooter,
     DynamicTabs,
     LoadingOverlay,
-    AppHeader // TODO just set sync button and name of tournament
+    AppHeader 
   },
 
 setup() {
@@ -268,20 +268,13 @@ setup() {
 
   const setMatchWinner = (value) => {
     if (value?.action !== 'set-winner') return;
-
-    const match = value.match;
-    const winner = value.winner;
-
-    console.log('Set match winner:', {
-      matchId: match.matchId,
-      stageType: value.stageType,
-      stageName: value.stageName,
-      winnerParticipantId: winner.participantId,
-      winnerPlayerId: winner.playerId
-    });
-
-    // TODO update data and send to backend
-    // updateTournament();
+    return act(() =>
+      TournamentController.setMatchWinner(
+        tournamentId.value,
+        value.match.matchId,
+        value.winner.participantId, // participantId, guests have no playerId
+      ),
+    );
   };
 
   const hostActions = computed(() => {
