@@ -442,7 +442,11 @@ setup() {
     list.push({
       id: 'Live-Games',
       name: 'Live-Games',
-      component: () => import('@/views/ImprintView.vue')
+      component: () => import('@/components/templates/TournamentLiveUnit.vue'),
+
+      props: {
+        tournamentId: tournamentId.value,
+      }
     });
 
     return list;
