@@ -132,7 +132,7 @@ const resolvers = {
 // Modes whose match lives on the game-worker (one Durable Object per match, same route
 // for challenge and tournament games). The server holds the state: this client only sends
 // commands and applies what the server confirms.
-// Later: add 'tournament' here and remove resolveTournament / persistToBackend.
+// Tournament games are played the same way: the board device connects with ?boardId=<its secret id> and enters for both players (you: null).
 //
 //   WS /api/games/:matchId/ws
 //   client -> server  { type: 'command', requestId, command }
@@ -146,7 +146,7 @@ const resolvers = {
 //                     { type: 'rejected', requestId, reason }         to the sender only
 //                     { type: 'error', reason }                       fatal
 //                     { type: 'cancelled', by, requestId? }           a player cancelled, to everybody
-const REMOTE_MODES = new Set(['online']);
+const REMOTE_MODES = new Set(['online', 'tournament']);
 
 //************************************************************************ */
 // 3. Sync: MatchSetup -> Match, create Leg, Interface-Data
@@ -300,8 +300,11 @@ export function useGameSession(params) {
     error.value = null;
     try {
       if (remote) {
-        if (!params.matchId) throw new Error('online mode needs matchId');
-        socket = createSocket(wsUrl(`/games/${params.matchId}/ws`), {
+        if (!params.matchId) throw new Error(`${mode} mode needs matchId`);
+        if (mode === 'tournament' && !params.boardId) throw new Error('tournament mode needs boardId');
+
+        const query = mode === 'tournament' ? `?boardId=${encodeURIComponent(params.boardId)}` : '';
+        socket = createSocket(wsUrl(`/games/${params.matchId}/ws${query}`), {
           onMessage: handleMessage,
           onStatus: s => { connected.value = s; }
         });
@@ -374,7 +377,11 @@ export function useGameSession(params) {
           } else if (mode == "online") {
             router.push('/dashboard'); 
           } else{
-            // TODO handle tournement routing 
+            // tournament: back to the board of this device (boardId and number are kept in the browser)
+            router.push({
+              path: `/tournament/${currentMatch.tournamentId}/board`,
+              query: { finished: String(currentMatch.matchId) }
+            });
           }
           
         }
