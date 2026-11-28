@@ -496,7 +496,7 @@ export class Tournament {
 
   // Match Schedule
 
-  // schedule mathes in order to free boards, player which play do not get called up twice
+  // schedule matches in order to free boards, players which play do not get called up twice
   private scheduleMatches(): void {
     const matches = this.allMatches();
     const busyBoards = new Set<string>();
@@ -513,7 +513,10 @@ export class Tournament {
     for (const board of this._boards) {
       if (!board.accepted || busyBoards.has(board.boardId)) continue;
 
-      for (const next of matches) {
+      // recomputed per board, so a match assigned to the previous board already counts as started
+      const candidates = this.schedulingOrder();
+
+      for (const next of candidates) {
         if (
           next.status !== TournamentMatchStatus.OPEN ||
           busyParticipants.has(next.participantA) ||
@@ -536,6 +539,22 @@ export class Tournament {
         break;
       }
     }
+  }
+
+  // Order in which matches are offered to free boards:
+  // the group with the smallest share of started matches comes first, so all groups finish at about the same time
+  private schedulingOrder(): TournamentMatch[] {
+    const groupMatches = this.groups
+      .map((g) => ({
+        groupNumber: g.groupNumber,
+        startedRatio:
+          g.matches.filter((m) => m.status !== TournamentMatchStatus.OPEN).length / Math.max(1, g.matches.length),
+        matches: g.matches,
+      }))
+      .sort((x, y) => x.startedRatio - y.startedRatio || x.groupNumber - y.groupNumber)
+      .flatMap((g) => g.matches);
+
+    return [...groupMatches, ...this.rounds.flatMap((r) => r.matches)];
   }
 
   private scheduledEvent(match: TournamentMatch, board: TournamentBoard): MatchScheduled {
