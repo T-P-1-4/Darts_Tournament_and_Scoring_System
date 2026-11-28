@@ -1,6 +1,7 @@
 // The routes of the api, handlers for /tournaments/
 import {
   BoardId,
+  MatchId,
   MatchConfig,
   ParticipantId,
   type PlayerId,
