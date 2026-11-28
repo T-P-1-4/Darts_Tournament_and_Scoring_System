@@ -189,15 +189,20 @@ export class Tournament {
     if (!stageRunning) {
       throw new Error('Participants can only be added while the group stage is running');
     }
-    const smallest = [...this._groups].sort(
-      (a, b) => a.participantIds.length - b.participantIds.length,
-    )[0] as Group;
+    // better inpus based on snallest active members
+    const active = (g: Group) =>
+      g.participantIds.filter((id) => !this._participants.find((p) => p.participantId === id)?.withdrawn).length;
+
+    const smallest = [...this._groups].sort((a, b) => active(a) - active(b))[0] as Group;
     smallest.addParticipant(
       participant.participantId,
       this._settings.groupMatchConfig,
       this._settings.groupReturnRound,
     );
     this._participants.push(participant);
+
+    // matches of the new participant against already withdrawn members are lost
+    this.forfeitWithdrawn();
     this.scheduleMatches();
   }
 
