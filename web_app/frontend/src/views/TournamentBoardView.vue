@@ -20,6 +20,10 @@
           :disabled="loading || waitingForApproval || !boardNumber"
           @click="requestBoard"
         />
+
+        <p v-if="waitingForApproval" class="message">
+          Waiting for the host to accept board {{ boardNumber }} ...
+        </p>
       </template>
 
       <template v-else>
@@ -53,7 +57,6 @@
 
 <script>
 import { defineComponent } from 'vue';
-import { useRoute } from 'vue-router';
 
 import AppFooter from '@/components/atoms/AppFooter.vue';
 import BaseButton from '@/components/atoms/BaseButton.vue';
@@ -62,6 +65,14 @@ import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
 
 import TournamentController from '@/controllers/TournamentController';
 import { BoardId } from 'domain-lib';
+
+const APPROVAL_POLL_MS = 30 * 1000;
+const APPROVAL_TIMEOUT_MS = 5 * 60 * 1000;
+const MATCH_POLL_MS = 60 * 1000;
+
+// Keep boardId and board number per tournament on this device.
+const storageKey = (tournamentId) =>
+  `tournament-board:${tournamentId}`;
 
 export default defineComponent({
   name: 'TournamentBoardView',
@@ -84,6 +95,8 @@ export default defineComponent({
       boardAssigned: false,
       assignedBoardNumber: null,
 
+      finishedMatchId: null,
+
       pollingInterval: null,
       approvalTimeout: null,
 
@@ -91,15 +104,25 @@ export default defineComponent({
     };
   },
 
-  mounted() {
-    const route = useRoute();
+  async mounted() {
+    this.tournamentId = this.$route.params.tournamentId;
 
-    this.tournamentId = route.params.tournamentId;
-    this.boardId = BoardId.generate();
+    // Coming back from a game, wait until the tournament processes the result
+    this.finishedMatchId = this.$route.query.finished ?? null;
 
-    if (!this.boardId) {
-      this.boardId = crypto.randomUUID();
-      localStorage.setItem('boardId', this.boardId);
+    // Restore this device's board for the current tournament
+    const saved = this.readSaved();
+
+    if (!saved) return;
+
+    this.boardId = saved.boardId;
+    this.boardNumber = String(saved.number);
+    this.waitingForApproval = true;
+
+    await this.checkBoardStatus();
+
+    if (this.waitingForApproval) {
+      this.startApprovalPolling();
     }
   },
 
@@ -108,11 +131,45 @@ export default defineComponent({
   },
 
   methods: {
+    readSaved() {
+      try {
+        const saved = JSON.parse(
+          localStorage.getItem(storageKey(this.tournamentId))
+        );
+
+        return saved?.boardId && saved?.number
+          ? saved
+          : null;
+      } catch {
+        return null;
+      }
+    },
+
+    save() {
+      localStorage.setItem(
+        storageKey(this.tournamentId),
+        JSON.stringify({
+          boardId: this.boardId,
+          number: Number(this.boardNumber)
+        })
+      );
+    },
+
+    // Board was declined, removed, expired, or tournament ended
+    forget() {
+      localStorage.removeItem(storageKey(this.tournamentId));
+
+      this.boardId = null;
+      this.boardAssigned = false;
+      this.waitingForApproval = false;
+      this.assignedBoardNumber = null;
+    },
+
     async requestBoard() {
       const number = Number(this.boardNumber);
 
-      if (!this.tournamentId || !this.boardId) {
-        this.message = 'Tournament or device ID is missing.';
+      if (!this.tournamentId) {
+        this.message = 'Tournament is missing.';
         return;
       }
 
@@ -125,39 +182,64 @@ export default defineComponent({
       this.message = '';
 
       try {
+        if (!this.boardId) {
+          this.boardId = BoardId.generate();
+        }
+
         await TournamentController.requestBoard(
           this.tournamentId,
           this.boardId,
           number
         );
 
+        this.save();
+
         this.waitingForApproval = true;
 
         this.message = 'Board request sent.';
+
+        // Host devices may already be accepted
         await this.checkBoardStatus();
 
         if (this.waitingForApproval) {
-          this.startPolling();
+          this.startApprovalPolling();
         }
 
       } catch (error) {
         console.error('Error requesting board:', error);
-        this.message = 'Could not send board request. Please try again.';
+
+        this.message =
+          error?.message ||
+          'Could not send board request. Please try again.';
+
+        if (!this.readSaved()) {
+          this.boardId = null;
+        }
       } finally {
         this.loading = false;
       }
     },
 
-    startPolling() {
+    // Wait for host approval
+    startApprovalPolling() {
       this.stopPolling();
 
       this.pollingInterval = setInterval(async () => {
         await this.checkBoardStatus();
-      }, 30000); // 30s
+      }, APPROVAL_POLL_MS);
 
       this.approvalTimeout = setTimeout(async () => {
         await this.handleApprovalTimeout();
-      }, 5 * 60 * 1000); // 5min
+      }, APPROVAL_TIMEOUT_MS);
+    },
+
+    // Board accepted, look for matches every minute
+    startMatchPolling() {
+      this.stopPolling();
+
+      this.pollingInterval = setInterval(async () => {
+        await this.checkBoardStatus();
+      }, MATCH_POLL_MS);
     },
 
     stopPolling() {
@@ -186,14 +268,16 @@ export default defineComponent({
         this.message = 'Request expired. Board was removed.';
       } catch (error) {
         console.error('Error removing board:', error);
-        this.message = 'Request expired. Could not remove board.';
+
+        this.message =
+          'Request expired. Could not remove board.';
       } finally {
-        this.waitingForApproval = false;
+        this.forget();
       }
     },
 
     async checkBoardStatus() {
-      if (!this.waitingForApproval) return;
+      if (!this.boardId) return;
 
       try {
         const board = await TournamentController.getBoard(
@@ -201,35 +285,68 @@ export default defineComponent({
           this.boardId
         );
 
-        console.log('Board status:', board);
+        if (!this.boardId) return;
 
-        if (!this.waitingForApproval) return;
-
-        if (!board) return;
-        this.boardAssigned = true;
-        this.assignedBoardNumber = board.number;
-
-        // Match exist -> forward
-        if (board.match) {
+        if (
+          board.tournamentStatus === 'CLOSED' ||
+          board.tournamentStatus === 'CANCELLED'
+        ) {
           this.stopPolling();
+          this.forget();
 
+          this.message = 'The tournament is over.';
+          return;
+        }
+
+        if (!board.accepted) return;
+
+        if (!this.boardAssigned) {
+          this.boardAssigned = true;
           this.waitingForApproval = false;
+          this.assignedBoardNumber = board.number;
 
-          await this.$router.push({ // TODO use queryparams from Gameview an improce game controller
-            path: '/game',
-            query: {
-              mode: 'online',
-              matchId: board.match
-            }
-          });
+          this.startMatchPolling();
+        }
+
+        const match = board.match;
+
+        if (!match) {
+          this.finishedMatchId = null;
+          return;
+        }
+
+        if (match.matchId === this.finishedMatchId) {
+          return;
+        }
+
+        this.stopPolling();
+
+        await this.$router.push({
+          path: '/game',
+          query: {
+            mode: 'tournament',
+            matchId: match.matchId,
+            boardId: this.boardId,
+            tournamentId: this.tournamentId,
+            boardNumber: board.number
+          }
+        });
+
+      } catch (error) {
+        // Board was declined, removed, or tournament is gone
+        if (/not found/i.test(error?.message ?? '')) {
+          this.stopPolling();
+          this.forget();
+
+          this.message =
+            'The board was removed. Please request a new device.';
 
           return;
         }
 
-      } catch (error) {
         console.error('Error checking board status:', error);
       }
-    },
+    }
   }
 });
 </script>
