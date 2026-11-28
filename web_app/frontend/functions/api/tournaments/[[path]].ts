@@ -12,6 +12,7 @@ const ALLOWED = [
   { pattern: /^\/tournaments\/[^/]+\/(start|knockout|end|cancel|resync)$/, methods: ["POST"] },
   { pattern: /^\/tournaments\/[^/]+\/participants$/, methods: ["POST"] },
   { pattern: /^\/tournaments\/[^/]+\/participants\/[^/]+$/, methods: ["DELETE"] },
+  { pattern: /^\/tournaments\/[^/]+\/matches\/[^/]+\/result$/, methods: ["PUT"] },
   { pattern: /^\/tournaments\/[^/]+\/boards$/, methods: ["POST"] },
   { pattern: /^\/tournaments\/[^/]+\/boards\/[^/]+$/, methods: ["GET", "PUT", "DELETE"] },
   { pattern: /^\/tournaments\/[^/]+\/boards\/[^/]+\/accept$/, methods: ["POST"] },
