@@ -18,6 +18,12 @@
                 <RadioButtonList :options="availableModes" :selected-index="selectedModeIndex" @change="onModeChange" />
             </div>
 
+            <div v-if="selectedModeIndex == 1">
+                <h1>Coming Soon</h1>
+            </div>
+
+            <div v-else>
+
             <template v-if="selectedModeIndex !== 2">
                 <h3>Set your name</h3>
                 <div class="game-mode">
@@ -58,6 +64,8 @@
 
             <div class="actions start-button">
                 <BaseButton text="Start Game" :active="true" @click="startGame" />
+            </div>
+
             </div>
         </main>
 
