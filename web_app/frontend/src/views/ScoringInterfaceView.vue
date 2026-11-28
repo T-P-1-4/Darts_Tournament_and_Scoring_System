@@ -21,7 +21,7 @@
   <AppHeader
       site-name="Darts Scoring Interface"
       navigation-name="Game Actions"
-      :menu-items="menuItems"
+      :menu-items="visibleMenuItems"
       @menu-click="onMenuClick"
     />
 
@@ -105,11 +105,16 @@ export default {
     const showOverlay = ref(false);
     const checkoutPossibilities = ref([1, 2, 3]);
 
+    // where the player goes after a cancelled game: tournament games lead back to the board of this device
+    const leavePath = () => route.query.mode === 'tournament'
+      ? { path: `/tournament/${route.query.tournamentId}/board`, query: { finished: route.query.matchId } }
+      : '/dashboard';
+
     // the opponent cancelled: tell the player, then back to the dashboard
     watch(cancelled, (value) => {
       if (value && !value.byMe) {
         console.log('the opponent cancelled the game');   // or an overlay
-        router.push('/dashboard');
+        router.push(leavePath());
       }
     });
 
@@ -200,6 +205,14 @@ export default {
       handleCheckoutEvent,
       handleSwitchPlayerEvent
     };
+  },
+
+  computed: {
+    visibleMenuItems() {
+      return this.$route.query.mode === 'tournament'
+        ? this.menuItems.filter((item) => item.id !== 'cancel')
+        : this.menuItems;
+    }
   },
 
   methods: {
