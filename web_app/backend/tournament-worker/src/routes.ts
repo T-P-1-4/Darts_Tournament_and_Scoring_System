@@ -132,6 +132,12 @@ export const routes: [string, RegExp, Handler][] = [
     return run(c, (t) => applySettings(t, host, b));
   }],
 
+  ['PUT', /^\/tournaments\/([^/]+)\/matches\/([^/]+)\/result$/, async (c) => {
+    const host = need(c);
+    const b = await body(c);
+    return run(c, (t) => t.setMatchWinner(host, MatchId.create(c.params[1] as string), ParticipantId.create(b.winnerId)));
+  }],
+
   ['POST', /^\/tournaments\/([^/]+)\/(start|knockout|end|cancel)$/, (c) => {
     const host = need(c);
     return run(c, (t) => lifecycle[c.params[1] as string]?.(t, host));
