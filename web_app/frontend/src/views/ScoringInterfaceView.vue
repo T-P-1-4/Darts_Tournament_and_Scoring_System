@@ -18,6 +18,21 @@
       @danger="cancelGame"
     />
 
+  <DartboardConnectDialog
+    ref="boardDialog"
+    :visible="showBoardDialog"
+    :devices="boardDevices"
+    :connection="boardConnection"
+    :error="boardError"
+    :device-info="boardInfo"
+    :board-state="boardState"
+    @connect="onBoardConnect"
+    @connect-saved="onBoardConnectSaved"
+    @remove="removeBoardDevice"
+    @disconnect="disconnectBoard"
+    @close="showBoardDialog = false"
+  />
+
   <AppHeader
       site-name="Darts Scoring Interface"
       navigation-name="Game Actions"
@@ -53,6 +68,8 @@ import AppFooter from '@/components/atoms/AppFooter.vue';
 import { useGameSession } from '@/controllers/GameController';
 import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
 import AppHeader from '@/components/molecules/AppHeader.vue';
+import DartboardConnectDialog from '@/components/molecules/DartboardConnectDialog.vue';
+import { useEDartboard } from '@/controllers/EDartboardController';
 
 export default {
   name: 'ScoringInterfaceView',
@@ -60,7 +77,8 @@ export default {
     ScoringInterfaceUnit,
     AppFooter,
     LoadingOverlay,
-    AppHeader
+    AppHeader,
+    DartboardConnectDialog
   },
 
   data() {
@@ -105,6 +123,26 @@ export default {
     const showOverlay = ref(false);
     const checkoutPossibilities = ref([1, 2, 3]);
 
+    // E-Dartboard (ESP): 3 darts handed to handleSubmit as one visit 
+    const {
+      devices: boardDevices,
+      connection: boardConnection,
+      connectionError: boardError,
+      deviceInfo: boardInfo,
+      boardState,
+      pending: boardPending,
+      connect: connectBoardDevice,
+      connectNew: connectNewBoardDevice,
+      disconnect: disconnectBoard,
+      removeDevice: removeBoardDevice,
+      markProcessed: markBoardProcessed,
+      resetProcessed: resetBoardProcessed,
+      sendClear: clearBoard,
+      clearOnManualInput: clearBoardOnManualInput,
+      runAsBoardInput
+    } = useEDartboard();
+    const showBoardDialog = ref(false);
+
     // where the player goes after a cancelled game: tournament games lead back to the board of this device
     const leavePath = () => route.query.mode === 'tournament'
       ? { path: `/tournament/${route.query.tournamentId}/board`, query: { finished: route.query.matchId } }
@@ -123,26 +161,31 @@ export default {
 
     function handleRestEvent(value) {
       if (value === "") return;
+      clearBoardOnManualInput();
       console.log('Rest:', value);
       submitRest(value);
     }
 
     function handleUndoEvent() {
+      clearBoardOnManualInput();
       console.log('Undo');
       undoVisit();
     }
 
     function handleCheckoutEvent(value){
+      clearBoardOnManualInput();
       console.log('Checkout:', value);
       submitCheckout(Number(value));
       if (showOverlay.value === true) showOverlay.value = false;
     }
 
     function handleSwitchPlayerEvent(){
+      clearBoardOnManualInput();
       switchPlayer();
     }
 
     async function handleSubmit(value) {
+      clearBoardOnManualInput();
       console.log('in handleSubmit', value);
 
       const players = interfaceData.value.data.gameData.players;
@@ -203,8 +246,39 @@ export default {
       handleRestEvent,
       handleUndoEvent,
       handleCheckoutEvent,
-      handleSwitchPlayerEvent
+      handleSwitchPlayerEvent,
+      boardDevices,
+      boardConnection,
+      boardError,
+      boardInfo,
+      boardState,
+      boardPending,
+      connectBoardDevice,
+      connectNewBoardDevice,
+      disconnectBoard,
+      removeBoardDevice,
+      markBoardProcessed,
+      resetBoardProcessed,
+      clearBoard,
+      clearBoardOnManualInput,
+      runAsBoardInput,
+      showBoardDialog
     };
+  },
+
+  watch: {
+    // a complete recording of the E-Dartboard waits for a end of the visit
+    boardPending() { this.deliverBoardInput(); },
+    status() { this.deliverBoardInput(); },
+    showOverlay() { this.deliverBoardInput(); },
+    askForCancel() { this.deliverBoardInput(); },
+
+    boardConnection(value) {
+      this.menuItems[1].text = value === 'connected'
+        ? `E-Dartboard: ${this.boardInfo?.name ?? 'connected'}`
+        : 'Connect to E-Dartboard';
+      if (value === 'connected') this.showBoardDialog = false;
+    }
   },
 
   computed: {
@@ -242,11 +316,39 @@ export default {
       }
     },
 
-    async connectToMicrocontroller(){
-      console.log("add microcontroller");
-      // TODO popup for dartboard selection 
-      // TODO start WSS 
-      // handle inputs
+    // open the dartboard selection
+    connectToMicrocontroller(){
+      this.showBoardDialog = true;
+    },
+
+    async onBoardConnect(payload) {
+      try {
+        await this.connectNewBoardDevice(payload);
+      } catch (e) {
+        // invalid address / missing token
+        this.$refs.boardDialog?.showError(e instanceof Error ? e.message : String(e));
+      }
+    },
+
+    onBoardConnectSaved(device) {
+      this.connectBoardDevice(device);
+    },
+
+    // E-Dartboard input
+    async deliverBoardInput() {
+      const recording = this.boardPending;
+      if (!recording) return;
+      if (this.status !== 'ready' || this.showOverlay || this.askForCancel) return;
+
+      this.markBoardProcessed(recording.key); 
+      try {
+        await this.runAsBoardInput(() => this.handleSubmit(recording.score));
+      } catch (e) {
+        console.error('E-Dartboard input could not be processed:', e);
+        this.resetBoardProcessed();           
+        return;
+      }
+      this.clearBoard(recording.recordId);     
     }
   }
 };
