@@ -1,4 +1,4 @@
-import { LegOutcome, ParticipantId } from '../../shared/index.js';
+import { LegOutcome, type ParticipantId } from '../../shared/index.js';
 import type { GameData } from '../contracts/game-data.js';
 import type { GameRules } from '../value-objects/game-rules.js';
 import {
@@ -14,7 +14,7 @@ export const SHORT_GAME_MIN_AVERAGE = 83.5;
 
 // use id to recreate participants
 export function toParticipantId(id: string): ParticipantId {
-  return ParticipantId.create(id);
+  return id as ParticipantId;
 }
 
 // visit inclusive result
