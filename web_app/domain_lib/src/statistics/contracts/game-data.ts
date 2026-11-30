@@ -49,6 +49,7 @@ export interface GameParticipantData {
 }
 
 export interface VisitData {
+  type: 'visit';
   score: number;
   usedDarts: number;
   isRest: boolean;
