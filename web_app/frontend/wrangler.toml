@@ -13,3 +13,7 @@ service = "game-worker"
 [[services]]
 binding = "TOURNAMENT"
 service = "tournament-worker"
+
+[[services]]
+binding = "INSIGHT"
+service = "insight-worker"
