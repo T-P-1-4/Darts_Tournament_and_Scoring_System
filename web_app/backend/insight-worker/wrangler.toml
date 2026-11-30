@@ -2,28 +2,21 @@ name = "insight-worker"
 main = "src/index.ts"
 compatibility_date = "2026-11-30"
 
-# Access worker (login sessions): only getSession is used
 [[services]]
 binding = "ACCESS"
 service = "access-worker"
 entrypoint = "AccessRpc"
 
-# Databases of game- and tournament-worker, same database as in their wrangler.toml.
-# Read only by convention: the insight-worker only runs SELECT and never applies migrations.
 [[d1_databases]]
 binding = "GAME_DB"
-database_name = "<database_name of the game-worker>"
-database_id = "<database_id of the game-worker>"
+database_name = "game-db"
 
 [[d1_databases]]
 binding = "TOURNAMENT_DB"
-database_name = "<database_name of the tournament-worker>"
-database_id = "<database_id of the tournament-worker>"
+database_name = "tournament-db"
 
-# Frontend origins (pages.dev and branch previews), comma separated
 [vars]
   ALLOWED_ORIGINS = "https://darts-tournament-and-scoring-system.pages.dev,https://identity.darts-tournament-and-scoring-system.pages.dev,https://game.darts-tournament-and-scoring-system.pages.dev,https://tournament.darts-tournament-and-scoring-system.pages.dev,https://insight.darts-tournament-and-scoring-system.pages.dev"
-
 
 [observability]
 enabled = true
