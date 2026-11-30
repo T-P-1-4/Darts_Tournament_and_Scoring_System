@@ -1,0 +1,172 @@
+ohne matrix:
+
+GPIO 4: HIGH
+GPIO 13: HIGH
+GPIO 14: HIGH
+GPIO 16: HIGH
+GPIO 17: HIGH
+GPIO 18: HIGH
+GPIO 19: HIGH
+GPIO 21: HIGH
+GPIO 25: HIGH
+GPIO 26: HIGH
+GPIO 27: HIGH
+GPIO 32: HIGH
+GPIO 33: HIGH
+
+
+
+nur linke seite ( 5 anschlüsse):
+
+GPIO 4: HIGH
+GPIO 13: HIGH
+GPIO 14: HIGH
+GPIO 16: HIGH
+GPIO 17: HIGH
+GPIO 18: HIGH
+GPIO 19: HIGH
+GPIO 21: HIGH
+GPIO 25: HIGH
+GPIO 26: HIGH
+GPIO 27: HIGH
+GPIO 32: HIGH
+GPIO 33: HIGH
+
+
+nur rechte seite:
+
+GPIO 4: HIGH
+GPIO 13: HIGH
+GPIO 14: HIGH
+GPIO 16: HIGH
+GPIO 17: HIGH
+GPIO 18: HIGH
+GPIO 19: HIGH
+GPIO 21: HIGH
+GPIO 25: HIGH
+GPIO 26: HIGH
+GPIO 27: HIGH
+GPIO 32: HIGH
+GPIO 33: HIGH
+
+beide seiten mit eingaben (nicht alle felder reagieren):
+GPIO-Aenderungstest gestartet
+GPIO 4: HIGH
+GPIO 13: HIGH
+GPIO 14: HIGH
+GPIO 16: HIGH
+GPIO 17: HIGH
+GPIO 18: HIGH
+GPIO 19: HIGH
+GPIO 21: HIGH
+GPIO 25: HIGH
+GPIO 26: HIGH
+GPIO 27: HIGH
+GPIO 32: HIGH
+GPIO 33: HIGH
+--- Bereit ---
+GPIO 18: HIGH -> LOW
+GPIO 18: LOW -> HIGH
+GPIO 18: HIGH -> LOW
+GPIO 18: LOW -> HIGH
+GPIO 21: HIGH -> LOW
+GPIO 21: LOW -> HIGH
+GPIO 19: HIGH -> LOW
+GPIO 19: LOW -> HIGH
+GPIO 32: HIGH -> LOW
+GPIO 32: LOW -> HIGH
+GPIO 17: HIGH -> LOW
+GPIO 17: LOW -> HIGH
+GPIO 16: HIGH -> LOW
+GPIO 16: LOW -> HIGH
+GPIO 4: HIGH -> LOW
+GPIO 4: LOW -> HIGH
+GPIO 4: HIGH -> LOW
+GPIO 4: LOW -> HIGH
+GPIO 27: HIGH -> LOW
+GPIO 27: LOW -> HIGH
+GPIO 18: HIGH -> LOW
+GPIO 18: LOW -> HIGH
+GPIO 27: HIGH -> LOW
+GPIO 27: LOW -> HIGH
+GPIO 25: HIGH -> LOW
+GPIO 25: LOW -> HIGH
+GPIO 25: HIGH -> LOW
+GPIO 25: LOW -> HIGH
+GPIO 25: HIGH -> LOW
+GPIO 25: LOW -> HIGH
+GPIO 25: HIGH -> LOW
+GPIO 25: LOW -> HIGH
+GPIO 33: HIGH -> LOW
+GPIO 33: LOW -> HIGH
+GPIO 14: HIGH -> LOW
+GPIO 14: LOW -> HIGH
+GPIO 27: HIGH -> LOW
+GPIO 27: LOW -> HIGH
+GPIO 27: HIGH -> LOW
+GPIO 27: LOW -> HIGH
+GPIO 25: HIGH -> LOW
+GPIO 25: LOW -> HIGH
+GPIO 25: HIGH -> LOW
+GPIO 25: LOW -> HIGH
+GPIO 25: HIGH -> LOW
+GPIO 25: LOW -> HIGH
+GPIO 27: HIGH -> LOW
+GPIO 27: LOW -> HIGH
+
+
+
+interaktive test script gut funktionieren tut T16, die meisten felder funktionieren nicht:
+
+
+#include <Arduino.h>
+
+const int pins[] = {
+  4, 13, 14, 16, 17, 18, 19, 21,
+  25, 26, 27, 32, 33
+};
+
+const int pinCount = sizeof(pins) / sizeof(pins[0]);
+
+int lastState[pinCount];
+
+void setup() {
+  Serial.begin(115200);
+  delay(1000);
+
+  Serial.println("GPIO-Aenderungstest gestartet");
+
+  for (int i = 0; i < pinCount; i++) {
+    pinMode(pins[i], INPUT_PULLUP);
+    lastState[i] = digitalRead(pins[i]);
+
+    Serial.print("GPIO ");
+    Serial.print(pins[i]);
+    Serial.print(": ");
+    Serial.println(lastState[i] == HIGH ? "HIGH" : "LOW");
+  }
+
+  Serial.println("--- Bereit ---");
+}
+
+void loop() {
+  for (int i = 0; i < pinCount; i++) {
+    int currentState = digitalRead(pins[i]);
+
+    if (currentState != lastState[i]) {
+      Serial.print("GPIO ");
+      Serial.print(pins[i]);
+      Serial.print(": ");
+      Serial.print(lastState[i] == HIGH ? "HIGH" : "LOW");
+      Serial.print(" -> ");
+      Serial.println(currentState == HIGH ? "HIGH" : "LOW");
+
+      lastState[i] = currentState;
+    }
+  }
+
+  delay(2);
+}
+
+
+
