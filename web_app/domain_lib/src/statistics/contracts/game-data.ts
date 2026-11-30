@@ -55,6 +55,14 @@ export interface VisitData {
   isRest: boolean;
 }
 
+// change player
+export interface SwitchPlayerData {
+  type: 'switchPlayer';
+}
+
+// undo is already resolved
+export type GameEvent = VisitData | SwitchPlayerData;
+
 export interface GameData {
   matchId: string;
   tournamentId: string | null;
@@ -62,6 +70,6 @@ export interface GameData {
   gameMode: string;
   // Index 0 = participantA, Index 1 = participantB 
   participants: [GameParticipantData, GameParticipantData];
-  // Visits in order (sorted by seq ), only visti commands
-  visits: VisitData[];
+  //  Visits and switchPlayer in order (sorted by seq )
+  events: GameEvent[];
 }
