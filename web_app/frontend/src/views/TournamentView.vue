@@ -17,6 +17,14 @@
       text="Loading Tournament"
     />
 
+    <LoadingOverlay
+      :visible="qrOverlayVisible"
+      :loading="false"
+      :qr-mode="true"
+      :qr-url="currentTournamentUrl"
+      :cancelable="true"
+      @cancel="qrOverlayVisible = false"
+    />
     <p v-if="error" class="error">{{ error }}</p>
 
     <DynamicTabs v-if="model" :tabs="tabs" />
@@ -176,6 +184,22 @@ setup() {
     }
   };
 
+  const qrOverlayVisible = ref(false);
+
+  const currentTournamentUrl = computed(() => {
+    return new URL(
+      router.resolve({
+        path: route.path,
+        query: route.query
+      }).href,
+      window.location.origin
+    ).toString();
+  });
+
+  const showQRCodeOverlay = () => {
+    qrOverlayVisible.value = true;
+  };
+
   const menuItems = computed(() => {
     const items = [
       {
@@ -221,6 +245,15 @@ setup() {
         }
       );
     }
+
+    items.push(
+      {
+        id: 'QR',
+        text: 'Show QR Codes',
+        active: true,
+        action: showQRCodeOverlay
+      },
+    )
 
     return items;
   });
@@ -490,6 +523,7 @@ setup() {
     startKnockoutStage,
     endTournament,
     tournamentData,
+    currentTournamentUrl,
     reload
   }
 }
