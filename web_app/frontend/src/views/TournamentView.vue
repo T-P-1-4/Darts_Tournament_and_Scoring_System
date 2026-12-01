@@ -173,10 +173,13 @@ setup() {
   const startKnockoutStage = () =>
     act(() => TournamentController.startKnockoutStage(tournamentId.value));
 
-  const endTournament = () =>
+  const endTournament = () => {
+    merged.value.board.forEach(b => removeBoard(b.boardId));
     act(() => TournamentController.endTournament(tournamentId.value));
 
+  };
   const cancelTournament = () => {
+     merged.value.board.forEach(b => removeBoard(b.boardId));
     if (confirm('Cancel the tournament?')) {
       return act(() =>
         TournamentController.cancelTournament(tournamentId.value)
