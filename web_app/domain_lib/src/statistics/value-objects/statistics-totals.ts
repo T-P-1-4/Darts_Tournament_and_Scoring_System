@@ -7,7 +7,7 @@ export interface StatisticsTotals {
   matchesWon: number;
   legsPlayed: number;
   legsWon: number;
- 
+  setsWon: number;
   visits: number;
   dartsThrown: number;
   pointsScored: number;
@@ -49,6 +49,7 @@ export function emptyTotals(): StatisticsTotals {
     matchesWon: 0,
     legsPlayed: 0,
     legsWon: 0,
+    setsWon: 0,
     visits: 0,
     dartsThrown: 0,
     pointsScored: 0,
@@ -90,6 +91,7 @@ export function mergeTotals(a: StatisticsTotals, b: StatisticsTotals): Statistic
     matchesWon: a.matchesWon + b.matchesWon,
     legsPlayed: a.legsPlayed + b.legsPlayed,
     legsWon: a.legsWon + b.legsWon,
+    setsWon: a.setsWon + b.setsWon,
     visits: a.visits + b.visits,
     dartsThrown: a.dartsThrown + b.dartsThrown,
     pointsScored: a.pointsScored + b.pointsScored,

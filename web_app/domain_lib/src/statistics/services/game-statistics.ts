@@ -25,13 +25,13 @@ export interface GameStatistics {
 }
 
 interface GameScore {
-  winner: Side;
+  winner: Side | null;
   sets: [number, number];
   legs: [number, number];
 }
 
 // gets winner and result by data from worker
-function determineScore(legs: LegData[], rules: GameRules): GameScore | null {
+function determineScore(legs: LegData[], rules: GameRules): GameScore {
   const legsInSet: [number, number] = [0, 0];
   const sets: [number, number] = [0, 0];
 
@@ -48,7 +48,7 @@ function determineScore(legs: LegData[], rules: GameRules): GameScore | null {
       }
     }
   }
-  return null;
+  return { winner: null, sets, legs: legsInSet };
 }
 
 // Format of match result depends on how many sets are played
@@ -81,7 +81,9 @@ export function calculateGameStatistics(game: GameData): GameStatistics {
   const score = determineScore(legs, rules);
   totals[0].matchesPlayed = 1;
   totals[1].matchesPlayed = 1;
-  if (score !== null) totals[score.winner].matchesWon = 1;
+  totals[0].setsWon = score.sets[0];
+  totals[1].setsWon = score.sets[1];
+  if (score.winner !== null) totals[score.winner].matchesWon = 1;
 
   const toParticipant = (side: Side): ParticipantStatistics => ({
     participantId: game.participants[side].participantId,
@@ -95,7 +97,7 @@ export function calculateGameStatistics(game: GameData): GameStatistics {
     tournamentId: game.tournamentId,
     playedAt: game.playedAt,
     result:
-      score === null
+      score.winner === null
         ? null
         : MatchResult.create({
             winner: toParticipantId(game.participants[score.winner].participantId),
