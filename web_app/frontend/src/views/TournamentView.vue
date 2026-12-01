@@ -10,7 +10,12 @@
       :sync-action="reload"
     />
 
-    <LoadingOverlay :visible="loading" :loading="true" :cancelable="false" text="Loading Tournament" />
+    <LoadingOverlay
+      :visible="loading"
+      :loading="true"
+      :cancelable="false"
+      text="Loading Tournament"
+    />
 
     <p v-if="error" class="error">{{ error }}</p>
 
@@ -31,6 +36,8 @@ import AppHeader from '@/components/molecules/AppHeader.vue';
 import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
 import identificationController from '@/controllers/IdentityController';
 import { TournamentController } from '@/controllers/TournamentController';
+import { InsightController, mergeTournamentInsight } from '@/controllers/InsightController';
+
 
 const getTournamentResultsView = (results) => {
     if (!results) {
@@ -141,6 +148,12 @@ setup() {
     () => model.value?.tournamentData ?? {}
   );
 
+  // stats of the insight worker, merged into the model of the tournament-worker
+  const insight = ref(null);
+
+  // games, wins, losses and the results stay from the tournament
+  const merged = computed(() => mergeTournamentInsight(model.value, insight.value));
+
   // Menu actions
   const useBoard = () => {
     router.push(`/tournament/${tournamentId.value}/board`);
@@ -223,7 +236,11 @@ setup() {
 
   const reload = async () => {
     try {
-      model.value = await TournamentController.loadTournament(tournamentId.value);
+      const loaded = await TournamentController.loadTournament(tournamentId.value);
+      // no games before the start, so no stats to load
+      const stats = loaded.status === 'REGISTRATION' ? null : await InsightController.loadTournament(tournamentId.value);
+      model.value = loaded;
+      insight.value = stats;
       error.value = '';
     } catch (e) {
       error.value = e.message;
@@ -304,7 +321,7 @@ setup() {
 
   // Group-Stage and KO-Stage only exist when the phase is part of the tournament and was drawn
   const tabs = computed(() => {
-    const m = model.value;
+    const m = merged.value;
     if (!m) return [];
     const list = [];
 
@@ -380,7 +397,7 @@ setup() {
       });
     }
 
-    // the values of highlights and statistics come from the insight worker later
+    // highlights and statistics, stats of the insight worker, games/wins/losses of the tournament
     if (m.status !== 'REGISTRATION') {
       list.push({
         id: 'Highlights',
@@ -473,6 +490,7 @@ setup() {
     startKnockoutStage,
     endTournament,
     tournamentData,
+    currentTournamentUrl,
     reload
   }
 }
