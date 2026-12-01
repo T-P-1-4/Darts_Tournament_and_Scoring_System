@@ -77,12 +77,7 @@ export default {
     AppHeader
   },
 
-   dashboardData: {
-    lobbyPlayers: [],
-    stats: { avg: [], avg_9D: [], avg_12D: [], avg_15D: [], avg_18D: [] },
-    matches: [],
-    tournaments: [],
-  },
+
 
   data() {
     return {
@@ -92,6 +87,13 @@ export default {
       loading: true,
       accepting: false,
       askForDeletion: false,
+
+      dashboardData: {
+        lobbyPlayers: [],
+        stats: { avg: [], avg_9D: [], avg_12D: [], avg_15D: [], avg_18D: [] },
+        matches: [],
+        tournaments: [],
+      },
 
       menuItems: [
         {
