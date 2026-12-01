@@ -305,7 +305,6 @@ export default {
         },
 
         handleRowClick(row) {
-            console.log(row);
             if (row.done) {
                 this.selectedMatchId = row.matchId;
                  this.showMatchPopup = true;
