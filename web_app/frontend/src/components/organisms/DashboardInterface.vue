@@ -1,25 +1,18 @@
 <template>
   <div class="interface">
-    <!-- 
-    <div class="header">
-      <h2>Stats</h2>
-      <span class="player-count">Average & Win/Loss</span>
-    </div>
-
-    <div class="stats-section">
-      <StatsChart :chart-data="data.stats" :columns="['avg', 'avg_9D', 'avg_12D', 'avg_15D', 'avg_18D']"
-        :aspect-ratio="1.7" />
-    </div>
-  -->
-
     <div class="header">
       <h2>Match History</h2>
     </div>
 
     <div class="list-scroll">
       <div class="item-box">
-        <HistoryItem v-for="match in data.matches" :key="match.matchId" :item="match" :match="true"
-          @click="openHistoryItem" />
+        <HistoryItem
+          v-for="match in data.matches"
+          :key="match.matchId"
+          :item="match"
+          :match="true"
+          @click="openHistoryItem"
+        />
       </div>
 
       <div v-if="data.matches.length === 0" class="empty-state">
@@ -33,8 +26,13 @@
 
     <div class="list-scroll">
       <div class="item-box">
-        <HistoryItem v-for="tournament in data.tournaments" :key="tournament.tournamentId" :item="tournament"
-          :tournament="true" @click="openHistoryItem" />
+        <HistoryItem
+          v-for="tournament in data.tournaments"
+          :key="tournament.tournamentId"
+          :item="tournament"
+          :tournament="true"
+          @click="openHistoryItem"
+        />
       </div>
 
       <div v-if="data.tournaments.length === 0" class="empty-state">
@@ -44,44 +42,69 @@
 
     <div class="footer">
       <div class="divider"></div>
-      <BaseButton text="Host Tournament" :active="true" @click="$emit('create-tournament')" />
+      <BaseButton
+        text="Host Tournament"
+        :active="true"
+        @click="$emit('create-tournament')"
+      />
     </div>
+
+    <MatchPopup :visible="showMatchPopup" :match-id="selectedMatchId" @close="closeMatchPopup = false" />
 
   </div>
 </template>
 
 <script>
 import BaseButton from '../atoms/BaseButton.vue';
-//import StatsChart from '../molecules/StatsChart.vue';
 import HistoryItem from '../molecules/HistoryItem.vue';
+import MatchPopup from '../molecules/MatchPopup.vue';
 
 export default {
   name: "StatsInterface",
 
   components: {
     BaseButton,
-    //StatsChart,
-    HistoryItem
+    HistoryItem,
+    MatchPopup
   },
 
   props: {
     data: {
-      type: Array,
-      default: () => []
+      type: Object,
+      default: () => ({
+        matches: [],
+        tournaments: []
+      })
     }
   },
 
   data() {
     return {
-      
+      showMatchPopup: false,
+      selectedMatchId: null
     };
   },
 
-  emits: ['create-tournament', 'play', 'history-click'],
+  emits: ['create-tournament'],
 
   methods: {
-    openHistoryItem(payload) {
-      this.$emit('history-click', payload);
+    openHistoryItem(item) {
+      console.log("click handler", item);
+      // Match: Popup öffnen
+      if (item.type === "match") {
+        this.selectedMatchId = item.id;
+        this.showMatchPopup = true;
+      }
+
+      // Turnier: Zur Turnierseite navigieren
+      else if (item.type === "tournament") {
+        this.$router.push(`/tournament/${item.id}`);
+      }
+    },
+
+    closeMatchPopup() {
+      this.showMatchPopup = false;
+      this.selectedMatchId = null;
     }
   }
 };
@@ -104,7 +127,6 @@ export default {
   scrollbar-gutter: stable;
 }
 
-/* Header */
 .header {
   display: flex;
   align-items: center;
