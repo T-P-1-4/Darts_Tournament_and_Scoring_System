@@ -490,7 +490,6 @@ setup() {
     startKnockoutStage,
     endTournament,
     tournamentData,
-    currentTournamentUrl,
     reload
   }
 }
