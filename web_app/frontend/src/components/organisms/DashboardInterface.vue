@@ -90,13 +90,11 @@ export default {
   methods: {
     openHistoryItem(item) {
       console.log("click handler", item);
-      // Match: Popup öffnen
       if (item.type === "match") {
         this.selectedMatchId = item.id;
         this.showMatchPopup = true;
       }
 
-      // Turnier: Zur Turnierseite navigieren
       else if (item.type === "tournament") {
         this.$router.push(`/tournament/${item.id}`);
       }
