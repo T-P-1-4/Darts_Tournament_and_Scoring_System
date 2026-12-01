@@ -62,6 +62,7 @@ export function matchDetailView(game: GameData) {
     gameMode: game.gameMode,
     result: stats.result,
     legOutcomes: stats.legOutcomes,
+    legs: stats.legs,
     participants: stats.participants,
   };
 }
