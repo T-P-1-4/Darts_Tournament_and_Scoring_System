@@ -10,14 +10,16 @@ import { reactive } from 'vue';
  *     stats       { avg, avg_9D, avg_12D, avg_15D, avg_18D }  (up to 20 values, sorted by datetime)
  *     matches     [{ matchId, p1: { name, sets, legs, avg }, p2: { ... } }]  (p1 = loggedin player)
  *     tournaments [{ tournamentId, name, timestamp, location: { street, houseNumber, plz, city } }]
- *   loadTournament(id) -> { highlights, statistics }
+ *   loadTournament(id) -> { highlights, statistics, matchAverages }
  *     highlights  [{ number, participantId, name, shortGames, highScores, highFinishes }]
  *     statistics  [{ participantId, name, average, games, wins, losses, oneEighties, scores140Plus,
  *                    scores100Plus, scores80Plus, scores60Plus, scores40Plus, scores20Plus, scoresUnder20,
  *                    average3, average6, average9, average12, average15, average18, bestLeg }]
+ *     matchAverages { [matchId]: { [participantId]: average } } (only games played in backend)
+ *   mergeTournamentInsight(model, insight) -> merge data model to TournamentView datastructure
  *   loadTournamentAverage(id) -> number or null
  *   loadWinRates(tournamentId?) -> { matches: { played, won, rate }, legs: { ... } } or null
- *   downloadExport() -> true/false (starts Download as JSON file)
+ *   downloadExport() -> true/false (start download json file)
  */
 const BASE_URL = '/api/insight';
 
@@ -111,6 +113,59 @@ function toStatisticsRow({ participantId, displayName, report }) {
   };
 }
 
+// Merge data to model of TournamentView datastructure
+const STATISTIC_KEYS = [
+  'average', 'oneEighties', 'scores140Plus', 'scores100Plus', 'scores80Plus', 'scores60Plus',
+  'scores40Plus', 'scores20Plus', 'scoresUnder20', 'average3', 'average6', 'average9',
+  'average12', 'average15', 'average18', 'bestLeg',
+];
+const HIGHLIGHT_KEYS = ['shortGames', 'highScores', 'highFinishes'];
+
+// get stats data for each participantId
+function overlayRows(rows, insightRows, keys) {
+  const byParticipant = new Map(insightRows.map((row) => [row.participantId, row]));
+  return rows.map((row) => {
+    const insightRow = byParticipant.get(row.participantId);
+    if (!insightRow) return row;
+    const stats = Object.fromEntries(keys.map((key) => [key, insightRow[key]]));
+    if ('bestLeg' in stats && stats.bestLeg === null) stats.bestLeg = '-'; // no leg won 
+    return { ...row, ...stats };
+  });
+}
+
+// merge avg of games in greoup and ko stage
+// games set from host keep their data
+function overlayMatchAverages(results, matchAverages) {
+  const fill = (match) => {
+    const averages = matchAverages[match.matchId];
+    if (!averages) return match;
+    return {
+      ...match,
+      avgA: averages[match.participantIdA] ?? match.avgA,
+      avgB: averages[match.participantIdB] ?? match.avgB,
+    };
+  };
+  return {
+    groupStage: Object.fromEntries(
+      Object.entries(results.groupStage).map(([name, group]) => [name, { ...group, matches: group.matches.map(fill) }]),
+    ),
+    KOStage: Object.fromEntries(
+      Object.entries(results.KOStage).map(([round, matches]) => [round, matches.map(fill)]),
+    ),
+  };
+}
+
+// merge together
+export function mergeTournamentInsight(model, insight) {
+  if (!model || !insight) return model;
+  return {
+    ...model,
+    highlights: overlayRows(model.highlights, insight.highlights, HIGHLIGHT_KEYS),
+    statistics: overlayRows(model.statistics, insight.statistics, STATISTIC_KEYS),
+    tournamentResults: overlayMatchAverages(model.tournamentResults, insight.matchAverages),
+  };
+}
+
 export const InsightController = {
   state,
 
@@ -129,13 +184,21 @@ export const InsightController = {
     }, null);
   },
 
-  // highlights and stats 
+  // Highlights, Statistics and Match-Averages or a Tournament
   async loadTournament(tournamentId) {
+    const id = encodeURIComponent(tournamentId);
     return run(
       async () => {
-        const { participants } = await get(`/tournaments/${encodeURIComponent(tournamentId)}/stats`);
+        const [stats, matches] = await Promise.all([
+          get(`/tournaments/${id}/stats`),
+          get(`/tournaments/${id}/matches`),
+        ]);
+        const matchAverages = {};
+        for (const match of matches) {
+          matchAverages[match.matchId] = Object.fromEntries(match.participants.map((p) => [p.participantId, p.average]));
+        }
         return {
-          highlights: participants.map((p, index) => ({
+          highlights: stats.participants.map((p, index) => ({
             number: index + 1,
             participantId: p.participantId,
             name: p.displayName,
@@ -143,10 +206,11 @@ export const InsightController = {
             highScores: p.report.highlights.visits170Plus, // Aufnahmen ab 170
             highFinishes: p.report.highlights.checkouts100Plus, // Checkouts ab 100
           })),
-          statistics: participants.map(toStatisticsRow),
+          statistics: stats.participants.map(toStatisticsRow),
+          matchAverages,
         };
       },
-      { highlights: [], statistics: [] },
+      { highlights: [], statistics: [], matchAverages: {} },
     );
   },
 
