@@ -5,6 +5,13 @@
     :loading="true"
   />
 
+  <MatchPopup
+    :visible="finishedPopupVisible"
+    :match-id="finishedMatchId"
+    :board-mode="true"
+    @next-game="startNextGame"
+  />
+
   <div class="home-container">
     <main class="home">
 
@@ -65,6 +72,7 @@ import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
 
 import TournamentController from '@/controllers/TournamentController';
 import { BoardId } from 'domain-lib';
+import MatchPopup from '@/components/molecules/MatchPopup.vue';
 
 const APPROVAL_POLL_MS = 30 * 1000;
 const APPROVAL_TIMEOUT_MS = 5 * 60 * 1000;
@@ -81,7 +89,8 @@ export default defineComponent({
     AppFooter,
     BaseButton,
     BaseInput,
-    LoadingOverlay
+    LoadingOverlay,
+    MatchPopup
   },
 
   data() {
@@ -100,6 +109,8 @@ export default defineComponent({
       pollingInterval: null,
       approvalTimeout: null,
 
+      finishedPopupVisible: false,
+
       message: ''
     };
   },
@@ -109,6 +120,7 @@ export default defineComponent({
 
     // Coming back from a game, wait until the tournament processes the result
     this.finishedMatchId = this.$route.query.finished ?? null;
+    this.finishedPopupVisible = !!this.finishedMatchId;
 
     // Restore this device's board for the current tournament
     const saved = this.readSaved();
@@ -163,6 +175,12 @@ export default defineComponent({
       this.boardAssigned = false;
       this.waitingForApproval = false;
       this.assignedBoardNumber = null;
+    },
+    async startNextGame() {
+      this.finishedPopupVisible = false;
+
+      // quick lookup for new game
+      await this.checkBoardStatus();
     },
 
     async requestBoard() {
@@ -392,7 +410,6 @@ export default defineComponent({
   max-width: 400px;
 
   border: 1px solid var(--color-border);
-  border-radius: 12px;
   background: var(--color-surface-raised);
 }
 
