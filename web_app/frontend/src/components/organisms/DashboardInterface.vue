@@ -49,7 +49,7 @@
       />
     </div>
 
-    <MatchPopup :visible="showMatchPopup" :match-id="selectedMatchId" @close="closeMatchPopup = false" />
+    <MatchPopup :visible="showMatchPopup" :match-id="selectedMatchId" @close="closeMatchPopup" />
 
   </div>
 </template>
