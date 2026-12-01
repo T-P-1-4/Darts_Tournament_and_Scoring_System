@@ -6,7 +6,13 @@ export type { TournamentData, RawTournament } from './contracts/tournament-data.
 export { prepareGame, prepareGames, prepareTournament } from './services/data-preparation.js';
 
 // Calculation
-export { calculateGameStatistics, type GameStatistics } from './services/game-statistics.js';
+export {
+  calculateGameStatistics,
+  type GameStatistics,
+  type LegStatistics,
+  type LegParticipantStatistics,
+  type LegVisitStatistics,
+} from './services/game-statistics.js';
 export {
   calculateTournamentStatistics,
   calculatePlayerTournamentStatistics,

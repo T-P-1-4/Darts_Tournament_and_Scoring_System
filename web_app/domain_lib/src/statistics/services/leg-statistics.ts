@@ -24,13 +24,14 @@ export interface ResolvedVisit {
   usedDarts: number;
   bust: boolean;
   checkout: boolean;
+  remaining: number;
 }
 
 export interface LegData {
   legNumber: number;
   starter: Side;
   visits: ResolvedVisit[];
-  outcome: LegOutcome | null;
+ outcome: LegOutcome | null;
   // side of kegwinner is outcome.winnerId
   winner: Side | null;
 }
@@ -63,6 +64,7 @@ export function splitIntoLegs(game: GameData, rules: GameRules): LegData[] {
         usedDarts: visit.usedDarts,
         bust: false,
         checkout: true,
+        remaining: 0,
       });
       current.winner = turn;
       current.outcome = LegOutcome.create({
@@ -95,6 +97,7 @@ export function splitIntoLegs(game: GameData, rules: GameRules): LegData[] {
       usedDarts: visit.usedDarts,
       bust,
       checkout: false,
+      remaining: bust ? rest : newRest,
     });
     if (!bust) remaining[turn] = newRest;
     turn = otherSide(turn);
