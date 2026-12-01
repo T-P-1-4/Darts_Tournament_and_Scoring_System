@@ -527,6 +527,7 @@ setup() {
     endTournament,
     tournamentData,
     currentTournamentUrl,
+    qrOverlayVisible,
     reload
   }
 }
