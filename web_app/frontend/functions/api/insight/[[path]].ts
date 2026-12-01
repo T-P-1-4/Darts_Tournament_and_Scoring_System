@@ -12,8 +12,8 @@ const ALLOWED = [
   { pattern: /^\/insight\/tournaments\/[^/]+\/(stats|highlights|average|matches)$/, methods: ["GET"] },
   // tournament: all matches of one participant
   { pattern: /^\/insight\/tournaments\/[^/]+\/participants\/[^/]+\/matches$/, methods: ["GET"] },
-  // own data, login required: stats, matches, win rates, data export
-  { pattern: /^\/insight\/me\/(stats|matches|match-win-rate|leg-win-rate|export)$/, methods: ["GET"] },
+  // own data, login required: stats, matches, hosted tournaments, win rates, data export
+  { pattern: /^\/insight\/me\/(stats|matches|tournaments|match-win-rate|leg-win-rate|export)$/, methods: ["GET"] },
 ];
 
 function jsonError(status: number, error: string, headers: HeadersInit = {}): Response {

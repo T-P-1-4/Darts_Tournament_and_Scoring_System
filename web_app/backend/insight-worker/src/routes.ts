@@ -23,7 +23,7 @@ interface Ctx {
   env: Env;
   request: Request;
   url: URL;
-  params: string[]; // Capture-Groups des Patterns 
+  params: string[]; // Capture-Groups of Patterns 
 }
 
 // Helper
@@ -123,6 +123,11 @@ const privateRoutes: Array<{
     // all games of a loggedin Player with result and avg
     pattern: /^\/insight\/me\/matches$/,
     handle: async (ctx, playerId) => json(matchListView(await store.loadPlayerGames(ctx.env, playerId))),
+  },
+  {
+    // Tournaments created by the player as host
+    pattern: /^\/insight\/me\/tournaments$/,
+    handle: async (ctx, playerId) => json(await store.loadHostedTournamentInfos(ctx.env, playerId)),
   },
   {
     pattern: /^\/insight\/me\/match-win-rate$/,
