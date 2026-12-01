@@ -1,4 +1,7 @@
 <template>
+
+    <MatchPopup :visible="showMatchPopup" :match-id="selectedMatchId" @close="closeMatchPopup" />
+
     <LoadingOverlay
         :visible="showWinnerOverlay"
         :loading="false"
@@ -71,13 +74,15 @@
 <script>
 import BaseTable from '../atoms/BaseTable.vue';
 import LoadingOverlay from '../molecules/LoadingOverlay.vue';
+import MatchPopup from '../molecules/MatchPopup.vue';
 
 export default {
     name: "TournamentResultsUnit",
 
     components: {
         BaseTable,
-        LoadingOverlay
+        LoadingOverlay,
+        MatchPopup
     },
 
     data() {
@@ -85,7 +90,9 @@ export default {
             showWinnerOverlay: false,
             selectedMatch: null,
             matchPlayerA: null,
-            matchPlayerB: null
+            matchPlayerB: null,
+            showMatchPopup: false,
+            selectedMatchId: null
         };
     },
 
@@ -219,6 +226,11 @@ export default {
 
         },
 
+        closeMatchPopup() {
+            this.showMatchPopup = false;
+            this.selectedMatchId = null;
+        },
+
         getParticipant(playerId, participantId) {
 
             // Prefer participantId, fallback to playerId
@@ -295,8 +307,8 @@ export default {
         handleRowClick(row) {
             console.log(row);
             if (row.done) {
-                // TODO forward to stats page of game
-                console.log("Rout to match with Id ", row.matchId);
+                this.selectedMatchId = row.matchId;
+                 this.showMatchPopup = true;
             }
             else {
                 console.log("match not done yet, no routing to stats");
