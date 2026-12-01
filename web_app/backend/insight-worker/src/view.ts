@@ -38,6 +38,9 @@ function matchSummary(game: GameData, stats: GameStatistics) {
       playerId: p.playerId,
       displayName: p.displayName,
       average: p.report.summary.average,
+      sets: p.report.totals.setsWon,
+      legs: p.report.totals.legsWon,
+      summary: p.report.summary, // inkl. 3DA-18DA für Verlaufs-Charts
     })),
   };
 }
