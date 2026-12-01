@@ -12,6 +12,7 @@
     "@unovis/vue": "^1.7.1",
     "core-js": "^3.8.3",
     "domain-lib": "file:../domain_lib",
+    "qrcode": "^1.5.4",
     "uuid": "^14.0.3",
     "vue": "^3.2.13",
     "vue-chrts": "^2.2.3",
