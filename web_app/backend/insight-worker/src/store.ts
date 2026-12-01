@@ -71,3 +71,30 @@ export async function loadHostedTournaments(env: Env, hostPlayerId: string): Pro
     .all<{ data: string }>();
   return results.map((row) => prepareTournament(row.data));
 }
+
+export interface HostedTournamentInfo {
+  tournamentId: string;
+  name: string;
+  status: string;
+  scheduledStart: string | null;
+  address: { zipCode: string; street: string; houseNumber: string; city: string } | null;
+}
+
+// get data of from player as host started tournaments
+export async function loadHostedTournamentInfos(env: Env, hostPlayerId: string): Promise<HostedTournamentInfo[]> {
+  const { results } = await env.TOURNAMENT_DB.prepare(
+    `SELECT data FROM ${TOURNAMENTS} WHERE host = ?1 ORDER BY created_at DESC`,
+  )
+    .bind(hostPlayerId)
+    .all<{ data: string }>();
+  return results.map((row) => {
+    const t = JSON.parse(row.data);
+    return {
+      tournamentId: t.tournamentId,
+      name: t.name,
+      status: t.status,
+      scheduledStart: t.scheduledStart ?? null,
+      address: t.address ?? null,
+    };
+  });
+}
