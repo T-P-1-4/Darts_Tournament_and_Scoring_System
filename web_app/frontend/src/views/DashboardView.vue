@@ -65,6 +65,7 @@ import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
 import StatsChart from '@/components/molecules/StatsChart.vue';
 import AppHeader from '@/components/molecules/AppHeader.vue';
 import router from '@/router';
+import { InsightController } from '@/controllers/InsightController';
 
 export default {
   components: {
@@ -76,6 +77,13 @@ export default {
     AppHeader
   },
 
+   dashboardData: {
+    lobbyPlayers: [],
+    stats: { avg: [], avg_9D: [], avg_12D: [], avg_15D: [], avg_18D: [] },
+    matches: [],
+    tournaments: [],
+  },
+
   data() {
     return {
       isLoggedIn: false,
@@ -84,185 +92,6 @@ export default {
       loading: true,
       accepting: false,
       askForDeletion: false,
-      dashboardData:{
-        
-        lobbyPlayers: [
-          {
-            displayName: "PlayerOne",
-            avg: 24.50,
-            playerId: "player-001",
-            challengeId: "challenge-001",
-            gameMode: "BO5 Sets-BO3 Legs-SIDO-501"
-          },
-          {
-            displayName: "DartMaster",
-            avg: 18.75,
-            playerId: "player-002",
-            challengeId: "challenge-002",
-            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
-          },
-          {
-            displayName: "Bullseye",
-            avg: 32.40,
-            playerId: "player-003",
-            challengeId: "challenge-003",
-            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
-          },
-          {
-            displayName: "PlayerOne",
-            avg: 24.50,
-            playerId: "player-001",
-            challengeId: "challenge-001",
-            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
-          },
-          {
-            displayName: "DartMaster",
-            avg: 18.75,
-            playerId: "player-002",
-            challengeId: "challenge-002",
-            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
-          },
-          {
-            displayName: "Bullseye",
-            avg: 32.40,
-            playerId: "player-003",
-            challengeId: "challenge-003",
-            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
-          },
-          {
-            displayName: "PlayerOne",
-            avg: 24.50,
-            playerId: "player-001",
-            challengeId: "challenge-001",
-            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
-          },
-          {
-            displayName: "DartMaster",
-            avg: 18.75,
-            playerId: "player-002",
-            challengeId: "challenge-002",
-            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
-          },
-          {
-            displayName: "Bullseye",
-            avg: 32.40,
-            playerId: "player-003",
-            challengeId: "challenge-003",
-            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
-          },
-          {
-            displayName: "PlayerOne",
-            avg: 24.50,
-            playerId: "player-001",
-            challengeId: "challenge-001",
-            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
-          },
-          {
-            displayName: "DartMaster",
-            avg: 18.75,
-            playerId: "player-002",
-            challengeId: "challenge-002",
-            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
-          },
-          {
-            displayName: "Bullseye",
-            avg: 32.40,
-            playerId: "player-003",
-            challengeId: "challenge-003",
-            gameMode: "BO1 Sets-BO3 Legs-SIDO-501"
-          }
-        ],
-
-        stats: {
-        avg: [
-          51.4, 46.8, 57.1, 52.0, 54.3,
-          62.5, 48.2, 55.7, 43.9, 59.8,
-          53.2, 66.1, 49.5, 56.4, 47.3,
-          60.2, 52.8, 44.6, 58.9, 54.1
-        ],
-
-        avg_9D: [
-          60.3, 52.8, 68.4, 55.1, 63.7,
-          48.5, 58.2, 72.6, 41.3, 65.8,
-          54.2, 61.7, 45.9, 69.3, 51.4,
-          57.8, 63.1, 49.2, 74.5, 56.6
-        ],
-
-        avg_12D: [
-          58.2, 55.4, 64.1, 57.8, 61.5,
-          67.3, 52.6, 59.4, 49.8, 63.2,
-          60.7, 70.1, 54.3, 62.8, 56.1,
-          65.4, 58.9, 51.7, 68.2, 60.5
-        ],
-
-        avg_15D: [
-          55.6, 50.2, 59.8, 53.4, 57.1,
-          64.2, 56.8, 62.5, 47.9, 68.1,
-          58.4, 66.7, 52.1, 60.9, 55.3,
-          69.4, 54.7, 49.6, 63.8, 57.2
-        ],
-
-        avg_18D: [
-          53.1, 48.5, 56.2, 51.0, 54.6,
-          60.8, 52.3, 58.7, 45.2, 62.4,
-          55.9, 64.3, 50.6, 57.1, 52.8,
-          61.5, 56.2, 47.4, 59.6, 53.8
-        ]
-      },
-
-      matches: [
-        {
-          matchId: 'match-001',
-          p1: { name: 'PlayerOne', sets: 3, legs: 9, avg: 58.42 },
-          p2: { name: 'DartMaster', sets: 3, legs: 12, avg: 61.35 }
-        },
-        {
-          matchId: 'match-002',
-          p1: { name: 'PlayerOne', sets: 2, legs: 7, avg: 54.81 },
-          p2: { name: 'Bullseye', sets: 1, legs: 5, avg: 49.62 }
-        },
-        {
-          matchId: 'match-003',
-          p1: { name: 'PlayerOne', sets: 1, legs: 3, avg: 47.93 },
-          p2: { name: 'TheDarter', sets: 0, legs: 2, avg: 63.18 }
-        },
-        {
-          matchId: 'match-004',
-          p1: { name: 'PlayerOne', sets: 3, legs: 9, avg: 60.25 },
-          p2: { name: 'Triple20', sets: 1, legs: 4, avg: 52.74 }
-        },
-        {
-          matchId: 'match-005',
-          p1: { name: 'PlayerOne', sets: 2, legs: 8, avg: 56.37 },
-          p2: { name: 'CheckoutKing', sets: 1, legs: 6, avg: 53.91 }
-        }
-      ],
-
-      tournaments: [
-        {
-          tournamentId: 'tournament-001',
-          name: 'Summer Darts Open',
-          timestamp: '2026-10-15T18:00:00',
-          location: {
-            street: 'Musterstraße',
-            houseNumber: '12',
-            plz: '30159',
-            city: 'Hannover'
-          }
-        },
-        {
-          tournamentId: 'tournament-002',
-          name: 'Winter Championship',
-          timestamp: '2026-09-20T14:30:00',
-          location: {
-            street: 'Dartallee',
-            houseNumber: '5',
-            plz: '30449',
-            city: 'Hannover'
-          }
-        }
-      ]
-      },
 
       menuItems: [
         {
@@ -294,7 +123,6 @@ export default {
       // get current
       const session = await identificationController.getSession();
 
-      // for development no need to return to login
       if (!session.loggedIn) {
         this.$router.push('/login');
         return;
@@ -343,22 +171,22 @@ export default {
     },
 
     async synchronize() {
-      // Hier deine Synchronisierung implementieren
-      await new Promise(resolve => setTimeout(resolve, 2000));
-
       console.log("in syncronize")
-      // get lobby data (parrallel request), update data object
-      this.dashboardData.lobbyPlayers = await ChallengeController.loadOpen(); //TODO later parrallel requests to backend
+      this.dashboardData.lobbyPlayers = await ChallengeController.loadOpen(); 
 
-      // this.dashboardData = await playerController.getDashboardData();
+      if (!this.playerId) return;
+        const insight = await InsightController.loadDashboard(this.playerId);
+        if (insight) Object.assign(this.dashboardData, insight); // lobby players is not touched here
+
     },
 
     onMenuClick(item) {
       console.log('Menüaktion:', item.id);
     },
 
-    exportData() {
-      console.log('Start data Export'); //TODO add worker connection
+    async exportData() {
+      this.loading = true;
+      try { await InsightController.downloadExport(); } finally { this.loading = false; }
     },
 
     async logout() {
