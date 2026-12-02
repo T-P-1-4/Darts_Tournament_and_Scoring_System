@@ -27,6 +27,12 @@ binding = "ACCESS"
 service = "access-worker"
 entrypoint = "AccessRpc"
 
+# get avg for challenges
+[[services]]
+binding = "INSIGHT"
+service = "insight-worker"
+entrypoint = "InsightRpc"
+
 # Game worker -> tournament worker: MatchStarted / MatchFinished
 [[queues.producers]]
 binding = "MATCH_EVENTS"

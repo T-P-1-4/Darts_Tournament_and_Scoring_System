@@ -39,12 +39,15 @@ export async function handleChallenges(
 
 async function list(env: Env, repo: D1ChallengeRepository, me: string): Promise<Response> {
   const open = (await repo.listOpen()).filter((c) => c.challengerId !== me);
-  const names = await env.ACCESS.getUsernames(open.map((c) => c.challengerId));
-  //const avgs = await env.STATISTICS.getAVG(open.map((c) => c.challengerId));
+  const ids = open.map((c) => c.challengerId);
+  const [names, avgs] = await Promise.all([
+    env.ACCESS.getUsernames(ids),
+    env.INSIGHT.getAverages(ids).catch(() => ({} as Record<string, number>)),
+  ]);
   return json(
     open.map((c) => ({
       displayName: names[c.challengerId] ?? "Unknown",
-      avg: "0.00", //TODO Fetch Avg of players  avgs[c.challengerId] ?? "0.00",
+      avg: (avgs[c.challengerId] ?? 0).toFixed(2),
       playerId: c.challengerId,
       challengeId: c.challengeId,
       gameMode: c.config.gameMode
