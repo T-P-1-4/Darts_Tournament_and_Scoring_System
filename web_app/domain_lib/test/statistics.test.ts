@@ -153,7 +153,7 @@ describe('Statistics Tests', () => {
     const visits = [
       ...[visit(100), visit(45), visit(61), visit(45), visit(0, 2, true)], // Leg 1: A wins (8 darts)
       ...[visit(100), visit(50), visit(61), visit(45), visit(0, 1, true)], // Leg 2: B starts and wins (7 darts)
-      ...[visit(180), visit(10), visit(21, 1, true)], // Leg 3: A starts and wins (4 darts)
+      ...[visit(180), visit(10), visit(0, 1, true)], // Leg 3: A starts and wins (4 darts)
     ];
     const stats = calculateGameStatistics(
       prepareGame(row({ matchId: 'm', gameMode: 'BO1 Sets-BO3 Legs-SIDO-201', visits })),
@@ -228,7 +228,7 @@ describe('Statistics Tests', () => {
     );
     assert.equal(switched.legOutcomes[0].winnerId, 'pB');
     assert.equal(switched.legOutcomes[0].usedDarts, 8);
-    assert.equal(switched.participants[0].report.totals.scores180, 1); // A starts leg 2
+    assert.equal(switched.participants[1].report.totals.scores180, 1); // A starts leg 2
 
     // switchPlayer in the middle of a leg: A throws twice in a row
     const midLeg = calculateGameStatistics(
