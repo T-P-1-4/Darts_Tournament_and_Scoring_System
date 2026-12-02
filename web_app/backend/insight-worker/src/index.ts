@@ -1,5 +1,8 @@
 import { handleRequest } from "./routes.js";
 import { jsonError } from "./view.js";
+import { WorkerEntrypoint } from "cloudflare:workers";
+import { calculatePlayerStatistics } from "domain-lib";
+import { loadGamesOfPlayers } from "./store.js";
 
 export interface Env {
   // Access worker (service binding): only getSession is used
@@ -37,3 +40,36 @@ export default {
     }
   },
 };
+
+// Rpc class for worker bindings
+const MAX_PLAYERS = 50; 
+const CACHE_MS = 2 * 60 * 1000; 
+
+// one cache per playerId -> average
+const cache = new Map<string, { average: number; at: number }>();
+
+export class InsightRpc extends WorkerEntrypoint<Env> {
+  // { [playerId]: average } over all finished games 
+  async getAverages(playerIds: string[]): Promise<Record<string, number>> {
+    const ids = [...new Set(playerIds)].slice(0, MAX_PLAYERS);
+    const now = Date.now();
+    const averages: Record<string, number> = {};
+
+    const missing: string[] = [];
+    for (const id of ids) {
+      const hit = cache.get(id);
+      if (hit && now - hit.at < CACHE_MS) averages[id] = hit.average;
+      else missing.push(id);
+    }
+    if (missing.length === 0) return averages;
+
+    const games = await loadGamesOfPlayers(this.env, missing);
+    for (const id of missing) {
+      const own = games.filter((game) => game.participants.some((p) => p.playerId === id));
+      const average = calculatePlayerStatistics(id, own).summary.average;
+      cache.set(id, { average, at: now });
+      averages[id] = average;
+    }
+    return averages;
+  }
+}

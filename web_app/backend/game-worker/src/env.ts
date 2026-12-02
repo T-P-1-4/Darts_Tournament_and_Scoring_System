@@ -7,6 +7,11 @@ export interface AccessRpc {
   getUsernames(playerIds: string[]): Promise<Record<string, string>>;
 }
 
+// Implemented by the insight-worker (WorkerEntrypoint)
+export interface InsightRpc {
+  getAverages(playerIds: string[]): Promise<Record<string, number>>;
+}
+
 // Messages for the tournament-worker (queue match-events): the game of a tournament match started / finished
 export type MatchMessage =
   | { type: 'MatchStarted'; tournamentId: string; matchId: string }
@@ -17,6 +22,7 @@ export interface Env {
   GAME_ROOM: DurableObjectNamespace<GameRoom>;
   CHALLENGE_ROOM: DurableObjectNamespace<ChallengeRoom>;
   ACCESS: AccessRpc;
+  INSIGHT: InsightRpc;
   MATCH_EVENTS: Queue<MatchMessage>;   // see [[queues.producers]] in wrangler.toml
   ALLOWED_ORIGINS: string;   // comma separated, see [vars] in wrangler.toml
 }

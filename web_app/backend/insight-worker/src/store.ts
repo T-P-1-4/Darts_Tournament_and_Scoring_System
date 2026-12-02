@@ -45,6 +45,11 @@ async function queryGames(env: Env, where: string, ...binds: unknown[]): Promise
   return prepareGames(results.map(toGameRow));
 }
 
+export function loadGamesOfPlayers(env: Env, playerIds: string[]) {
+  const marks = playerIds.map((_, index) => `?${index + 1}`).join(",");
+  return queryGames(env, `(player_a_id IN (${marks}) OR player_b_id IN (${marks}))`, ...playerIds);
+}
+
 export async function loadGame(env: Env, matchId: string): Promise<GameData | null> {
   return (await queryGames(env, "match_id = ?1", matchId))[0] ?? null;
 }
