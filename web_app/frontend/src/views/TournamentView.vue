@@ -275,11 +275,12 @@ setup() {
       const loaded = await TournamentController.loadTournament(tournamentId.value);
       // no games before the start, so no stats to load
       const stats = loaded.status === 'REGISTRATION' ? null : await InsightController.loadTournament(tournamentId.value);
-      tournamentData.tournamentName =
-        tournamentData.tournamentName.split(" (Ø")[0] +
-        " (Ø" +
-        await InsightController.loadTournamentAverage(tournamentId.value) +
-        ")";
+      const average = await InsightController.loadTournamentAverage(tournamentId.value);
+      tournamentData.value.tournamentName =
+          tournamentData.value.tournamentName.split(" (Ø")[0] +
+          " (Ø" +
+          average +
+          ")";
       model.value = loaded;
       insight.value = stats;
       error.value = '';
