@@ -96,6 +96,18 @@ jobs:
           }
 
           printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET
+      
+      - name: Apply D1 migrations (game-worker)
+        working-directory: web_app/backend/game-worker/src
+        run: npx wrangler d1 migrations apply DB --remote
+      
+      - name: Apply D1 migrations (tournament-worker)
+        working-directory: web_app/backend/tournament-worker/src
+        run: npx wrangler d1 migrations apply DB --remote
+
+      - name: Deploy insight-worker
+        working-directory: web_app/backend/insight-worker/src
+        run: npx wrangler deploy
 
       - name: Create match queue if missing
         working-directory: web_app/backend/game-worker/src
@@ -108,18 +120,6 @@ jobs:
         working-directory: web_app/backend/game-worker/src
         run: npx wrangler deploy
 
-      - name: Apply D1 migrations (game-worker)
-        working-directory: web_app/backend/game-worker/src
-        run: npx wrangler d1 migrations apply DB --remote
-
-      - name: Deploy insight-worker
-        working-directory: web_app/backend/insight-worker/src
-        run: npx wrangler deploy
-
       - name: Deploy tournament-worker
         working-directory: web_app/backend/tournament-worker/src
         run: npx wrangler deploy
-
-      - name: Apply D1 migrations (tournament-worker)
-        working-directory: web_app/backend/tournament-worker/src
-        run: npx wrangler d1 migrations apply DB --remote
