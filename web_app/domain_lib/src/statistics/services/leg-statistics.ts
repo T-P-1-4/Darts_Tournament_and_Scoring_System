@@ -1,5 +1,5 @@
 import { LegOutcome, type ParticipantId } from '../../shared/index.js';
-import type { GameData } from '../contracts/game-data.js';
+import type { GameData, UndoData, VisitData, GameEvent } from '../contracts/game-data.js';
 import type { GameRules } from '../value-objects/game-rules.js';
 import {
   TRACKED_VISITS,
@@ -32,78 +32,91 @@ export interface LegData {
   starter: Side;
   visits: ResolvedVisit[];
  outcome: LegOutcome | null;
-  // side of kegwinner is outcome.winnerId
+  // side of legwinner is outcome.winnerId
   winner: Side | null;
 }
 
 export const otherSide = (side: Side): Side => (side === 0 ? 1 : 0);
 
-// recreates legs badsed on visits
-export function splitIntoLegs(game: GameData, rules: GameRules): LegData[] {
-  const legs: LegData[] = [];
-  let turn: Side = 0; // initial player A begins
-  let remaining: [number, number] = [rules.startScore, rules.startScore];
-  let current: LegData = { legNumber: 1, starter: turn, visits: [], outcome: null, winner: null };
+// commands in order
+type LegEvent = Exclude<GameEvent, UndoData>;
 
-  for (const event of game.events) {
+// who starts the leg
+const defaultStarter = (legNumber: number): Side => (legNumber % 2 === 1 ? 0 : 1);
+
+function resolveVisit(visit: VisitData, before: number, rules: GameRules) {
+  const rest = visit.isRest ? visit.score : before - visit.score;
+  if (rest === 0) return { points: before, remaining: 0, bust: false, checkout: true };
+
+  const bust = rest < 0 || rest > before || (rest === 1 && rules.outMode !== 'S');
+  return bust
+    ? { points: 0, remaining: before, bust: true, checkout: false }
+    : { points: before - rest, remaining: rest, bust: false, checkout: false };
+}
+
+function playLeg(legNumber: number, events: LegEvent[], game: GameData, rules: GameRules): LegData {
+  let turn = defaultStarter(legNumber);
+  const remaining: [number, number] = [rules.startScore, rules.startScore];
+  const leg: LegData = { legNumber, starter: turn, visits: [], outcome: null, winner: null };
+
+  for (const event of events) {
     if (event.type === 'switchPlayer') {
       turn = otherSide(turn);
       continue;
     }
 
-    const visit = event;
-    // the player who throws first starts the leg
-    if (current.visits.length === 0) current.starter = turn;
-    const rest = remaining[turn];
-    const checkout = visit.isRest || rest - visit.score === 0;
+    // starting player is player with fisrt throwen visit
+    if (leg.visits.length === 0) leg.starter = turn;
 
-    if (checkout) {
-      current.visits.push({
-        side: turn,
-        points: rest,
-        usedDarts: visit.usedDarts,
-        bust: false,
-        checkout: true,
-        remaining: 0,
-      });
-      current.winner = turn;
-      current.outcome = LegOutcome.create({
-        legNumber: current.legNumber,
-        winnerId: toParticipantId(game.participants[turn].participantId),
-        checkoutScore: rest,
-        usedDarts: current.visits
-          .filter((v) => v.side === turn)
-          .reduce((sum, v) => sum + v.usedDarts, 0),
-      });
-      legs.push(current);
-
-      turn = otherSide(current.starter);
-      remaining = [rules.startScore, rules.startScore];
-      current = {
-        legNumber: legs.length + 1,
-        starter: turn,
-        visits: [],
-        outcome: null,
-        winner: null,
-      };
-      continue;
-    }
-
-    const newRest = rest - visit.score;
-    const bust = newRest < 0 || (newRest === 1 && rules.outMode !== 'S');
-    current.visits.push({
+    const resolved = resolveVisit(event, remaining[turn], rules);
+    leg.visits.push({
       side: turn,
-      points: bust ? 0 : visit.score,
-      usedDarts: visit.usedDarts,
-      bust,
-      checkout: false,
-      remaining: bust ? rest : newRest,
+      points: resolved.points,
+      usedDarts: event.usedDarts,
+      bust: resolved.bust,
+      checkout: resolved.checkout,
+      remaining: resolved.remaining,
     });
-    if (!bust) remaining[turn] = newRest;
+    remaining[turn] = resolved.remaining;
+
+    if (resolved.checkout) {
+      leg.winner = turn;
+      leg.outcome = LegOutcome.create({
+        legNumber,
+        winnerId: toParticipantId(game.participants[turn].participantId),
+        checkoutScore: resolved.points,
+        usedDarts: leg.visits.filter((v) => v.side === turn).reduce((sum, v) => sum + v.usedDarts, 0),
+      });
+      break;
+    }
     turn = otherSide(turn);
   }
 
-  if (current.visits.length > 0) legs.push(current);
+  return leg;
+}
+
+// splits the commands array into legs
+export function splitIntoLegs(game: GameData, rules: GameRules): LegData[] {
+  const legs: LegData[] = [];
+  let legEvents: LegEvent[] = [];
+
+  for (const event of game.events) {
+    if (event.type === 'undo') {
+      const lastVisit = legEvents.map((e) => e.type).lastIndexOf('visit');
+      if (lastVisit >= 0) legEvents.splice(lastVisit, 1);
+      continue;
+    }
+
+    legEvents.push(event);
+    const leg = playLeg(legs.length + 1, legEvents, game, rules);
+    if (leg.winner !== null) {
+      legs.push(leg);
+      legEvents = [];
+    }
+  }
+
+  const open = playLeg(legs.length + 1, legEvents, game, rules);
+  if (open.visits.length > 0) legs.push(open);
   return legs;
 }
 

@@ -60,8 +60,12 @@ export interface SwitchPlayerData {
   type: 'switchPlayer';
 }
 
-// undo is already resolved
-export type GameEvent = VisitData | SwitchPlayerData;
+// resolve a mistake
+export interface UndoData {
+  type: 'undo';
+}
+
+export type GameEvent = VisitData | SwitchPlayerData | UndoData;
 
 export interface GameData {
   matchId: string;

@@ -2,7 +2,7 @@ import type { GameData, GameEvent, GamePayload, GameRow } from '../contracts/gam
 import type { RawTournament, TournamentData } from '../contracts/tournament-data.js';
 
 // changes comands into events for statistics, also handle undo deletes last visit
-function resolveEvents(commands: GamePayload['commands']): GameEvent[] {
+function toEvents(commands: GamePayload['commands']): GameEvent[] {
   const events: GameEvent[] = [];
 
   for (const { command } of [...commands].sort((a, b) => a.seq - b.seq)) {
@@ -16,8 +16,7 @@ function resolveEvents(commands: GamePayload['commands']): GameEvent[] {
     } else if (command.type === 'switchPlayer') {
       events.push({ type: 'switchPlayer' });
     } else if (command.type === 'undo') {
-      const lastVisit = events.map((event) => event.type).lastIndexOf('visit');
-      if (lastVisit >= 0) events.splice(lastVisit, 1);
+      events.push({ type: 'undo' });
     }
   }
   return events;
@@ -30,7 +29,7 @@ export function prepareGame(row: GameRow): GameData {
     typeof row.payload === 'string' ? (JSON.parse(row.payload) as GamePayload) : row.payload;
   const { setup } = payload;
 
-  const events = resolveEvents(payload.commands);
+  const events = toEvents(payload.commands);
 
   const toParticipant = (p: GamePayload['setup']['participantA']) => ({
     participantId: p.participantId,
