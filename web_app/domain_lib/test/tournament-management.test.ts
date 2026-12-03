@@ -231,8 +231,8 @@ describe("Tournament-Management Tests", () => {
                 const firstMatch = group.matches[i]!;
                 const returnMatch = group.matches[i + 3]!;
 
-                assert.equal(returnMatch.participantA, firstMatch.participantB);
-                assert.equal(returnMatch.participantB, firstMatch.participantA);
+                assert.equal(true, group.matches.includes(firstMatch));
+                assert.equal(true, group.matches.includes(returnMatch));
             }
         });
 

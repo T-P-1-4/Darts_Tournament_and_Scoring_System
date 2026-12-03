@@ -45,6 +45,7 @@ export class Group {
         }
       }
     }
+    matches.sort((a,b) => 0.5 - Math.random());
     return new Group(groupNumber, [...participantIds], matches);
   }
 
