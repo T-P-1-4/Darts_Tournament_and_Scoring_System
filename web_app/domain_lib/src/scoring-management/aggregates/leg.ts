@@ -15,25 +15,6 @@ import { ScoringRuleService } from '../services/scoring-rule-service.js';
 export type LegDomainEvent = VisitRecorded | LegFinished;
 
 /**
- * Port to the scoring rules of the Leg context.
- * Implemented in ScoringRuleService.
- */
-export interface VisitRules {
-  /**
-   * Judges a visit total against the rules of the game mode:
-   * INVALID  = cannot be scored at all (e.g. 181)
-   * BUST     = remaining score would be illegal (below 0, 1 with double out)
-   * CHECKOUT = leg is won with this visit
-   * OK       = normal visit
-   */
-  evaluateVisit(
-    gameMode: string,
-    remainingScore: number,
-    score: number
-  ): "INVALID" | "BUST" | "CHECKOUT" | "OK";
-}
-
-/**
  * represents a leg within a match
  */
 export class Leg {
@@ -44,15 +25,12 @@ export class Leg {
   public startingParticipant: ParticipantId;
   public readonly participantA: ParticipantId;
   public readonly participantB: ParticipantId;
-  public readonly boardIdA: BoardId | null;
-  public readonly boardIdB: BoardId | null;
 
   private status: LegStatus;
   private legOutcome: LegOutcome | null = null;
   private visitList: Visit[] = [];
   private readonly events: LegDomainEvent[] = [];
   private readonly startScore: number;
-  private readonly rules: VisitRules;
 
   private constructor(
     matchId: MatchId,
@@ -61,9 +39,6 @@ export class Leg {
     startingParticipant: ParticipantId,
     participantA: ParticipantId,
     participantB: ParticipantId,
-    boardIdA: BoardId | null,
-    boardIdB: BoardId | null,
-    rules: VisitRules
   ) {
     this.legId = LegId.generate();
     this.matchId = matchId;
@@ -72,9 +47,6 @@ export class Leg {
     this.startingParticipant = startingParticipant;
     this.participantA = participantA;
     this.participantB = participantB;
-    this.boardIdA = boardIdA;
-    this.boardIdB = boardIdB;
-    this.rules = rules;
     this.status = LegStatus.RUNNING;
     this.startScore = Leg.calcStartScore(matchConfig);
   }
@@ -88,7 +60,6 @@ export class Leg {
     participantB: ParticipantId;
     boardIdA?: BoardId | null;
     boardIdB?: BoardId | null;
-    rules: VisitRules;
   }): Leg {
     if (!Number.isInteger(params.legNumber) || params.legNumber < 1) {
       throw new Error("Leg number has to be a positive integer.");
@@ -108,9 +79,6 @@ export class Leg {
       params.startingParticipant,
       params.participantA,
       params.participantB,
-      params.boardIdA ?? null,
-      params.boardIdB ?? null,
-      params.rules
     );
   }
 
