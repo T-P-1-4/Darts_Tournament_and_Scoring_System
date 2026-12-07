@@ -373,7 +373,7 @@ export function useGameSession(params) {
           leg.value = createLeg(currentMatch, leg.value.startingParticipant);
         } else{ // TODO rout first to stats view of the match
           if (mode === "quick" || mode === "local"){
-            router.push('/config'); 
+            router.push('/'); 
           } else if (mode == "online") {
             router.push('/dashboard'); 
           } else{
