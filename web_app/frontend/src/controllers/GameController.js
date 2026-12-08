@@ -11,30 +11,7 @@ import {
 import { createSocket, wsUrl } from './socket.js';
 import { useRouter } from 'vue-router';
 
-//************************************************************************ */
-// 1. API Cloudflare-Workers
-//************************************************************************ */
-
-const api = {
-  async getTournamentParticipant(tournamentId, participantId) {
-    // example: const res = await fetch(`/api/tournaments/${tournamentId}/participants/${participantId}`);
-    //           if (!res.ok) throw new Error('');
-    //           return res.json();   // -> { playerId, displayName } etc
-    console.log(tournamentId);
-    await new Promise(r => setTimeout(r, 100));
-    return { playerId: `player-of-${participantId}`, displayName: `Teilnehmer ${participantId}` };
-  },
-
-  // only at online and tournement Games use Domain-Events (VisitRecorded, LegFinished) and send to backend if needed
-  async sendEvents({ matchId, tournamentId, events }) {
-    // example: await fetch('/api/matches/events', { method: 'POST', body: JSON.stringify({ matchId, tournamentId, events }) });
-    console.log(matchId, tournamentId, events);
-    await new Promise(r => setTimeout(r, 50));
-  }
-};
-
 // integrate the ScoringRuleService 
-
 const scoringRuleService = new ScoringRuleService();
 
 const rules = {
@@ -54,8 +31,6 @@ function buildConfig(p) {
     config = MatchConfig.create({ gameMode: DEFAULT_CONFIG.gameMode });
   } else {
     console.log("in build config:", p);
-    //TODO resolve parameter from uri.
-    // wich params the uri can have?
     /**
      * mode: quick | local | online | tournament
      * Config:
@@ -105,28 +80,10 @@ async function resolveLocal(p) {
   };
 }
 
-// tournament: get displayname/ username via API 
-async function resolveTournament(p) {
-  if (!p.tournamentId || !p.participantIdA || !p.participantIdB) {
-    throw new Error('Turniermodus needs tournamentId, participantIdA and participantIdB');
-  }
-  const [a, b] = await Promise.all([
-    api.getTournamentParticipant(p.tournamentId, p.participantIdA),
-    api.getTournamentParticipant(p.tournamentId, p.participantIdB)
-  ]);
-  return {
-    tournamentId: p.tournamentId,
-    participantA: Participant.create({ participantId: p.participantIdA, playerId: a.playerId, displayName: a.displayName }),
-    participantB: Participant.create({ participantId: p.participantIdB, playerId: b.playerId, displayName: b.displayName }),
-    config: buildConfig(p),
-    boardId: p.boardId ?? null
-  };
-}
 
 const resolvers = {
   quick: resolveLocal,
-  local: resolveLocal,
-  tournament: resolveTournament
+  local: resolveLocal
 };
 
 // Modes whose match lives on the game-worker (one Durable Object per match, same route
@@ -491,35 +448,9 @@ export function useGameSession(params) {
   // quick / local:only on client side
   async function persistNothing() { }
 
-  // tournament: send Events to backend, in order
-  // is a call missed it will wait in order and try netxt time
-  const unsent = [];
-
-  function persistToBackend(events) {
-    unsent.push(...events);
-
-    syncQueue = syncQueue.then(async () => {
-      if (unsent.length === 0) return;
-
-      const batch = [...unsent];
-      const { matchId, tournamentId } = match.value;
-
-      try {
-        await api.sendEvents({ matchId, tournamentId, events: batch });
-        unsent.splice(0, batch.length);
-        syncError.value = null;
-      } catch (e) {
-        syncError.value = e instanceof Error ? e.message : String(e);
-      }
-    });
-
-    return syncQueue;
-  }
-
   const persisters = {
     quick: persistNothing,
-    local: persistNothing,
-    tournament: persistToBackend
+    local: persistNothing
   };
 
   // input from Scoring Interface View
@@ -551,7 +482,7 @@ export function useGameSession(params) {
   }
 
   // On-Hold CheckoutEvent
-
+  
   async function submitCheckout(value) {
     await submitRest(0, value);
   }
@@ -588,15 +519,9 @@ export function useGameSession(params) {
     version.value++;
   }
 
-  async function undoVisitOnBackend() {
-    // TODO: Undo-Operation to backend
-  }
 
   // Switch Player 
-
   async function switchPlayer() {
-    //TODO api call for online and tournament mode
-
     if (!leg.value) return;
     if (remote) return send({ type: 'switchPlayer' });
     leg.value.changeStartingParticipant();
@@ -618,7 +543,7 @@ export function useGameSession(params) {
     cancelled,
     cancelGame,
     start,
-    stop,            // call in onUnmounted
+    stop,            
     submitThrow,
     submitRest,
     submitCheckout,
