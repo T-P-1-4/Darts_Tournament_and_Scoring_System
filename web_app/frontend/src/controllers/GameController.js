@@ -250,7 +250,6 @@ export function useGameSession(params) {
   let socket = null;
   let lastSeq = 0;                    // last server command applied
 
-  let syncQueue = Promise.resolve(); // queuing sync calls like api
 
   async function start() {
     status.value = 'loading';
@@ -482,7 +481,7 @@ export function useGameSession(params) {
   }
 
   // On-Hold CheckoutEvent
-  
+
   async function submitCheckout(value) {
     await submitRest(0, value);
   }
@@ -507,8 +506,7 @@ export function useGameSession(params) {
 
   const undoHandlers = {
     quick: undoVisitLocally,
-    local: undoVisitLocally,
-    tournament: undoVisitOnBackend
+    local: undoVisitLocally
   }
 
 
