@@ -648,7 +648,6 @@ export class Tournament {
         match.forfeit(result);
       }
 
-      match.forfeit(MatchResult.create({ winner, result: forfeitScore(match, winner) }));
       if (hadGame) {
         this.record({
           type: 'MatchForfeited',
