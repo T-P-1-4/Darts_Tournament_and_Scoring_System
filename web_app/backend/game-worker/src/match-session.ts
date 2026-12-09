@@ -7,7 +7,6 @@ import {
   Participant,
   ParticipantId,
   PlayerId,
-  ScoringRuleService,
   TournamentId
 } from 'domain-lib';
 
@@ -31,12 +30,6 @@ export interface MatchSetup {
   referee?: ParticipantDto | null;
   tournament?: { tournamentId: string; boardId: string; boardNumber: number };
 }
-
-const scoringRuleService = new ScoringRuleService();
-const rules = {
-  evaluateVisit: (gameMode: string, remaining: number, score: number) =>
-    scoringRuleService.evaluateVisit(gameMode, remaining, score) 
-};
 
 // the GameController reads these directly; replace with getters if the domain objects have them
 type Internals = { _legOutcomes: unknown[]; _config: MatchConfig; _isFinished: boolean };
@@ -84,7 +77,7 @@ export class MatchSession {
         }
         this.leg.recordVisit({
           score: Number(command.score),
-          usedDarts: command.usedDarts,
+          dartsUsed: command.usedDarts,
           isRest: Boolean(command.isRest)
         });
 
@@ -133,7 +126,6 @@ export class MatchSession {
       participantB: match.participantB.participantId,
       boardIdA: null,
       boardIdB: null,
-      rules
     });
   }
 }
