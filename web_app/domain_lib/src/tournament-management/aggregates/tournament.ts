@@ -272,7 +272,7 @@ export class Tournament {
     this.assertHost(actor);
     this.assertStatus(TournamentStatus.REGISTRATION, TournamentStatus.RUNNING);
     const board = this.requireBoard(boardId);
-    if (this.allMatches().some((m) => m.boardId === boardId && m.status !== TournamentMatchStatus.CLOSED)) {
+    if (this.allMatches().some((m) => m.boardId === boardId && m.status !== TournamentMatchStatus.CLOSED)) { //TODO what when device has error?
       throw new Error('Board still has an unfinished match');
     }
     this._boards.splice(this._boards.indexOf(board), 1);
@@ -638,6 +638,16 @@ export class Tournament {
       if (!aOut && !bOut) continue;
 
       const winner = aOut && !bOut ? match.participantB : match.participantA;
+      const result = MatchResult.create({winner, result: forfeitScore(match, winner), });
+      const hadGame = match.status === TournamentMatchStatus.NEXT || match.status === TournamentMatchStatus.RUNNING;
+
+      if (match.status === TournamentMatchStatus.CLOSED) {
+        // Also update matches that were already completed.
+        match.overrideResult(result);
+      } else {
+        match.forfeit(result);
+      }
+
       match.forfeit(MatchResult.create({ winner, result: forfeitScore(match, winner) }));
       if (hadGame) {
         this.record({
