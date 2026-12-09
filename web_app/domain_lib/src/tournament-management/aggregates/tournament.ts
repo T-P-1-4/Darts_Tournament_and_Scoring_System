@@ -270,7 +270,6 @@ export class Tournament {
   // Also declines a board request
   removeBoard(actor: PlayerId, boardId: BoardId): void {
     this.assertHost(actor);
-    this.assertStatus(TournamentStatus.REGISTRATION, TournamentStatus.RUNNING);
     const board = this.requireBoard(boardId);
     if (this.allMatches().some((m) => m.boardId === boardId && m.status !== TournamentMatchStatus.CLOSED)) { //TODO what when device has error?
       throw new Error('Board still has an unfinished match');
