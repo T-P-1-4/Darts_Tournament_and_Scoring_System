@@ -73,7 +73,7 @@ export class MatchSession {
     switch (command.type) {
       case 'visit': {
         if (!Number.isInteger(command.usedDarts) || command.usedDarts < 1 || command.usedDarts > 3) {
-          throw new Error('Ungültige Anzahl Darts.');
+          throw new Error('Illegal amount of used Darts.');
         }
         this.leg.recordVisit({
           score: Number(command.score),
