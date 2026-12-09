@@ -86,7 +86,7 @@ export class Leg {
     return Number(matchConfig.gameMode.split("-")[3]);
   }
 
-  private deleteLastVisit(): void {
+  deleteLastVisit(): void {
     if (this.visitList.length === 0) {
       throw new Error("Cannot delete the last visit: the visit list is empty.");
     }
