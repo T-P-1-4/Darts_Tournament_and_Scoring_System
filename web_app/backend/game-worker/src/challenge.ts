@@ -92,8 +92,8 @@ async function create(request: Request, repo: D1ChallengeRepository, me: string)
 
 async function cancel(repo: D1ChallengeRepository, id: string, me: string): Promise<Response> {
   const challenge = await repo.findOpenById(ChallengeId.create(id));
-  if (!challenge) return json({ message: 'Challenge nicht gefunden.' }, 404);
-  if (challenge.challengerId !== me) return json({ message: 'Nur der Herausforderer kann abbrechen.' }, 403);
+  if (!challenge) return json({ message: 'Challenge not found.' }, 404);
+  if (challenge.challengerId !== me) return json({ message: 'Only challenger can cancle.' }, 403);
 
   challenge.cancel(PlayerId.create(me));
   await repo.close(challenge.challengeId);
@@ -102,9 +102,9 @@ async function cancel(repo: D1ChallengeRepository, id: string, me: string): Prom
 
 async function accept(env: Env, repo: D1ChallengeRepository, id: string, me: string): Promise<Response> {
   const challenge = await repo.findOpenById(ChallengeId.create(id));
-  if (!challenge) return json({ message: 'Challenge nicht mehr verfügbar.' }, 404);
+  if (!challenge) return json({ message: 'Challenge not available.' }, 404);
   if (challenge.challengerId === me) {
-    return json({ message: 'Die eigene Challenge kann nicht angenommen werden.' }, 403);
+    return json({ message: 'Challenge cannot be accepted.' }, 403);
   }
 
   challenge.accept(PlayerId.create(me));
@@ -112,7 +112,7 @@ async function accept(env: Env, repo: D1ChallengeRepository, id: string, me: str
 
   // concurrency guard, only the first accept gets here
   if (!(await repo.close(challenge.challengeId))) {
-    return json({ message: 'Die Challenge wurde bereits angenommen.' }, 409);
+    return json({ message: 'Challenge was already accepted.' }, 409);
   }
 
   const names = await env.ACCESS.getUsernames([challenge.challengerId, me]);
@@ -122,12 +122,12 @@ async function accept(env: Env, repo: D1ChallengeRepository, id: string, me: str
     participantA: {
       participantId: ParticipantId.generate(),
       playerId: challenge.challengerId,
-      displayName: names[challenge.challengerId] ?? 'Spieler 1'
+      displayName: names[challenge.challengerId] ?? 'Player 1'
     },
     participantB: {
       participantId: ParticipantId.generate(),
       playerId: me,
-      displayName: names[me] ?? 'Spieler 2'
+      displayName: names[me] ?? 'Player 2'
     }
   };
 

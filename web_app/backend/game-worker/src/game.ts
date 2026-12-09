@@ -206,7 +206,7 @@ export class GameRoom extends DurableObject<Env> {
         throw new Error('Only the own last visit can be undone in online matches.');
       }
     } else if (leg.activePlayer() !== participantId) {
-      throw new Error('Du bist nicht am Zug.');
+      throw new Error('Not your turn.');
     }
   }
 
