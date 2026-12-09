@@ -632,12 +632,11 @@ export class Tournament {
     const out = new Set(this._participants.filter((p) => p.withdrawn).map((p) => p.participantId));
     if (out.size === 0) return;
     for (const match of this.allMatches()) {
-      if (match.status === TournamentMatchStatus.CLOSED) continue;
+
       const aOut = out.has(match.participantA);
       const bOut = out.has(match.participantB);
       if (!aOut && !bOut) continue;
 
-      const hadGame = match.status === TournamentMatchStatus.NEXT || match.status === TournamentMatchStatus.RUNNING;
       const winner = aOut && !bOut ? match.participantB : match.participantA;
       match.forfeit(MatchResult.create({ winner, result: forfeitScore(match, winner) }));
       if (hadGame) {
