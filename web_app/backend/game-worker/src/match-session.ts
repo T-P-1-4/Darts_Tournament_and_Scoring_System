@@ -15,7 +15,6 @@ export type Command =
   | { type: 'visit'; score: number; usedDarts: number; isRest: boolean }
   | { type: 'undo' }
   | { type: 'switchPlayer' };
-  // TODO later add match cancceled
 
 export interface ParticipantDto {
   participantId: string;
@@ -67,7 +66,7 @@ export class MatchSession {
       boardIds: setup.tournament ? [BoardId.create(setup.tournament.boardId)] : []
     });
     this.match.start();
-    this.leg = this.createLeg();
+    this.leg = this.createLeg(null);
   }
 
   get isFinished(): boolean {
@@ -98,7 +97,7 @@ export class MatchSession {
               checkoutScore: event.checkoutScore,
               usedDarts: event.usedDarts
             });
-            if (!this.isFinished) this.leg = this.createLeg();
+            if (!this.isFinished) this.leg = this.createLeg(this.leg.startingParticipant);
           }
         }
         return events;
@@ -114,10 +113,16 @@ export class MatchSession {
     }
   }
 
-  private createLeg(): Leg {
+  private createLeg(lastStarter: ParticipantId | null): Leg {
     const { match } = this;
     const legNumber = inner(match)._legOutcomes.length + 1;
-    const starter = legNumber % 2 === 1 ? match.participantA : match.participantB;
+    
+    var starter = null;
+    if (!lastStarter){
+      starter = legNumber % 2 === 1 ? match.participantA : match.participantB;
+    }else{
+      starter = lastStarter === match.participantB.participantId? match.participantA : match.participantB;
+    } 
 
     return Leg.create({
       matchId: match.matchId,
