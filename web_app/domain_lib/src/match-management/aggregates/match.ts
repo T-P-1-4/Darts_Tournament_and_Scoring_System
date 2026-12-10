@@ -207,11 +207,21 @@ export class Match {
         this.participantB.participantId
       );
 
+      const legWinsA = this.countTotalLegWins(
+        this.participantA.participantId
+      );
+
+      const legWinsB = this.countTotalLegWins(
+        this.participantB.participantId
+      );
+
       const setsToWin = this.config.setsToWin;
 
       if (setWinsA >= setsToWin) {
         this.finish(
           this.participantA.participantId,
+          legWinsA,
+          legWinsB,
           setWinsA,
           setWinsB
         );
@@ -220,16 +230,17 @@ export class Match {
       }
 
       if (setWinsB >= setsToWin) {
-        this.finish(
-          this.participantB.participantId,
-          setWinsA,
-          setWinsB
-        );
+        if (setWinsB >= setsToWin) {
+          this.finish(
+            this.participantB.participantId,
+            legWinsA,
+            legWinsB,
+            setWinsA,
+            setWinsB
+          );
+        }
       }
-
-    }
-    else {
-      // interprate as Match with just Legs
+    } else {
       const winsA = this.countTotalLegWins(
         this.participantA.participantId
       );
@@ -258,7 +269,6 @@ export class Match {
         );
       }
     }
-
   }
 
   private countTotalLegWins(
