@@ -36,7 +36,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 
 
 const COOKIE_NAME = "session";
-const DEFAULT_TTL_SECONDS = 3600; //1h
+const DEFAULT_TTL_SECONDS = 3600 * 4; // 4h
 
 //************************************************************************ */
 // encoding helpers
