@@ -355,7 +355,6 @@ export default {
 </script>
 
 <style scoped>
-/* no scrolling */
 html, body {
   overflow: hidden;
   height: 100%;
@@ -366,7 +365,16 @@ html, body {
 .wrapper {
   width: 100%;
   max-width: 800px;
+
+  height: 100dvh;
+  max-height: 100dvh;
+
   margin: 0 auto;
   box-sizing: border-box;
+
+  display: flex;
+  flex-direction: column;
+
+  overflow: hidden;
 }
 </style>

@@ -146,7 +146,6 @@ export default {
   ]
 };
 </script>
-
 <style scoped>
 .placeholder {
   margin: 0.2rem;
@@ -159,13 +158,19 @@ export default {
   gap: 16px;
 
   width: 100%;
+  height: 100%;
+  min-height: 0;
   min-width: 0;
+
   box-sizing: border-box;
+  overflow: hidden;
 }
+
 .board-left,
 .board-right {
   flex: 1;
   min-width: 0;
+  min-height: 0;
 }
 
 .board-left {
@@ -176,14 +181,14 @@ export default {
   content: "";
   position: absolute;
   top: 0;
-  right: -14px;
+  right: -9px;
   width: 2px;
   height: 100%;
   background-color: var(--color-primary);
   pointer-events: none;
 }
 
-.board-left :deep(.shortcut-board) {   
+.board-left :deep(.shortcut-board) {
   position: absolute;
   inset: 0;
 }

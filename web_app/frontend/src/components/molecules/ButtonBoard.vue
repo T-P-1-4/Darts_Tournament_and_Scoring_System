@@ -90,7 +90,7 @@ export default {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 
-  width: 100%;
+  max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
 }
@@ -99,12 +99,30 @@ export default {
   margin-top: 0px;
 }
 
+.button-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+
+  box-sizing: border-box;
+}
+
+.button-row + .button-row {
+  margin-top: 0;
+}
+
 .button-row :deep(.scoring-btn) {
   width: 100%;
+  max-width: 100%;
   aspect-ratio: 1 / 1;
+
   min-width: 0;
   box-sizing: border-box;
-  font-size: clamp(1rem, 2rem, 3rem);
+  font-size: clamp(0.8rem, 3vw, 2rem);
   font-weight: bold;
 }
 

@@ -65,7 +65,7 @@ export default {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 
-  width: 100%;
+  max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
 }
@@ -75,7 +75,7 @@ export default {
 }
 
 .button-row :deep(.scoring-btn) {
-  width: 100%;
+  max-width: 100%;
   aspect-ratio: 1 / 1;
   min-width: 0;
   box-sizing: border-box;

@@ -81,7 +81,7 @@ export default {
 
 <style scoped>
 .scoring-btn {
-  width: 100%;
+  max-width: 100%;
   aspect-ratio: 1 / 1;
   min-width: 0;
   box-sizing: border-box;
