@@ -21,12 +21,13 @@ export default {
 
       if (game) {
         const boardId = url.searchParams.get('boardId');
+        const boardNumber = url.searchParams.get('boardNumber');
+        const referee = url.searchParams.get('referee');
 
         // Tournament board connects for both players
-        if (boardId) {
-          return await connectToGame(request, env, game[1], null, boardId);
+        if (boardId ) {
+          return await connectToGame(request, env, game[1], null, boardId, boardNumber, referee);
         }
-      }
 
       // every route needs a login, the playerId always comes from the session, never from the client
       const session = await env.ACCESS.getSession(request.headers.get('cookie'));

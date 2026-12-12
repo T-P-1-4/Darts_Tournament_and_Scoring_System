@@ -116,10 +116,12 @@ function buildMatch(setup) {
     config: setup.config,
     participantA: setup.participantA,
     participantB: setup.participantB,
-    referee: null,
-    boardIds: setup.boardId ? [setup.boardId] : []
+    referee: setup.referee ?? null,
+    boardIds: setup.boardId ? [setup.boardId] : [],
+    boardNumber : setup.boardNumber ?? null,
   });
   match.start();
+  console.log("match", match);
   return match;
 }
 
@@ -149,7 +151,7 @@ function createLeg(match, lastStarter=null) {
 
 function toInterfaceData(match, leg) {
   console.log('Leg:', leg);
-
+  console.log('Match', match);
   console.log("anfang current score");
 
   const currentScore = () => {
@@ -213,6 +215,8 @@ function toInterfaceData(match, leg) {
           player1: player(match.participantA),
           player2: player(match.participantB)
         },
+        referee: match.referee,
+        boardNumber: match.boardNumber,
         currentStatus: currentScore()
       },
       historyData: {
@@ -377,7 +381,9 @@ export function useGameSession(params) {
       tournamentId: msg.tournamentId ?? null,
       config: MatchConfig.create({ gameMode: msg.config.gameMode }),
       participantA: toParticipant(msg.participantA),
-      participantB: toParticipant(msg.participantB)
+      participantB: toParticipant(msg.participantB),
+      referee: msg.referee ?? null,
+      boardNumber: msg.boardNumber ?? null
     });
     match.value = newMatch;
     leg.value = createLeg(newMatch);
