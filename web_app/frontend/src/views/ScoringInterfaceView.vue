@@ -35,7 +35,7 @@
 
   <AppHeader
       navigation-name="Game Actions"
-      :site-name="referee"
+      :site-name="headerTitle"
       :menu-items="visibleMenuItems"
       @menu-click="onMenuClick"
     />
@@ -84,7 +84,6 @@ export default {
   data() {
     return {
       askForCancel: false,
-      referee : "Darts Scoring Interface",
       menuItems: [
         {
           id: 'hideScoringBoards',
@@ -185,11 +184,7 @@ export default {
       switchPlayer();
     }
 
-    const referee = computed(() => {
-      const g = interfaceData.value?.data?.gameData;
-        if (!g?.referee) return 'Darts Scoring Interface';
-        return `Board: ${g.boardNumber ?? '-'}, Referee: ${g.referee.displayName}`;
-      });
+    
     
 
     async function handleSubmit(value) {
@@ -272,7 +267,7 @@ export default {
       clearBoard,
       clearBoardOnManualInput,
       runAsBoardInput,
-      showBoardDialog
+      showBoardDialog,
     };
   },
 
@@ -296,6 +291,12 @@ export default {
       return this.$route.query.mode === 'tournament'
         ? this.menuItems.filter((item) => item.id !== 'cancel')
         : this.menuItems;
+    },
+
+    headerTitle() {
+      const g = this.interfaceData?.data?.gameData;
+      if (!g?.referee) return 'Darts Scoring Interface';
+      return `Board: ${g.boardNumber ?? '-'}, Referee: ${g.referee.displayName}`;
     }
   },
 
