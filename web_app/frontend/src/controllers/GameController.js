@@ -117,8 +117,7 @@ function buildMatch(setup) {
     participantA: setup.participantA,
     participantB: setup.participantB,
     referee: setup.referee ?? null,
-    boardIds: setup.boardId ? [setup.boardId] : [],
-    boardNumber : setup.boardNumber ?? null,
+    boardIds: setup.boardId ? [setup.boardId] : []
   });
   match.start();
   console.log("match", match);
@@ -149,7 +148,7 @@ function createLeg(match, lastStarter=null) {
   });
 }
 
-function toInterfaceData(match, leg) {
+function toInterfaceData(match, leg, boardNumber = null) {
   console.log('Leg:', leg);
   console.log('Match', match);
   console.log("anfang current score");
@@ -201,8 +200,7 @@ function toInterfaceData(match, leg) {
       .map(v => ({ score: v.remainingScore, points: v.score ? v.score : "" }))
   });
 
-  console.log(player(match.participantA));
-  console.log(player(match.participantB));
+
 
   return {
     data: {
@@ -216,7 +214,7 @@ function toInterfaceData(match, leg) {
           player2: player(match.participantB)
         },
         referee: match.referee,
-        boardNumber: match.boardNumber,
+        boardNumber: boardNumber,
         currentStatus: currentScore()
       },
       historyData: {
@@ -254,6 +252,7 @@ export function useGameSession(params) {
   let socket = null;
   let lastSeq = 0;                    // last server command applied
 
+const boardNumber = ref(null);        // tournament games: number of the board, comes with the sync
 
   async function start() {
     status.value = 'loading';
@@ -287,8 +286,9 @@ export function useGameSession(params) {
   }
 
   const interfaceData = computed(() => {
-    version.value;
-    return match.value && leg.value ? toInterfaceData(match.value, leg.value) : null;
+    return match.value && leg.value
+      ? toInterfaceData(match.value, leg.value, boardNumber.value)
+      : null;
   });
 
   const isFinished = computed(() => {
@@ -385,6 +385,7 @@ export function useGameSession(params) {
       referee: msg.referee ?? null,
       boardNumber: msg.boardNumber ?? null
     });
+    boardNumber.value = msg.boardNumber ?? null;
     match.value = newMatch;
     leg.value = createLeg(newMatch);
     myParticipantId.value = msg.you;
