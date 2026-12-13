@@ -21,12 +21,10 @@ export default {
 
       if (game) {
         const boardId = url.searchParams.get('boardId');
-        const boardNumber = url.searchParams.get('boardNumber');
-        const referee = url.searchParams.get('referee');
 
         // Tournament board connects for both players
         if (boardId ) {
-          return await connectToGame(request, env, game[1], null, boardId, boardNumber, referee);
+          return await connectToGame(request, env, game[1], null, boardId);
         }
       }
 

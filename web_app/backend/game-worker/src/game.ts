@@ -19,8 +19,6 @@ export async function connectToGame(
   matchId: string,
   playerId: string | null,
   boardId: string | null = null,
-  boardNumber: string | null = null,
-  referee: string | null = null
 ): Promise<Response> {
   const bad = rejectBadSocket(request, env);
   if (bad) return bad;
@@ -32,8 +30,6 @@ export async function connectToGame(
   headers.delete('x-board-number');
   if (playerId) headers.set('x-player-id', playerId);   // set by the worker, the client can not choose who it is
   if (boardId) headers.set('x-board-id', boardId);      // only checked for tournament games
-  if (boardNumber) headers.set('x-board-number', boardNumber);       // also only for tournament games
-  if (referee) headers.set('x-referee', referee);       // also only for tournament games
   return env.GAME_ROOM.get(env.GAME_ROOM.idFromName(matchId)).fetch(new Request(request, { headers }));
 }
 

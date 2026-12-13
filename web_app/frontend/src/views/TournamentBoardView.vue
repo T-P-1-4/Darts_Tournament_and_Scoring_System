@@ -346,8 +346,6 @@ export default defineComponent({
             matchId: match.matchId,
             boardId: this.boardId,
             tournamentId: this.tournamentId,
-            boardNumber: board.number,
-            referee: match.referee
           }
         });
 

@@ -185,17 +185,11 @@ export default {
       switchPlayer();
     }
 
-    const referee = ref("Darts Scoring Interface");
-
-    watch(interfaceData, (newData) => {
-      if (!newData) return;
-
-      const gameData = newData.data.gameData;
-
-      referee.value = gameData.referee
-        ? `Board: ${gameData.boardNumber ?? "-"}, Referee: ${gameData.referee}`
-        : "Darts Scoring Interface";
-    });
+    const referee = computed(() => {
+      const g = interfaceData.value?.data?.gameData;
+        if (!g?.referee) return 'Darts Scoring Interface';
+        return `Board: ${g.boardNumber ?? '-'}, Referee: ${g.referee.displayName}`;
+      });
     
 
     async function handleSubmit(value) {
