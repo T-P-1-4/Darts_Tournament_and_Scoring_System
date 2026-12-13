@@ -42,7 +42,7 @@
 
         <BaseButton
           text="To Login"
-          to="login"
+          to="/login"
         />
       </div>
       <div v-if="error" class="textbox">
