@@ -35,17 +35,42 @@ export class Group {
     if (participantIds.length < 2) {
       throw new Error('A group needs at least two participants');
     }
-    const matches: TournamentMatch[] = [];
+    const remaining: Array<[ParticipantId, ParticipantId]> = [];
     for (const swapped of returnRound ? [false, true] : [false]) {
       for (let i = 0; i < participantIds.length; i++) {
         for (let j = i + 1; j < participantIds.length; j++) {
           const a = participantIds[swapped ? j : i] as ParticipantId;
           const b = participantIds[swapped ? i : j] as ParticipantId;
-          matches.push(TournamentMatch.create(a, b, config));
+          remaining.push([a, b]);
         }
       }
     }
-    matches.sort((a,b) => 0.5 - Math.random());
+    remaining.sort(() => 0.5 - Math.random());
+
+    // Greedy for lass back to back games in a group
+    const lastPlayed = new Map<ParticipantId, number>();
+    const ordered: Array<[ParticipantId, ParticipantId]> = [];
+    while (remaining.length > 0) {
+      const slot = ordered.length;
+      let best = 0;
+      let bestRest = -1;
+      remaining.forEach(([a, b], idx) => {
+        const rest = Math.min(
+          slot - (lastPlayed.get(a) ?? -Infinity),
+          slot - (lastPlayed.get(b) ?? -Infinity),
+        );
+        if (rest > bestRest) {
+          best = idx;
+          bestRest = rest;
+        }
+      });
+      const [pick] = remaining.splice(best, 1);
+      lastPlayed.set(pick[0], slot);
+      lastPlayed.set(pick[1], slot);
+      ordered.push(pick);
+    }
+
+    const matches = ordered.map(([a, b]) => TournamentMatch.create(a, b, config));
     return new Group(groupNumber, [...participantIds], matches);
   }
 
