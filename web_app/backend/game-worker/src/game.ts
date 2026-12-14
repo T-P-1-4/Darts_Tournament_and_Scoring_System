@@ -65,12 +65,29 @@ export class GameRoom extends DurableObject<Env> {
   // Called by the worker after a challenge was accepted (RPC)
   async init(setup: MatchSetup): Promise<void> {
     if (this.setup) {
-      if (setup.tournament) return;   // the tournament sends the match again (resync)
-      throw new Error('Match already exists.');
+      if (!setup.tournament) throw new Error('Match already exists.');
+      await this.moveToBoard(setup.tournament);   // resync (same board: nothing happens) or board change
+      return;
     }
     await this.ctx.storage.put('setup', setup);
     this.setup = setup;
     this.session = new MatchSession(setup);
+    await this.saveToD1();
+  }
+
+  private async moveToBoard(next: NonNullable<MatchSetup['tournament']>): Promise<void> {
+    const current = this.setup?.tournament;
+    if (!this.setup || !current || current.boardId === next.boardId) return;
+    if (this.session?.isFinished) return;
+
+    this.setup = { ...this.setup, tournament: next };
+    await this.ctx.storage.put('setup', this.setup);
+
+    this.session = new MatchSession(this.setup);
+    for (const { command } of this.commands) this.session.apply(command);
+
+    for (const ws of this.ctx.getWebSockets(BOARD)) ws.close(1000, 'board changed');
+
     await this.saveToD1();
   }
 
@@ -223,7 +240,7 @@ export class GameRoom extends DurableObject<Env> {
       await this.env.DB.prepare(
         `INSERT INTO games (match_id, status, player_a_id, player_b_id, tournament_id, board_number, data, updated_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-         ON CONFLICT(match_id) DO UPDATE SET status = ?2, data = ?7, updated_at = ?8`
+         ON CONFLICT(match_id) DO UPDATE SET status = ?2, board_number = ?6, data = ?7, updated_at = ?8`
       )
         .bind(
           setup.matchId,

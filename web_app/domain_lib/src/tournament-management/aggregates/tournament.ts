@@ -271,11 +271,15 @@ export class Tournament {
   removeBoard(actor: PlayerId, boardId: BoardId): void {
     this.assertHost(actor);
     const board = this.requireBoard(boardId);
-    if (this.allMatches().some((m) => m.boardId === boardId && m.status !== TournamentMatchStatus.CLOSED)) { //TODO what when device has error?
-      throw new Error('Board still has an unfinished match');
+    for (const m of this.allMatches()) {
+      const active = m.status === TournamentMatchStatus.NEXT || m.status === TournamentMatchStatus.RUNNING;
+      if (m.boardId === boardId && active) m.releaseBoard();
     }
     this._boards.splice(this._boards.indexOf(board), 1);
+    if (this._status === TournamentStatus.RUNNING) this.scheduleMatches();
   }
+
+
 
   // The host sets or corrects the winner. Only the tournament is changed,
   // the game in the match management stays untouched
@@ -556,6 +560,16 @@ export class Tournament {
     for (const board of this._boards) {
       if (!board.accepted || busyBoards.has(board.boardId)) continue;
 
+      // a match whose board was removed comes first, status and referee stay
+      const interrupted = matches.find(
+        (m) => (m.status === TournamentMatchStatus.NEXT || m.status === TournamentMatchStatus.RUNNING) && !m.boardId,
+      );
+      if (interrupted) {
+        interrupted.moveToBoard(board.boardId);
+        this.record(this.scheduledEvent(interrupted, board));
+        continue;
+      }
+
       // recomputed per board, so a match assigned to the previous board already counts as started
       const candidates = this.schedulingOrder();
 
@@ -620,7 +634,9 @@ export class Tournament {
     const events: MatchScheduled[] = [];
     for (const match of this.allMatches()) {
       const board = this._boards.find((b) => b.boardId === match.boardId);
-      if (match.status === TournamentMatchStatus.NEXT && board) events.push(this.scheduledEvent(match, board));
+      if ((match.status === TournamentMatchStatus.NEXT || match.status === TournamentMatchStatus.RUNNING) && board) {
+        events.push(this.scheduledEvent(match, board));
+      }
     }
     return events;
   }

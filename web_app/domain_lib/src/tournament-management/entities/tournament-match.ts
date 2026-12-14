@@ -65,6 +65,22 @@ export class TournamentMatch {
     this._status = TournamentMatchStatus.NEXT;
   }
 
+  // The board is gone, the match keeps its status and waits for a new board
+  releaseBoard(): void {
+    if (this._status !== TournamentMatchStatus.NEXT && this._status !== TournamentMatchStatus.RUNNING) {
+      throw new Error('Only scheduled or running matches have a board');
+    }
+    this._boardId = null;
+  }
+
+  // A match without board gets a new one
+  moveToBoard(boardId: BoardId): void {
+    if (this._status !== TournamentMatchStatus.NEXT && this._status !== TournamentMatchStatus.RUNNING) {
+      throw new Error('Only scheduled or running matches can be moved');
+    }
+    this._boardId = boardId;
+  }
+
   start(): void {
     if (this._status !== TournamentMatchStatus.NEXT) {
       throw new Error('Only scheduled matches can be started');
