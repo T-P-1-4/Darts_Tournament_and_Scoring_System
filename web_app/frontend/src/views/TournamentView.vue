@@ -176,14 +176,14 @@ setup() {
   const endTournament = () => {
     
     console.log("boards:",merged.value.boards);
-    merged.value.boards.forEach(b => removeBoard(b.boardId));
+    merged.value.boards.forEach(b => removeBoard(b));
     act(() => TournamentController.endTournament(tournamentId.value));
 
   };
   const cancelTournament = () => {
     if (confirm('Cancel the tournament?')) {
       console.log("boards:",merged.value.boards);
-      merged.value.boards.forEach(b => removeBoard(b.boardId));
+      merged.value.boards.forEach(b => removeBoard(b));
       return act(() =>
         TournamentController.cancelTournament(tournamentId.value)
       );
