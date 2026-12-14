@@ -40,7 +40,7 @@ export default {
   margin: 0;
   width: 100%;
   color: var(--color-text);
-  font-size: 6vw; /**TODO scale for other devices or dynamically */
+    font-size: clamp(24px, 6vw, 72px); 
   font-weight: 700;
   line-height: 1;
   text-align: center;

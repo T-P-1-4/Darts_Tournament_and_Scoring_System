@@ -84,5 +84,4 @@ export function createSocket(url, { onMessage, onStatus = () => {} }) {
     }
   };
 
-  // TODO WebSocketServer for ESP local Network game connection
 }
