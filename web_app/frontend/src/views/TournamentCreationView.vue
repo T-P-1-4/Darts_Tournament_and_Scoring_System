@@ -12,14 +12,24 @@
 import { defineComponent } from 'vue';
 import TournamentCreationUnit from '@/components/templates/TournamentCreationUnit.vue'
 import AppFooter from '@/components/atoms/AppFooter.vue';
-
-// TODO if user not logged in rout to login
+import identificationController from '@/controllers/IdentityController';
 
 export default defineComponent({
   name: 'TournamentCreationView',
   components: {
     AppFooter,
     TournamentCreationUnit
+  },
+    async mounted() {
+    try {
+      const session = await identificationController.getSession();
+      if (!session.loggedIn) {
+        this.$router.push('/login');
+        return;
+      } 
+    } catch (error) {
+      console.error('Tournament creation failed:', error);
+    } 
   },
 });
 </script>
