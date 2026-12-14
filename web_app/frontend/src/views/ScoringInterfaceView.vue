@@ -295,7 +295,10 @@ export default {
 
     headerTitle() {
       const g = this.interfaceData?.data?.gameData;
-      if (!g?.referee) return 'Darts Scoring Interface';
+      if (!g?.referee) {
+        if (!g?.boardNumber) return 'Darts Scoring Interface';
+        return `Board: ${g.boardNumber ?? '-'}`;
+      }
       return `Board: ${g.boardNumber ?? '-'}, Referee: ${g.referee.displayName}`;
     }
   },
