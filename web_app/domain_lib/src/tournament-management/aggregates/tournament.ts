@@ -232,9 +232,7 @@ export class Tournament {
   // Boards / Devices at location
 
   // While adding a bord within an running tournement the next match will be scheduled on this new board
-  addBoard(actor: PlayerId, boardId: BoardId, number: number): void { // TODO maybee add an boardnumber which can be updated 
-    // in my vision later in the web interface an device like a teblet gos to the public webpage of the tournament and clicks on add this device as board to tournament
-    // after that the tournament host sees in settings that a ceritain board with a typed in number will join the tournament. after acceptance throeug the hoste the board will ge usesd and game will get scheduled on it
+  addBoard(actor: PlayerId, boardId: BoardId, number: number): void { 
     this.assertHost(actor);
     this.assertStatus(TournamentStatus.REGISTRATION, TournamentStatus.RUNNING);
     this.assertBoardFree(boardId, number);

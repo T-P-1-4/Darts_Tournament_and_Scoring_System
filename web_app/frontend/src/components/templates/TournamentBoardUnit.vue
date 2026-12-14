@@ -45,9 +45,7 @@ export default {
             action: "accept"
           }
         ],
-        rows: [
-          { key: "1", label: "1", status: "requested" }
-        ] // TODO: delete example data
+        rows: []
       })
     }
   },
