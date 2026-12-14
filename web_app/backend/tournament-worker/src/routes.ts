@@ -113,7 +113,7 @@ export const routes: [string, RegExp, Handler][] = [
 
   ['GET', /^\/tournaments\/([^/]+)$/, async (c) => Response.json(view(await load(c.env, c.params[0] as string), c.viewer))],
 
-  // name, address, start and max participants (every field is currently optional) // TODO decide what shoud be needed
+  // name, address, start and max participants (every field is optional) 
   ['PUT', /^\/tournaments\/([^/]+)$/, async (c) => {
     const host = need(c);
     const b = await body(c);
