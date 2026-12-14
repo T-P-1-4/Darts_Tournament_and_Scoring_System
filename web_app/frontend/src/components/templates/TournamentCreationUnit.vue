@@ -244,20 +244,6 @@ export default {
                 return false;
             }
 
-            if (!data.tournamentDate) {
-                alert('Please select a tournament date.');
-                return false;
-            }
-
-            if (
-                !data.tournamentAddress.street ||
-                !data.tournamentAddress.postalCode ||
-                !data.tournamentAddress.city
-            ) {
-                alert('Please complete the tournament address.');
-                return false;
-            }
-
             return true;
         },
 
