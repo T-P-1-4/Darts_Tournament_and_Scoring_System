@@ -795,8 +795,7 @@ function now(): string {
   return new Date().toISOString();
 }
 
-// Forfeit: full win for the opponent in the format the group table reads, e.g. 2:0 or 2:0-(4:0)
-// TODO chekc for tournaments with sets?
+// Forfeit full win for the opponent in the format the group table reads, e.g. 2:0 or 2:0-(4:0)
 function forfeitScore(match: TournamentMatch, winner: ParticipantId): string {
   const { legsToWin, setsToWin } = match.config;
   const wins = setsToWin > 1 ? `${setsToWin}:0-(${setsToWin * legsToWin}:0)` : `${legsToWin}:0`;
