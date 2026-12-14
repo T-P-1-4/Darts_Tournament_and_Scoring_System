@@ -286,6 +286,7 @@ const boardNumber = ref(null);        // tournament games: number of the board, 
   }
 
   const interfaceData = computed(() => {
+    version.value;   // match / leg are shallowRefs and get mutated in place: version triggers the update
     return match.value && leg.value
       ? toInterfaceData(match.value, leg.value, boardNumber.value)
       : null;
