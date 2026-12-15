@@ -14,6 +14,7 @@ export interface AccessRpc {
 export interface GameRpc {
   createTournamentMatch(event: Extract<TournamentEvent, { type: 'MatchScheduled' }>): Promise<void>;
   cancelTournamentMatch(matchId: string): Promise<void>;
+  deleteTournamentGames(tournamentId: string): Promise<void>;
 }
 
 export interface Env {
@@ -69,6 +70,17 @@ export async function mutate(env: Env, id: string, change: (t: Tournament) => vo
     }
   }
   throw new HttpError(409, 'The tournament was changed at the same time, please try again');
+}
+
+// Deleted tournaments, the game-worker removes all their games
+export async function deleteGames(env: Env, tournamentIds: string[]): Promise<void> {
+  for (const id of tournamentIds) {
+    try {
+      await env.GAME.deleteTournamentGames(id);
+    } catch (error) {
+      console.error('delete games failed', id, error);
+    }
+  }
 }
 
 // The game-worker creates / cancels the games, failures are only logged

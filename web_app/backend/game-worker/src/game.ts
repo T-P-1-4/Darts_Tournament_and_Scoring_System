@@ -35,6 +35,7 @@ export async function connectToGame(
 
 const commandKey = (seq: number) => `c:${String(seq).padStart(6, '0')}`;
 const BOARD = 'board';   // tag of the board device of a tournament game, it enters for both players
+const MAX_ONLINE_GAMES = 20;   // finished online games kept per challenger (player A), the oldest ones are deleted
 
 
 // One instance per match, the source of truth is the command log in the Durable Objects
@@ -73,6 +74,39 @@ export class GameRoom extends DurableObject<Env> {
     this.setup = setup;
     this.session = new MatchSession(setup);
     await this.saveToD1();
+    if (!setup.tournament) await this.pruneOldGames(setup.participantA.playerId);
+  }
+
+  // Keeps the newest MAX_ONLINE_GAMES online games of a challenger, older ones are deleted
+  private async pruneOldGames(playerId: string): Promise<void> {
+    try {
+      const { results } = await this.env.DB.prepare(
+        `DELETE FROM games
+         WHERE player_a_id = ?1 AND tournament_id IS NULL
+           AND match_id NOT IN (
+             SELECT match_id FROM games
+             WHERE player_a_id = ?1 AND tournament_id IS NULL
+             ORDER BY updated_at DESC LIMIT ?2)
+         RETURNING match_id`
+      )
+        .bind(playerId, MAX_ONLINE_GAMES)
+        .all<{ match_id: string }>();
+
+      for (const { match_id } of results) {
+        try {
+          await this.env.GAME_ROOM.get(this.env.GAME_ROOM.idFromName(match_id)).purge();
+        } catch (e) {
+          console.error('purge failed', match_id, e);
+        }
+      }
+    } catch (e) {
+      console.error('prune old games failed', e);
+    }
+  }
+
+  // Called by pruneOldGames (RPC): the D1 row is already deleted, this empties the object itself
+  async purge(): Promise<void> {
+    await this.wipe('deleted');
   }
 
   private async moveToBoard(next: NonNullable<MatchSetup['tournament']>): Promise<void> {
@@ -206,13 +240,17 @@ export class GameRoom extends DurableObject<Env> {
       if (peer !== ws) peer.send(JSON.stringify(message));
     }
 
-    // nothing left to remember
+    await this.wipe('cancelled');
+  }
+
+  // nothing left to remember: memory, storage, alarm and open sockets
+  private async wipe(reason: string): Promise<void> {
     this.setup = undefined;
     this.session = undefined;
     this.commands = [];
     await this.ctx.storage.deleteAll();
     await this.ctx.storage.deleteAlarm();
-    for (const peer of this.ctx.getWebSockets()) peer.close(1000, 'cancelled');
+    for (const peer of this.ctx.getWebSockets()) peer.close(1000, reason);
   }
 
   // only the player whose turn it is may enter, undo only for the player who entered the last visit
@@ -368,5 +406,17 @@ export class GameRpc extends WorkerEntrypoint<Env> {
   // MatchForfeited: a withdrawn participant lost the match, the game is not played anymore
   async cancelTournamentMatch(matchId: string): Promise<void> {
     await this.env.GAME_ROOM.get(this.env.GAME_ROOM.idFromName(matchId)).cancelByTournament();
+  }
+
+  // The tournament was deleted: all its games (running or finished) are removed, in the Durable Objects and in D1.
+  async deleteTournamentGames(tournamentId: string): Promise<void> {
+    const { results } = await this.env.DB.prepare('SELECT match_id FROM games WHERE tournament_id = ?1')
+      .bind(tournamentId)
+      .all<{ match_id: string }>();
+
+    for (const { match_id } of results) {
+      await this.env.GAME_ROOM.get(this.env.GAME_ROOM.idFromName(match_id)).purge();
+    }
+    await this.env.DB.prepare('DELETE FROM games WHERE tournament_id = ?1').bind(tournamentId).run();
   }
 }

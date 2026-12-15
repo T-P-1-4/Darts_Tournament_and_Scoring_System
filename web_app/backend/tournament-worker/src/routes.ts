@@ -11,7 +11,7 @@ import {
   TournamentSettings,
   TournamentStatus,
 } from 'domain-lib'; 
-import { type Ctx, HttpError, dispatch, load, mutate } from './store.js';
+import { type Ctx, HttpError, deleteGames, dispatch, load, mutate } from './store.js';
 import { boardView, view } from './view.js';
 
 // helpers
@@ -82,7 +82,8 @@ const lifecycle: Record<string, (t: Tournament, host: PlayerId) => void> = {
 type Handler = (c: Ctx) => Promise<Response>;
 
 export const routes: [string, RegExp, Handler][] = [
-  // the frontend creates the id, the creator becomes the host (only the last 2 tournaments of a host are kept)
+  // the frontend creates the id, the creator becomes the host (only the last 2 tournaments of a host are kept,
+  // the games of the older ones are deleted in the game-worker)
   ['POST', /^\/tournaments$/, async (c) => {
     const host = need(c);
     const b = await body(c);
@@ -95,19 +96,22 @@ export const routes: [string, RegExp, Handler][] = [
       settings: settingsFrom(b.settings ?? {}, TournamentSettings.default()),
       maxParticipants: b.maxParticipants,
     });
+    let removed: string[] = [];
     try {
-      await c.env.DB.batch([
+      const [, deleted] = await c.env.DB.batch<{ id: string }>([
         c.env.DB.prepare('INSERT INTO tournaments (id, host, status, created_at, data) VALUES (?, ?, ?, ?, ?)').bind(
           t.tournamentId, host, t.status, Date.now(), JSON.stringify(t.toSnapshot()),
         ),
         c.env.DB.prepare(
-          'DELETE FROM tournaments WHERE host = ?1 AND id NOT IN (SELECT id FROM tournaments WHERE host = ?1 ORDER BY created_at DESC LIMIT 2)',
+          'DELETE FROM tournaments WHERE host = ?1 AND id NOT IN (SELECT id FROM tournaments WHERE host = ?1 ORDER BY created_at DESC LIMIT 2) RETURNING id',
         ).bind(host),
       ]);
+      removed = (deleted?.results ?? []).map((r) => r.id);
     } catch (error) {
       if (/UNIQUE|constraint/i.test(String(error))) throw new HttpError(409, 'Tournament id already exists');
       throw error;
     }
+    await deleteGames(c.env, removed);   // the games of the tournaments that were pushed out
     return Response.json(view(t, host), { status: 201 });
   }],
 
