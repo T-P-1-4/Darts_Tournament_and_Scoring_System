@@ -12,7 +12,7 @@ import {
   TournamentMatchStatus,
 } from 'domain-lib';
 import { routes } from './routes.js';
-import { type Env, HttpError, type MatchMessage, mutate } from './store.js';
+import { deletePlayerData, type Env, HttpError, type MatchMessage, mutate, type PlayerMessage } from './store.js';
 import { allMatches } from './view.js';
 
 // worker 
@@ -20,8 +20,7 @@ import { allMatches } from './view.js';
 function originAllowed(env: Env, request: Request): boolean {
   if (request.method === 'GET') return true;
   const origin = request.headers.get('origin');
-  if (!origin) return true; // no browser: browsers always send the origin with POST / PUT / DELETE // TODO delete this, jst for testing purpose
-  return env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).includes(origin);
+  return !!origin && env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).includes(origin);
 }
 
 function fail(error: unknown): Response {
@@ -71,16 +70,17 @@ export default {
     }
   },
 
-  async queue(batch: MessageBatch<MatchMessage>, env: Env): Promise<void> {
+  async queue(batch: MessageBatch<MatchMessage | PlayerMessage>, env: Env): Promise<void> {
     for (const message of batch.messages) {
       try {
         console.log('[QUEUE] Received:', message.body);
 
-        await mutate(
-          env,
-          message.body.tournamentId,
-          (t) => applyMatchMessage(t, message.body)
-        );
+        const body = message.body;
+        if (body.type === 'PlayerDeleted') {
+          await deletePlayerData(env, body.playerId);   // queue player-events, sent by the access-worker
+        } else {
+          await mutate(env, body.tournamentId, (t) => applyMatchMessage(t, body));
+        }
 
         console.log('[QUEUE] Successfully processed:', message.body);
         message.ack();
@@ -115,4 +115,4 @@ export default {
     }
   },
 
-} satisfies ExportedHandler<Env, MatchMessage>;
+} satisfies ExportedHandler<Env, MatchMessage | PlayerMessage>;

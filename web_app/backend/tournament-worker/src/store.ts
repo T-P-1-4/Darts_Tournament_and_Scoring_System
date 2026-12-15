@@ -15,6 +15,7 @@ export interface GameRpc {
   createTournamentMatch(event: Extract<TournamentEvent, { type: 'MatchScheduled' }>): Promise<void>;
   cancelTournamentMatch(matchId: string): Promise<void>;
   deleteTournamentGames(tournamentId: string): Promise<void>;
+  deletePlayer(playerId: string): Promise<void>;
 }
 
 export interface Env {
@@ -28,6 +29,9 @@ export interface Env {
 export type MatchMessage =
   | { type: 'MatchStarted'; tournamentId: string; matchId: string }
   | { type: 'MatchFinished'; tournamentId: string; matchId: string; winnerId: string; result: string };
+
+// the access-worker sends when an account was deleted (queue)
+export type PlayerMessage = { type: 'PlayerDeleted'; playerId: string; occurredAt: string };
 
 export class HttpError extends Error {
   constructor(readonly status: number, message: string) {
@@ -72,7 +76,7 @@ export async function mutate(env: Env, id: string, change: (t: Tournament) => vo
   throw new HttpError(409, 'The tournament was changed at the same time, please try again');
 }
 
-// Deleted tournaments, the game-worker removes all their games
+// Deleted tournaments, the game-worker removes all their games, failures are only logged
 export async function deleteGames(env: Env, tournamentIds: string[]): Promise<void> {
   for (const id of tournamentIds) {
     try {
@@ -81,6 +85,17 @@ export async function deleteGames(env: Env, tournamentIds: string[]): Promise<vo
       console.error('delete games failed', id, error);
     }
   }
+}
+
+// An account was deleted, its tournaments are removed together with their games
+export async function deletePlayerData(env: Env, playerId: string): Promise<void> {
+  const { results } = await env.DB.prepare('SELECT id FROM tournaments WHERE host = ?1')
+    .bind(playerId)
+    .all<{ id: string }>();
+  for (const { id } of results) await env.GAME.deleteTournamentGames(id);
+
+  await env.DB.prepare('DELETE FROM tournaments WHERE host = ?1').bind(playerId).run();
+  await env.GAME.deletePlayer(playerId);
 }
 
 // The game-worker creates / cancels the games, failures are only logged
