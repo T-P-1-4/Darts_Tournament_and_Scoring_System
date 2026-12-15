@@ -1,6 +1,6 @@
 import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
 import type { MatchScheduled } from 'domain-lib';
-import { rejectBadSocket, type Env, type MatchMessage } from './env';
+import { DELETED_PLAYER_ID, DELETED_PLAYER_NAME, rejectBadSocket, type Env, type MatchMessage } from './env';
 import { MatchSession, type Command, type MatchSetup } from './match-session';
 
 //   WS /api/games/:matchId/ws      one route for challenge games and (later) tournament games
@@ -107,6 +107,42 @@ export class GameRoom extends DurableObject<Env> {
   // Called by pruneOldGames (RPC): the D1 row is already deleted, this empties the object itself
   async purge(): Promise<void> {
     await this.wipe('deleted');
+  }
+
+  // the account of a player was deleted, the player is replaced by the "deleted player".
+  async anonymize(matchId: string, playerId: string): Promise<void> {
+    const { setup } = this;
+    if (!setup) {   // only a row without its object is left
+      await this.env.DB.prepare('DELETE FROM games WHERE match_id = ?1').bind(matchId).run();
+      return;
+    }
+
+    const hide = <P extends { playerId: string | null; displayName: string }>(p: P): P =>
+      p.playerId === playerId ? { ...p, playerId: DELETED_PLAYER_ID, displayName: DELETED_PLAYER_NAME } : p;
+    const next = {
+      ...setup,
+      participantA: hide(setup.participantA),
+      participantB: hide(setup.participantB),
+      referee: setup.referee ? hide(setup.referee) : setup.referee
+    };
+
+    if (!setup.tournament) {
+      const noOneLeft =
+        next.participantA.playerId === DELETED_PLAYER_ID && next.participantB.playerId === DELETED_PLAYER_ID;
+      if (noOneLeft || !this.session?.isFinished) {
+        await this.closeMatch('system');
+        return;
+      }
+    }
+
+    this.setup = next;
+    await this.ctx.storage.put('setup', next);
+    this.session = new MatchSession(next);
+    for (const { command } of this.commands) this.session.apply(command);
+
+    await this.env.DB.prepare('UPDATE games SET player_a_id = ?2, player_b_id = ?3, data = ?4 WHERE match_id = ?1')
+      .bind(matchId, next.participantA.playerId, next.participantB.playerId, this.snapshotData())
+      .run();
   }
 
   private async moveToBoard(next: NonNullable<MatchSetup['tournament']>): Promise<void> {
@@ -272,7 +308,6 @@ export class GameRoom extends DurableObject<Env> {
     if (!setup || !session) return;
 
     const { tournament } = setup;
-    const copy = { ...setup, tournament: tournament && { tournamentId: tournament.tournamentId, boardNumber: tournament.boardNumber } };
 
     try {
       await this.env.DB.prepare(
@@ -287,7 +322,7 @@ export class GameRoom extends DurableObject<Env> {
           setup.participantB.playerId,
           tournament?.tournamentId ?? null,
           tournament?.boardNumber ?? null,
-          JSON.stringify({ setup: copy, commands: this.commands }),
+          this.snapshotData(),
           Date.now()
         )
         .run();
@@ -295,6 +330,14 @@ export class GameRoom extends DurableObject<Env> {
       // the Durable Object keeps the truth, the next leg writes the row again
       console.error('D1 save failed', e);
     }
+  }
+
+  // the copy of the match for D1 (the tournament is reduced to the ids the games list needs)
+  private snapshotData(): string {
+    const { setup, commands } = this;
+    const { tournament } = setup!;
+    const copy = { ...setup, tournament: tournament && { tournamentId: tournament.tournamentId, boardNumber: tournament.boardNumber } };
+    return JSON.stringify({ setup: copy, commands });
   }
 
   private async deleteFromD1(): Promise<void> {
@@ -418,5 +461,21 @@ export class GameRpc extends WorkerEntrypoint<Env> {
       await this.env.GAME_ROOM.get(this.env.GAME_ROOM.idFromName(match_id)).purge();
     }
     await this.env.DB.prepare('DELETE FROM games WHERE tournament_id = ?1').bind(tournamentId).run();
+  }
+
+  // The account of a player was deleted (PlayerDeleted, forwarded by the tournament-worker)
+  async deletePlayer(playerId: string): Promise<void> {
+    await this.env.DB.prepare('DELETE FROM challenges WHERE challenger_id = ?1').bind(playerId).run();
+
+    const { results } = await this.env.DB.prepare(
+      `SELECT match_id FROM games
+       WHERE player_a_id = ?1 OR player_b_id = ?1 OR json_extract(data, '$.setup.referee.playerId') = ?1`
+    )
+      .bind(playerId)
+      .all<{ match_id: string }>();
+
+    for (const { match_id } of results) {
+      await this.env.GAME_ROOM.get(this.env.GAME_ROOM.idFromName(match_id)).anonymize(match_id, playerId);
+    }
   }
 }
