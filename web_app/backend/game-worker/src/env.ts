@@ -28,7 +28,7 @@ export interface Env {
 }
 
 // Replaces a deleted account in games, there is no such player in the access-worker
-export const DELETED_PLAYER_ID = '00000000-0000-0000-0000-000000000000';
+export const DELETED_PLAYER_ID = '00000000-0000-4000-8000-000000000000';
 export const DELETED_PLAYER_NAME = 'Deleted-Player';
 
 export const json = (body: unknown, status = 200): Response =>

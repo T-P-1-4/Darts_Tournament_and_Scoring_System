@@ -135,10 +135,13 @@ export class GameRoom extends DurableObject<Env> {
       }
     }
 
-    this.setup = next;
+    // build the session first: a setup that is rejected here must not end up in the storage of the object
+    const session = new MatchSession(next);
+    for (const { command } of this.commands) session.apply(command);
+
     await this.ctx.storage.put('setup', next);
-    this.session = new MatchSession(next);
-    for (const { command } of this.commands) this.session.apply(command);
+    this.setup = next;
+    this.session = session;
 
     await this.env.DB.prepare('UPDATE games SET player_a_id = ?2, player_b_id = ?3, data = ?4 WHERE match_id = ?1')
       .bind(matchId, next.participantA.playerId, next.participantB.playerId, this.snapshotData())
@@ -474,8 +477,16 @@ export class GameRpc extends WorkerEntrypoint<Env> {
       .bind(playerId)
       .all<{ match_id: string }>();
 
+    // one broken game must not stop the others, the failures are thrown at the end so the queue repeats the message
+    const failed: string[] = [];
     for (const { match_id } of results) {
-      await this.env.GAME_ROOM.get(this.env.GAME_ROOM.idFromName(match_id)).anonymize(match_id, playerId);
+      try {
+        await this.env.GAME_ROOM.get(this.env.GAME_ROOM.idFromName(match_id)).anonymize(match_id, playerId);
+      } catch (e) {
+        console.error('anonymize failed', match_id, e);
+        failed.push(match_id);
+      }
     }
+    if (failed.length > 0) throw new Error(`Anonymizing failed for ${failed.length} of ${results.length} games.`);
   }
 }
