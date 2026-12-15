@@ -506,7 +506,8 @@ setup() {
       });
     }
 
-    list.push({
+    // TODO implement live broadcast
+    /*list.push({
       id: 'Live-Games',
       name: 'Live-Games',
       component: () => import('@/components/templates/TournamentLiveUnit.vue'),
@@ -514,7 +515,7 @@ setup() {
       props: {
         tournamentId: tournamentId.value,
       }
-    });
+    });*/
 
     return list;
   });

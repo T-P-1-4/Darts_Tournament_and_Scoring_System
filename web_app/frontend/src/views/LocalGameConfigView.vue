@@ -18,11 +18,13 @@
                 <RadioButtonList :options="availableModes" :selected-index="selectedModeIndex" @change="onModeChange" />
             </div>
 
+            <!--
             <div v-if="selectedModeIndex == 1">
                 <h1>Coming Soon</h1>
             </div>
 
             <div v-else>
+            --> <div>
 
             <template v-if="selectedModeIndex !== 2">
                 <h3>Set your name</h3>
@@ -140,8 +142,8 @@ export default defineComponent({
     computed: {
         availableModes() {
             return this.isLoggedIn
-                ? ['Local', 'Bot', 'Online']
-                : ['Local', 'Bot'];
+                ? ['Local', 'Online']   //? ['Local', 'Bot', 'Online']
+                : ['Local'];            //: ['Local', 'Bot'];
         },
 
         gameRulesDescription() {
