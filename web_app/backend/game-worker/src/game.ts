@@ -479,14 +479,18 @@ export class GameRpc extends WorkerEntrypoint<Env> {
 
     // one broken game must not stop the others, the failures are thrown at the end so the queue repeats the message
     const failed: string[] = [];
+    let cause = '';
     for (const { match_id } of results) {
       try {
         await this.env.GAME_ROOM.get(this.env.GAME_ROOM.idFromName(match_id)).anonymize(match_id, playerId);
       } catch (e) {
         console.error('anonymize failed', match_id, e);
         failed.push(match_id);
+        cause ||= e instanceof Error ? e.message : String(e);
       }
     }
-    if (failed.length > 0) throw new Error(`Anonymizing failed for ${failed.length} of ${results.length} games.`);
+    if (failed.length > 0) {
+      throw new Error(`Anonymizing failed for ${failed.length} of ${results.length} games, first error: ${cause}`);
+    }
   }
 }
