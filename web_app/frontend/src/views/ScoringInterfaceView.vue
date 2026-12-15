@@ -1,4 +1,7 @@
 <template>
+
+  <MatchPopup :visible="finishedMatch !== null" :match-data="finishedMatch" @close="leaveGame" />
+  
   <LoadingOverlay
     :visible="showOverlay"
     :loading="false"
@@ -70,6 +73,7 @@ import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
 import AppHeader from '@/components/molecules/AppHeader.vue';
 import DartboardConnectDialog from '@/components/molecules/DartboardConnectDialog.vue';
 import { useEDartboard } from '@/controllers/EDartboardController';
+import MatchPopup from '@/components/molecules/MatchPopup.vue';
 
 export default {
   name: 'ScoringInterfaceView',
@@ -78,7 +82,8 @@ export default {
     AppFooter,
     LoadingOverlay,
     AppHeader,
-    DartboardConnectDialog
+    DartboardConnectDialog,
+    MatchPopup
   },
 
   data() {
@@ -117,7 +122,7 @@ export default {
       status, error, interfaceData,
       start, submitThrow, submitRest,
       submitCheckout, undoVisit, switchPlayer,
-      cancelled, cancelGame: cancelOnServer, stop
+      cancelled, cancelGame: cancelOnServer, stop, leaveGame, finishedMatch
     } = useGameSession({ ...route.query });
 
     const showOverlay = ref(false);
@@ -268,6 +273,8 @@ export default {
       clearBoardOnManualInput,
       runAsBoardInput,
       showBoardDialog,
+      finishedMatch,
+      leaveGame
     };
   },
 

@@ -10,6 +10,7 @@ import {
 } from 'domain-lib';
 import { createSocket, wsUrl } from './socket.js';
 import { useRouter } from 'vue-router';
+import { InsightController } from './InsightController.js';
 
 // integrate the ScoringRuleService 
 const scoringRuleService = new ScoringRuleService();
@@ -252,7 +253,12 @@ export function useGameSession(params) {
   let socket = null;
   let lastSeq = 0;                    // last server command applied
 
-const boardNumber = ref(null);        // tournament games: number of the board, comes with the sync
+  const boardNumber = ref(null);      // tournament games: number of the board, comes with the sync
+
+  // quick / local only, commands of the whole match (all legs) 
+  let localSetup = null;
+  let localCommands = [];
+  const finishedMatch = ref(null);    // prepared stats of the finished match, shown in the MatchPopup
 
   async function start() {
     status.value = 'loading';
@@ -277,6 +283,17 @@ const boardNumber = ref(null);        // tournament games: number of the board, 
       const newMatch = buildMatch(await resolve({ ...params, mode }));
       match.value = newMatch;
       leg.value = createLeg(newMatch);   // first leg at match start
+
+      // start of the log for the stats 
+      localCommands = [];
+      finishedMatch.value = null;
+      const participantDto = p => ({ participantId: String(p.participantId), playerId: null, displayName: p.displayName });
+      localSetup = {
+        gameMode: newMatch._config.gameMode,
+        participantA: participantDto(newMatch.participantA),
+        participantB: participantDto(newMatch.participantB)
+      };
+
       status.value = 'ready';
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e);
@@ -302,7 +319,6 @@ const boardNumber = ref(null);        // tournament games: number of the board, 
     return match.value?._result ?? null;
   });
 
-  // TODO in frontend remote: the view disables the input while it is not my turn 
   const isMyTurn = computed(() => {
     version.value;
     if (!remote || !myParticipantId.value) return true;
@@ -310,13 +326,27 @@ const boardNumber = ref(null);        // tournament games: number of the board, 
   });
 
 
+  // quick / local: log a command
+  function logCommand(command) {
+    if (localSetup) localCommands.push(command);
+  }
+
+  // The stats start every leg by its number
+  function logLegStart(currentMatch, currentLeg) {
+    const legNumber = currentMatch._legOutcomes.length + 1;
+    const standard = legNumber % 2 === 1
+      ? currentMatch.participantA.participantId
+      : currentMatch.participantB.participantId;
+    if (currentLeg.startingParticipant !== standard) logCommand({ type: 'switchPlayer' });
+  }
+
   // Changes leg and match objects, nothing happens if input is illegal
   function applyVisit(score, usedDarts, isRest) {
-    //TODO safe data of legs for local stats integrate wirt stats bounded context
     const currentMatch = match.value;
     const currentLeg = leg.value;
 
     currentLeg.recordVisit({ score: score, usedDarts: usedDarts, isRest: isRest }); 
+    logCommand({ type: 'visit', score: Number(score), usedDarts, isRest: Boolean(isRest) });
 
     const events = currentLeg.pullDomainEvents();
 
@@ -332,9 +362,10 @@ const boardNumber = ref(null);        // tournament games: number of the board, 
         if (!currentMatch._isFinished) {
           console.log(currentMatch);
           leg.value = createLeg(currentMatch, leg.value.startingParticipant);
-        } else{ // TODO rout first to stats view of the match
+          logLegStart(currentMatch, leg.value);
+        } else{
           if (mode === "quick" || mode === "local"){
-            router.push('/'); 
+            finishedMatch.value = InsightController.prepareLocalMatch(localSetup, localCommands);
           } else if (mode == "online") {
             router.push('/dashboard'); 
           } else{
@@ -350,6 +381,11 @@ const boardNumber = ref(null);        // tournament games: number of the board, 
     }
 
     return events;
+  }
+
+  // quick / local: leave the game after the stats
+  function leaveGame() {
+    router.push('/');
   }
 
   // one place that changes the domain objects from a command (server sync replay + applied)
@@ -522,6 +558,7 @@ const boardNumber = ref(null);        // tournament games: number of the board, 
     if (!leg.value) return;
 
     leg.value.deleteLastVisit();
+    logCommand({ type: 'undo' });
     version.value++;
   }
 
@@ -531,6 +568,7 @@ const boardNumber = ref(null);        // tournament games: number of the board, 
     if (!leg.value) return;
     if (remote) return send({ type: 'switchPlayer' });
     leg.value.changeStartingParticipant();
+    logCommand({ type: 'switchPlayer' });
     version.value++;
   }
 
@@ -554,7 +592,9 @@ const boardNumber = ref(null);        // tournament games: number of the board, 
     submitRest,
     submitCheckout,
     undoVisit,
-    switchPlayer
+    switchPlayer,
+    finishedMatch,
+    leaveGame
   };
 
 

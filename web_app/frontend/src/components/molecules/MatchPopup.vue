@@ -105,6 +105,11 @@ export default {
       default: null
     },
 
+    matchData: {
+      type: Object,
+      default: null
+    },
+
     boardMode: {
       type: Boolean,
       default: false
@@ -122,6 +127,13 @@ export default {
   },
 
   watch: {
+    matchData: {
+      immediate: true,
+      handler(value) {
+        if (value) this.match = value;
+      }
+    },
+
     visible: {
       immediate: true,
       handler(isVisible) {
@@ -137,6 +149,7 @@ export default {
   methods: {
     // the first opening loads the match, after that the cache is used
     ensureLoaded() {
+      if (this.matchData) return;
       if (this.matchId === null || this.matchId === undefined) return;
       if (this.match?.matchId !== this.matchId) this.load();
     },

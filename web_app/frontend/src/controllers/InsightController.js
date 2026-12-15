@@ -1,4 +1,5 @@
 import { reactive } from 'vue';
+import { calculateGameStatistics, prepareGame } from 'domain-lib';
 
 /**
  * Get Data via Insight worker (frontend proxy) ans polish to ussage in view
@@ -17,12 +18,14 @@ import { reactive } from 'vue';
  *                    average3, average6, average9, average12, average15, average18, bestLeg }]
  *     matchAverages { [matchId]: { [participantId]: average } } (only games played in backend)
  *   mergeTournamentInsight(model, insight) -> merge data model to TournamentView datastructure
+ *   prepareLocalMatch(setup, commands) -> same model for local games direct from data of GameController
  *   loadTournamentAverage(id) -> number or null
  *   loadMatch(matchId, retries?) -> model for match  popup 
  *     { matchId, tournamentId, playedAt, modeLabel,
  *       header:   [{ participantId, name, score, winner }],
  *       sections: [{ title, columns, rows }]   Scoring, Averages, Darts/Leg, Averages/Leg, Checkouts/Leg
  *       legs:     [{ legNumber, players: [{ name, winner }], columns, rows }] }
+ *   loadTournamentAverage(id) -> number oder null
  *   loadWinRates(tournamentId?) -> { matches: { played, won, rate }, legs: { ... } } or null
  *   downloadExport() -> true/false (start download json file)
  */
@@ -323,6 +326,22 @@ function toMatchModel(api) {
 
 const matchCache = new Map();
 
+// local games get same workflow than remote, like Match-Details in worker
+function localMatchDetail(row) {
+  const game = prepareGame(row);
+  const stats = calculateGameStatistics(game);
+  return {
+    matchId: game.matchId,
+    tournamentId: game.tournamentId,
+    playedAt: game.playedAt,
+    gameMode: game.gameMode,
+    result: stats.result,
+    legOutcomes: stats.legOutcomes,
+    legs: stats.legs,
+    participants: stats.participants,
+  };
+}
+
 async function fetchMatch(matchId, retries) {
   for (let attempt = 0; ; attempt++) {
     try {
@@ -383,6 +402,24 @@ export const InsightController = {
   },
 
   // game Summary for match popup
+  prepareLocalMatch(setup, commands) {
+    return toMatchModel(
+      localMatchDetail({
+        matchId: 'local',
+        status: 'FINISHED',
+        playerAId: setup.participantA.playerId,
+        playerBId: setup.participantB.playerId,
+        payload: {
+          setup: { ...setup, matchId: 'local' },
+          commands: commands.map((command, index) => ({ seq: index + 1, command })),
+        },
+        playedAt: Date.now(),
+        tournamentId: null,
+        boardNumber: null,
+      }),
+    );
+  },
+
   async loadMatch(matchId, retries = 0) {
     if (!matchCache.has(matchId)) {
       const pending = fetchMatch(matchId, retries);
