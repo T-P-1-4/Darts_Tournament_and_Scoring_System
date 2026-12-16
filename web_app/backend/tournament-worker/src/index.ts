@@ -20,6 +20,7 @@ import { allMatches } from './view.js';
 function originAllowed(env: Env, request: Request): boolean {
   if (request.method === 'GET') return true;
   const origin = request.headers.get('origin');
+  if (!origin) return true;
   return !!origin && env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).includes(origin);
 }
 
