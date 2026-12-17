@@ -37,7 +37,7 @@
                 </p>
             </div>
 
-            <h3>Tournament Address*</h3>
+            <h3>Tournament Address</h3>
             <div class="actions">
                 <AddressInput v-model="address" />
             </div>

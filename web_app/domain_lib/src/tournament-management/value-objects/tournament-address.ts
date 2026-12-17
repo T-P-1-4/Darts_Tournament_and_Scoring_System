@@ -13,9 +13,6 @@ export class TournamentAddress {
     const street = input.street.trim();
     const houseNumber = input.houseNumber.trim();
     const city = input.city.trim();
-    if (!zipCode || !street || !houseNumber || !city) {
-      throw new Error('Address needs zip code, street, house number and city');
-    }
     return new TournamentAddress(zipCode, street, houseNumber, city);
   }
 
