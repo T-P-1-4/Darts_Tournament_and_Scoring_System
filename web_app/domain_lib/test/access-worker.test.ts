@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
  */
 
 const BASE_URL = (
-  process.env.BASE_URL ?? "https://access-worker.tp-studmail.workers.dev"
+  process.env.BASE_URL ?? "https://insight.darts-tournament-and-scoring-system.pages.dev/api/identity"
 ).replace(/\/$/, "");
 
 const UUID =
@@ -241,7 +241,7 @@ describe("Access Worker E2E", () => {
       const wrongMethod = await client.call("GET", "/register");
 
       assert.equal(unknown.status, 404);
-      assert.equal(wrongMethod.status, 404);
+      assert.equal(wrongMethod.status, 405); // path is known but only post not get 
     });
 
     test("should reject state-changing requests from foreign origins", async () => {
