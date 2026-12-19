@@ -16,7 +16,7 @@ binding = "TOURNAMENT_DB"
 database_name = "tournament-db"
 
 [vars]
-  ALLOWED_ORIGINS = "https://darts-tournament-and-scoring-system.pages.dev,https://identity.darts-tournament-and-scoring-system.pages.dev,https://game.darts-tournament-and-scoring-system.pages.dev,https://tournament.darts-tournament-and-scoring-system.pages.dev,https://insight.darts-tournament-and-scoring-system.pages.dev"
+  ALLOWED_ORIGINS = "https://darts-tournament-and-scoring-system.pages.dev,https://thesis-submission.darts-tournament-and-scoring-system.pages.dev"
 
 [observability]
 enabled = true
