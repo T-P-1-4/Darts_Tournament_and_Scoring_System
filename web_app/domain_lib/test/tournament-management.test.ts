@@ -1,4 +1,3 @@
-
 import { describe, test } from "node:test";
 import assert from 'node:assert/strict';
 
@@ -243,24 +242,25 @@ describe("Tournament-Management Tests", () => {
 
             const group = Group.create(1, [a!, b!, c!], config());
             const snapshot = group.toSnapshot();
-            // use restore to not check tournement function within group tests
-            snapshot.matches[0]!.status = TournamentMatchStatus.CLOSED;
-            snapshot.matches[0]!.result = {
-                winner: a!,
-                result: "2:0-(6:4)",
+            const close = (winner: ParticipantId, loser: ParticipantId, score: string) => {
+                const match = snapshot.matches.find(
+                    (m) =>
+                        [m.participantA, m.participantB].includes(winner) &&
+                        [m.participantA, m.participantB].includes(loser)
+                )!;
+
+                match.status = TournamentMatchStatus.CLOSED;
+                match.result = {
+                    winner,
+                    result: match.participantA === winner
+                        ? score
+                        : score.replace(/(\d+):(\d+)/g, "$2:$1"),
+                };
             };
 
-            snapshot.matches[1]!.status = TournamentMatchStatus.CLOSED;
-            snapshot.matches[1]!.result = {
-                winner: a!,
-                result: "2:1-(6:5)",
-            };
-
-            snapshot.matches[2]!.status = TournamentMatchStatus.CLOSED;
-            snapshot.matches[2]!.result = {
-                winner: b!,
-                result: "2:0-(6:2)",
-            };
+            close(a!, b!, "2:0-(6:4)");
+            close(a!, c!, "2:1-(6:5)");
+            close(b!, c!, "2:0-(6:2)");
 
             const completedGroup = Group.restore(snapshot);
 

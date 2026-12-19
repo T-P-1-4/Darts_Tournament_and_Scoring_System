@@ -10,15 +10,15 @@ import assert from "node:assert/strict";
  */
 
 const BASE_URL_ACCESS = (
-  process.env.BASE_URL_ACCESS ?? "https://tournament.darts-tournament-and-scoring-system.pages.dev/api/identity"
+  process.env.BASE_URL_ACCESS ?? "https://insight.darts-tournament-and-scoring-system.pages.dev/api/identity"
 ).replace(/\/$/, "");
 
 const BASE_URL_TOURNAMENT = (
-  process.env.BASE_URL_TOURNAMENT ?? "https://tournament.darts-tournament-and-scoring-system.pages.dev/api/tournaments"
+  process.env.BASE_URL_TOURNAMENT ?? "https://insight.darts-tournament-and-scoring-system.pages.dev/api/tournaments"
 ).replace(/\/$/, "");
 
 const BASE_URL_GAME = (
-  process.env.BASE_URL_GAME ?? "https://tournament.darts-tournament-and-scoring-system.pages.dev/api"
+  process.env.BASE_URL_GAME ?? "https://insight.darts-tournament-and-scoring-system.pages.dev/api"
 ).replace(/\/$/, "");
 
 const WS_BASE = BASE_URL_GAME.replace(/^http/, "ws");
