@@ -8,7 +8,7 @@ on:
       - game
       - tournament
       - insight
-      - thesis-sibmission
+      - thesis-submission
 
   workflow_dispatch:
 
