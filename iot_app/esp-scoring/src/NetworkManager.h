@@ -76,7 +76,7 @@ class NetworkManager {
 
   WifiStore& store_;
   DeviceConfig& config_;
-  const String& deviceId_;     // reference: the id is read from the MAC after static initialisation
+  const String& deviceId_;     // the id is read from the MAC after static initialisation
   WebServerT http_;
   DNSServer dns_;
   std::function<void()> onOnline_;

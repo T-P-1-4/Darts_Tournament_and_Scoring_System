@@ -1,7 +1,7 @@
 #pragma once
 #include "Platform.h"
 
-// Device identity settings: /config.json. (The WiFi networks live in  /wifi.json.)
+// Device identity settings: /config.json
 struct DeviceConfig {
   String token;      // shared secret between browser and this device
   String name;       // human readable, shown in the browser

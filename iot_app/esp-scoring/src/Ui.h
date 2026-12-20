@@ -17,8 +17,6 @@
 //   (no browser). Hold 0.7 s = open WiFi setup (hold again, 5 s after opening, closes it)
 //   Hold 6 s = factory reset (warning from 3 s, release = cancel)
 // Dart entry: 1. segment Miss, 1..20, Bull   2. multiplier Single / Double / Triple (Bull: Single / Double)
-//   Encoder: endless (Bull -> Miss -> 1). Poti: absolute position. Press = next / send, hold = cancel (or 15 s idle)
-//   The dart goes through the same input as a dart of the board or the browser
 class Ui {
  public:
   Ui(NetworkManager& net, ScoringServer& server, scoring::InputBuffer& buffer, DeviceConfig& config, WifiStore& wifi);

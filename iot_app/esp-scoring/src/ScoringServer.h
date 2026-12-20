@@ -8,8 +8,7 @@
 
 // WebSocket server (port 81) between browser and input buffer.
 //
-// Protocol v1, JSON text frames. Every message of the browser may carry a "requestId"
-// (string); the answer to it carries the same requestId.
+// Protocol v1, JSON text frames
 //
 //  ESP -> browser
 //    hello          { deviceId, name, model, version, protocol, authRequired }    on connect

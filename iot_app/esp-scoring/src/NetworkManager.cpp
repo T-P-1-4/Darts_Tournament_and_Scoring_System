@@ -199,7 +199,7 @@ void NetworkManager::startPortal() {
     WiFi.scanDelete();
     goOffline();
   }
-  // fill the network list BEFORE the access point exists
+  // fill the network list before the access point exists
   bool fresh = !scan_.empty() && millis() - scanDoneAt_ < kScanFreshMs;
   if (state_ != NetState::Online && !scanning_ && !fresh) prescan();
 

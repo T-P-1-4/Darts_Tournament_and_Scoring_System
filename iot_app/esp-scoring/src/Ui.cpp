@@ -138,7 +138,7 @@ uint16_t Ui::bufferTotal() const {
   return sum;
 }
 
-// Encoder: endless (Miss, 1..20, Bull, Miss, ... / Single, Double, Triple, Single, ...). Poti: absolute position
+// Encoder: endless (Miss, 1..20, Bull, Miss,...), Poti: absolute position
 void Ui::moveSelection(int rotation, int pot) {
   bool segment = mode_ == Mode::EntrySegment;
   int count = segment ? kSegmentCount : entryMultiplierCount();

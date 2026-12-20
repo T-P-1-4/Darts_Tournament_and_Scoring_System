@@ -1,11 +1,10 @@
 #pragma once
-// Hardware independent input buffer = the state machine from the plan.
+// Hardware independent input buffer, state machine
 //
 //   CLEAR -> INPUT_1 -> INPUT_2 -> INPUT_3     (submitInput)
 //   any state -> CLEAR                          (clearInputs)
 //
-// It does not know where an input comes from (board or browser) and it never
-// calculates a score. Compiles on the ESP and natively (unit tests).
+// It does not know where an input comes from (board or Aalec)
 
 #include <stdint.h>
 
@@ -32,7 +31,7 @@ class InputBuffer {
 
   SubmitResult submitInput(const Dart& dart);
 
-  // unconditional, valid in every state 
+  // valid in every state
   void clearInputs();
 
   // true when cleared or already CLEAR
@@ -51,7 +50,7 @@ class InputBuffer {
  private:
   Dart darts_[kCapacity];
   uint8_t count_ = 0;
-  uint32_t recordId_ = 0;  // id of the current / last recording, +1 when a new one starts
+  uint32_t recordId_ = 0;  // id of the current record, +1 when a new one starts
   uint32_t bootId_;
 };
 

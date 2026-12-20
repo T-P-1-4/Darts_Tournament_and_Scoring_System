@@ -8,7 +8,7 @@
 #define DEVICE_MODEL "wemos-d1-mini"
 #endif
 #ifndef SETUP_AP_PASSWORD
-#define SETUP_AP_PASSWORD "darts-setup"   // WPA2 password of the setup access point, 8-63 chars
+#define SETUP_AP_PASSWORD "darts-setup"   // WPA2 password of the setup access point
 #endif
 
 constexpr uint16_t kHttpPort = 80;               // setup page (access point) / status

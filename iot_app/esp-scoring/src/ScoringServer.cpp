@@ -112,7 +112,7 @@ void ScoringServer::handleText(uint8_t num, uint8_t* payload, size_t length) {
     bool force = doc["force"] | false;
     if (!force && doc["recordId"].is<uint32_t>()) {
       if (!buffer_.clearRecording(doc["recordId"].as<uint32_t>())) {
-        // the browser confirms a recording the ESP no longer / not yet holds: keep everything
+        // the browser confirms a recording the ESP no longer / not yet holds
         sendRejected(num, requestId, "stale_record");
         sendState(num, "");
         return;
@@ -161,7 +161,7 @@ void ScoringServer::handleAuth(uint8_t num, JsonDocument& doc, const String& req
   }
 
   failedAuth_ = 0;
-  // one controlling browser at a time: two browsers would both process the same recording
+  // one controlling browser at a time, two browsers would both process the same recording
   if (controller_ >= 0 && controller_ != static_cast<int8_t>(num)) {
     uint8_t old = static_cast<uint8_t>(controller_);
     controller_ = -1;

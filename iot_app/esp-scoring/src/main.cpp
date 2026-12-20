@@ -15,7 +15,7 @@
 // Order of events: WiFi first (known networks from /wifi.json, otherwise the setup access point),
 // then once connected, mDNS and the WebSocket server that the scoring interface in the browser connects to
 
-static String deviceId;   // read from the MAC in setup(), modules hold a reference to it
+static String deviceId;   // read from the MAC in setup()
 static DeviceConfig config;
 static WifiStore wifiStore;
 static scoring::InputBuffer buffer;
@@ -86,7 +86,7 @@ void loop() {
   mdnsUpdate();
   if (wsStarted) scoringServer.loop();
 
-  // darts of the automatic board, later with working E Dartboard
+  // darts of the AALeC, later with working E Dartboard
   scoring::Dart dart;
   if (dartboard.poll(dart)) scoringServer.onInput(dart, scoring::Source::Board);
 
