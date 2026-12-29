@@ -85,7 +85,7 @@ export interface HostedTournamentInfo {
   address: { zipCode: string; street: string; houseNumber: string; city: string } | null;
 }
 
-// get data of from player as host started tournaments
+// get data of player as host started tournaments
 export async function loadHostedTournamentInfos(env: Env, hostPlayerId: string): Promise<HostedTournamentInfo[]> {
   const { results } = await env.TOURNAMENT_DB.prepare(
     `SELECT data FROM ${TOURNAMENTS} WHERE host = ?1 ORDER BY created_at DESC`,

@@ -1,10 +1,12 @@
 
+// Cloudflare Worker Identity & Access
+
+// Uses the domain_lib and provides the D1 repository, PBKDF2 password hasher, 
+// HMAC session tokens and a Cloudflare Queue 
+
+// Other workers can read the token from the cookie and verify it with the same SESSION_SECRET via RPC
+ 
 /**
- * Cloudflare Worker – Bounded Context: Identity & Access
- *
- * Uses the domain_lib and provides the  D1 repository, PBKDF2 password hasher, 
- * HMAC session tokens and a Cloudflare Queue event publisher.
- *
  * Endpoints:
  *   POST   /register   { username, password }  -> 201 { playerId }
  *   POST   /login      { username, password }  -> 200 { playerId, roles } + session cookie
@@ -12,9 +14,6 @@
  *   GET    /me                                  -> 200 { loggedIn, playerId?, roles? }
  *   GET    /access?role=TOURNAMENT_HOST         -> 200 { allowed }  (without role: logged in?)
  *   DELETE /me                                  -> 204, deletes the own account
- *
- * Other workers can read the token from the cookie (or "Authorization: Bearer")
- * and verify it with the same SESSION_SECRET, or call GET /access.
  */
 
 import {
@@ -38,9 +37,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 const COOKIE_NAME = "session";
 const DEFAULT_TTL_SECONDS = 3600 * 4; // 4h
 
-//************************************************************************ */
 // encoding helpers
-//************************************************************************ */
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -64,12 +61,10 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
-//************************************************************************ */
 // PasswordHasher (PBKDF2) 
-//************************************************************************ */
 
 class Pbkdf2PasswordHasher {
-  // 100_000 is the maximum Cloudflare Workers allows for PBKDF2.
+  // 100_000 is the maximum Cloudflare Workers allows for PBKDF2
   constructor(iterations = 100_000) {
     this.iterations = iterations;
   }
@@ -110,9 +105,7 @@ class Pbkdf2PasswordHasher {
   }
 }
 
-//************************************************************************ */
 // SessionTokenService (HMAC-SHA256)
-//************************************************************************ */
 
 class HmacSessionTokenService {
   constructor(secret, ttlSeconds = DEFAULT_TTL_SECONDS) {
@@ -171,9 +164,7 @@ class HmacSessionTokenService {
   }
 }
 
-//************************************************************************ */
 // PlayerRepository (D1)
-//************************************************************************ */
 
 function toPlayer(row) {
   return Player.reconstitute({
@@ -249,9 +240,7 @@ class D1PlayerRepository {
   }
 }
 
-//************************************************************************ */
 // DomainEventPublisher (Cloudflare Queue)
-//************************************************************************ */
 
 class QueueEventPublisher {
   constructor(queue) {
@@ -276,9 +265,7 @@ class QueueEventPublisher {
   }
 }
 
-//************************************************************************ */
 // composition root 
-//************************************************************************ */
 
 const containers = new WeakMap();
 
@@ -305,9 +292,7 @@ function getServices(env) {
   return services;
 }
 
-//************************************************************************ */
-// HTTP helpers 
-//************************************************************************ */
+// HTTP helper
 
 function allowedOrigins(env) {
   return (env.ALLOWED_ORIGINS ?? "")
@@ -384,9 +369,7 @@ function errorResponse(err, cors) {
   );
 }
 
-//************************************************************************ */
 // routes 
-//************************************************************************ */
 
 async function register(request, services, cors) {
   const body = await readJson(request);
@@ -395,7 +378,7 @@ async function register(request, services, cors) {
     return json({ error: "username and password are required." }, 400, cors);
   }
 
-  // Validation errors of the domain are plain Errors, so check them up front.
+  // Validation errors of the domain are plain Errors
   try {
     Username.create(username);
     Password.assertValidPlain(password);
@@ -465,9 +448,7 @@ async function deleteAccount(request, env, services, cors) {
   return json(null, 204, cors, { "Set-Cookie": sessionCookie("", env, 0) });
 }
 
-//************************************************************************ */
 // worker
-//************************************************************************ */
 
 export default {
   async fetch(request, env) {
@@ -529,6 +510,8 @@ function readCookie(header, name) {
 let tokenService;
 const tokens = (env) => (tokenService ??= new HmacSessionTokenService(env.SESSION_SECRET));
  
+// RPC
+
 export class AccessRpc extends WorkerEntrypoint {
   // Cookie header of the original request -> { playerId } of the logged-in player, otherwise null
   async getSession(cookie) {

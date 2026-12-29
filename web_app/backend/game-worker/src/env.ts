@@ -23,25 +23,25 @@ export interface Env {
   CHALLENGE_ROOM: DurableObjectNamespace<ChallengeRoom>;
   ACCESS: AccessRpc;
   INSIGHT: InsightRpc;
-  MATCH_EVENTS: Queue<MatchMessage>;   // see [[queues.producers]] in wrangler.toml
-  ALLOWED_ORIGINS: string;   // comma separated, see [vars] in wrangler.toml
+  MATCH_EVENTS: Queue<MatchMessage>;  
+  ALLOWED_ORIGINS: string;   
 }
 
 // Replaces a deleted account in games, there is no such player in the access-worker
-export const DELETED_PLAYER_ID = '00000000-0000-4000-8000-000000000000';
+export const DELETED_PLAYER_ID = '00000000-0000-4000-8000-000000000000'; 
 export const DELETED_PLAYER_NAME = 'Deleted-Player';
 
 export const json = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-// Requests of browsers carry an Origin header: it has to be one of our own pages
+// Requests of browsers carry an Origin header, it has to be one of our own pages
 export function originAllowed(request: Request, env: Env): boolean {
   const origin = request.headers.get('Origin');
   if (!origin) return true;   // no browser cross-site request
   return env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).includes(origin);
 }
 
-// WebSocket handshakes carry the session cookie: only accept real upgrades from our own pages
+// WebSocket handshakes carry the session cookie, only accept real upgrades from our own pages
 export function rejectBadSocket(request: Request, env: Env): Response | null {
   if (request.headers.get('Upgrade') !== 'websocket') {
     return new Response('Expected WebSocket', { status: 426 });

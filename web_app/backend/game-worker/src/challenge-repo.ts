@@ -42,7 +42,7 @@ export class D1ChallengeRepository implements ChallengeRepository {
     return results.map(toAggregate);
   }
 
-  // atomic: only one of two simultaneous accepts gets `true`
+  // atomic: only one of two simultaneous accepts gets true
   async close(id: ChallengeId): Promise<boolean> {
     const result = await this.db.prepare('DELETE FROM challenges WHERE challenge_id = ?1').bind(id).run();
     return result.meta.changes === 1;

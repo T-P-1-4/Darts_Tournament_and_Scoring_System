@@ -31,7 +31,7 @@ export interface MatchSetup {
   tournament?: { tournamentId: string; boardId: string; boardNumber: number };
 }
 
-// the GameController reads these directly; replace with getters if the domain objects have them
+// the GameController reads these directly
 type Internals = { _legOutcomes: unknown[]; _config: MatchConfig; _isFinished: boolean };
 const inner = (m: Match) => m as unknown as Internals;
 
@@ -43,7 +43,7 @@ const toParticipant = (p: ParticipantDto) =>
   });
 
 
- // Same logic as buildMatch / createLeg / applyVisit in the GameController
+ // Same logic as buildMatch / createLeg / applyVisit in the GameController fot local games
 export class MatchSession {
   readonly match: Match;
   leg: Leg;
@@ -66,7 +66,7 @@ export class MatchSession {
     return inner(this.match)._isFinished;
   }
 
-  // Throws if the input is illegal (state stays as it was). Returns the leg's domain events
+  // Throws if the input is illegal (state stays as it was) and returns the legs domain events
   apply(command: Command) {
     if (this.isFinished) throw new Error('Match is already Finbished.');
 

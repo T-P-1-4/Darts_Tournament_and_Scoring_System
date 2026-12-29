@@ -3,15 +3,17 @@ import type { MatchScheduled } from 'domain-lib';
 import { DELETED_PLAYER_ID, DELETED_PLAYER_NAME, rejectBadSocket, type Env, type MatchMessage } from './env';
 import { MatchSession, type Command, type MatchSetup } from './match-session';
 
-//   WS /api/games/:matchId/ws      one route for challenge games and (later) tournament games
-//                                  tournament games: the board device connects with ?boardId and enters for both players
-//
-//   client -> server  { type: 'command', requestId, command }
-//                     { type: 'cancel', requestId }              any player, whether on turn or not
-//   server -> client  { type: 'sync', matchId, config, participantA, participantB, you, commands }
-//                     { type: 'applied', seq, command, requestId? }
-//                     { type: 'rejected', requestId, reason }
-//                     { type: 'cancelled', by, requestId? }     either player cancelled: the match is deleted, to both
+/**
+ *   WS /api/games/:matchId/ws      one route for challenge games and (later) tournament games
+ *                                  tournament games: the board device connects with ?boardId and enters for both players
+ *
+ *   client -> server  { type: 'command', requestId, command }
+ *                     { type: 'cancel', requestId }              any player, whether on turn or not
+ *   server -> client  { type: 'sync', matchId, config, participantA, participantB, you, commands }
+ *                     { type: 'applied', seq, command, requestId? }
+ *                     { type: 'rejected', requestId, reason }
+ *                     { type: 'cancelled', by, requestId? }     either player cancelled: the match is deleted, to both
+*/
 
 export async function connectToGame(
   request: Request,
@@ -39,7 +41,7 @@ const MAX_ONLINE_GAMES = 20;   // finished online games kept per challenger (pla
 
 
 // One instance per match, the source of truth is the command log in the Durable Objects
-// own storage. D1 gets a copy of the match (as JSON) at the start and after every leg.
+// own storage, D1 gets a copy of the match (as JSON) at the start and after every leg
 export class GameRoom extends DurableObject<Env> {
   private setup?: MatchSetup;
   private session?: MatchSession;
@@ -104,12 +106,12 @@ export class GameRoom extends DurableObject<Env> {
     }
   }
 
-  // Called by pruneOldGames (RPC): the D1 row is already deleted, this empties the object itself
+  // Called by pruneOldGames (RPC), the D1 row is already deleted, this empties the object itself
   async purge(): Promise<void> {
     await this.wipe('deleted');
   }
 
-  // the account of a player was deleted, the player is replaced by the "deleted player".
+  // the account of a player was deleted, the player is replaced by the "deleted player"
   async anonymize(matchId: string, playerId: string): Promise<void> {
     const { setup } = this;
     if (!setup) {   // only a row without its object is left
@@ -135,7 +137,7 @@ export class GameRoom extends DurableObject<Env> {
       }
     }
 
-    // build the session first: a setup that is rejected here must not end up in the storage of the object
+    // build the session first, a setup that is rejected here must not end up in the storage of the object
     const session = new MatchSession(next);
     for (const { command } of this.commands) session.apply(command);
 
@@ -347,7 +349,7 @@ export class GameRoom extends DurableObject<Env> {
     await this.env.DB.prepare('DELETE FROM games WHERE match_id = ?1').bind(this.setup!.matchId).run();
   }
 
-  // Tournament games: the first input starts the match, the last leg finishes it.
+  // Tournament games: the first input starts the match, the last leg finishes it
   // Both go to the tournament-worker through the queue match-events (never throws, the input is already stored)
 
   private async notifyTournament(seq: number): Promise<void> {
@@ -429,7 +431,7 @@ export class GameRoom extends DurableObject<Env> {
   }
 }
 
-// Called by the tournament-worker (service binding GAME, entrypoint GameRpc)
+// Called by the tournament-worker 
 export class GameRpc extends WorkerEntrypoint<Env> {
   // MatchScheduled: creates the game of the match for its board
   async createTournamentMatch(event: MatchScheduled): Promise<void> {
@@ -454,7 +456,7 @@ export class GameRpc extends WorkerEntrypoint<Env> {
     await this.env.GAME_ROOM.get(this.env.GAME_ROOM.idFromName(matchId)).cancelByTournament();
   }
 
-  // The tournament was deleted: all its games (running or finished) are removed, in the Durable Objects and in D1.
+  // The tournament was deleted: all its games (running or finished) are removed, in the Durable Objects and in D1
   async deleteTournamentGames(tournamentId: string): Promise<void> {
     const { results } = await this.env.DB.prepare('SELECT match_id FROM games WHERE tournament_id = ?1')
       .bind(tournamentId)
@@ -466,7 +468,7 @@ export class GameRpc extends WorkerEntrypoint<Env> {
     await this.env.DB.prepare('DELETE FROM games WHERE tournament_id = ?1').bind(tournamentId).run();
   }
 
-  // The account of a player was deleted (PlayerDeleted, forwarded by the tournament-worker)
+  // The account of a player was deleted 
   async deletePlayer(playerId: string): Promise<void> {
     await this.env.DB.prepare('DELETE FROM challenges WHERE challenger_id = ?1').bind(playerId).run();
 

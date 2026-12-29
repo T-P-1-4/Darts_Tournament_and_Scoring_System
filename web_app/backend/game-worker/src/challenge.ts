@@ -4,15 +4,17 @@ import { D1ChallengeRepository } from './challenge-repo';
 import { json, rejectBadSocket, type Env } from './env';
 import type { MatchSetup } from './match-session';
 
-const CHALLENGE_TTL_MS = 60 * 60 * 1000;
+const CHALLENGE_TTL_MS = 60 * 60 * 1000; // max challange time 
 const ID = '[0-9a-f-]{36}';
 
-//   GET    /api/challenges               lobby (without my own challenges)
-//   POST   /api/challenges               create
-//   POST   /api/challenges/:id/accept    -> { matchId }
-//   DELETE /api/challenges/:id           cancel (challenger only)
-//   WS     /api/challenges/:id/ws        challenger waits for { type: 'accepted', matchId }
-
+/**
+ * Endpoints:
+ *   GET    /api/challenges               lobby (without my own challenges)
+ *   POST   /api/challenges               create
+ *   POST   /api/challenges/:id/accept    -> { matchId }
+ *   DELETE /api/challenges/:id           cancel (challenger only)
+ *   WS     /api/challenges/:id/ws        challenger waits for { type: 'accepted', matchId }
+*/
 export async function handleChallenges(
   request: Request,
   env: Env,
@@ -55,14 +57,14 @@ async function list(env: Env, repo: D1ChallengeRepository, me: string): Promise<
   );
 }
 
-// values of Config.vue - the server never trusts the client
+// values of Config, the server never trusts the client
 const START_MODES = ['SI', 'DI', 'MI'];
 const END_MODES = ['SO', 'DO', 'MO'];
 const START_SCORES = [201, 301, 401, 501, 601, 701, 801, 901, 1001];
 const isBestOf = (n: unknown): boolean =>
   Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 99 && (n as number) % 2 === 1;
 
-// same format as buildConfig() in the GameController 
+// same format aslocal game,  buildConfig() in the GameController
 function toGameMode(b: any): string {
   if (
     !b ||
@@ -149,13 +151,13 @@ export function deleteStaleChallenges(env: Env): Promise<unknown> {
     .run();
 }
 
-// Push channel for the waiting challenger (one instance per challengeId).
+// Push channel for the waiting challenger (one instance per challengeId)
 export class ChallengeRoom extends DurableObject<Env> {
   async fetch(): Promise<Response> {
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
 
-    // accepted before the challenger's socket was open
+    // accepted before the challengers socket was open
     const matchId = await this.ctx.storage.get<string>('matchId');
     if (matchId) pair[1].send(JSON.stringify({ type: 'accepted', matchId }));
 

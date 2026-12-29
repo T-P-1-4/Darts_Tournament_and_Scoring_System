@@ -44,7 +44,7 @@ const settingsFrom = (b: any, base: TournamentSettings): TournamentSettings =>
     useReferee: b.useReferee ?? base.useReferee,
   });
 
-// logged in player, the name of the participant is the username from the access-worker
+// logged in player, the name of the participant is the username from the access-worker, deleted players get dummy name
 async function selfParticipant(c: Ctx): Promise<TournamentParticipant> {
   const playerId = need(c);
   const usernames = await c.env.ACCESS.getUsernames([playerId]);
@@ -63,7 +63,6 @@ async function run(
 }
 
 // max participants belong to the details, the settings are only written if they really changed
-// (while running the domain only allows the KO settings, so unchanged settings must not be sent)
 function applySettings(t: Tournament, host: PlayerId, b: any): void {
   if (b.maxParticipants !== undefined) t.updateDetails(host, { maxParticipants: b.maxParticipants });
   const next = settingsFrom(b, t.settings);
@@ -82,8 +81,7 @@ const lifecycle: Record<string, (t: Tournament, host: PlayerId) => void> = {
 type Handler = (c: Ctx) => Promise<Response>;
 
 export const routes: [string, RegExp, Handler][] = [
-  // the frontend creates the id, the creator becomes the host (only the last 2 tournaments of a host are kept,
-  // the games of the older ones are deleted in the game-worker)
+  // the frontend creates the id, the creator becomes the host (only the last 2 tournaments of a host are kept)
   ['POST', /^\/tournaments$/, async (c) => {
     const host = need(c);
     const b = await body(c);
@@ -165,7 +163,7 @@ export const routes: [string, RegExp, Handler][] = [
     }, undefined, 201);
   }],
 
-  // registration: removed, running: all open matches are lost (domain)
+  // registration: removed, running: all open matches are lost
   ['DELETE', /^\/tournaments\/([^/]+)\/participants\/([^/]+)$/, (c) => {
     const actor = need(c);
     return run(c, (t) => t.removeParticipant(actor, ParticipantId.create(c.params[1] as string)));
@@ -202,7 +200,7 @@ export const routes: [string, RegExp, Handler][] = [
     return run(c, (t) => t.removeBoard(host, BoardId.create(c.params[1] as string)));
   }],
 
-  // host send the scheduled matches to the game-worker again (e.g. after a failed call)
+  // host send the scheduled matches to the game-worker again 
   ['POST', /^\/tournaments\/([^/]+)\/resync$/, async (c) => {
     const host = need(c);
     const t = await load(c.env, c.params[0] as string);

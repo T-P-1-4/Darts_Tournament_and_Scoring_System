@@ -5,12 +5,11 @@ import { calculatePlayerStatistics } from "domain-lib";
 import { loadGamesOfPlayers } from "./store.js";
 
 export interface Env {
-  // Access worker (service binding): only getSession is used
+  // Access worker (service binding)
   ACCESS: { getSession(cookie: string | null): Promise<{ playerId: string } | null> };
   // Databases of game- and tournament-worker (read only, see store.ts)
   GAME_DB: D1Database;
   TOURNAMENT_DB: D1Database;
-  // Comma separated list
   ALLOWED_ORIGINS: string;
 }
 
@@ -41,7 +40,7 @@ export default {
   },
 };
 
-// Rpc class for worker bindings
+// RPC class for worker bindings
 const MAX_PLAYERS = 50; 
 const CACHE_MS = 2 * 60 * 1000; 
 

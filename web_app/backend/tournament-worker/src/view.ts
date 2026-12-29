@@ -1,4 +1,4 @@
-// What the api answers: the tournament for everybody (the host gets more) and the board of a device.
+// What the api answers: the tournament for everybody (the host gets more) and the board of a device
 import {
   type BoardId,
   type ParticipantId,

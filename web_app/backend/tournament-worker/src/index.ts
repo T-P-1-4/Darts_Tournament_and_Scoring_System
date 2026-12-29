@@ -1,9 +1,6 @@
 // Tournament worker: REST api for tournaments, the state is one JSON snapshot per tournament in D1
-//  The games are played in the game-worker.
-//   index.ts   entry point: fetch (origin, session, routing) and queue (results of the games)
-//   routes.ts  the routes of the api
-//   view.ts    what the api answers
-//   store.ts   bindings, errors, D1 and calls to the game-worker
+// The games are played in the game-worker
+
 import {
   MatchResult,
   ParticipantId,

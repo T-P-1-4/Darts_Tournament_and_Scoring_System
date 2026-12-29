@@ -1,4 +1,4 @@
-// Bindings, errors and storage of the tournament worker
+// Bindings and storage of the tournament worker
 // D1 (one JSON snapshot per tournament) and the calls to the other workers
 import { type PlayerId, Tournament, type TournamentEvent } from 'domain-lib';
 
@@ -10,7 +10,7 @@ export interface AccessRpc {
   getUsernames(playerIds: string[]): Promise<Record<string, string>>;
 }
 
-// new methods of the game-worker, create the game of a scheduled match / cancel it
+// methods of the game-worker, create the game of a scheduled match / cancel it
 export interface GameRpc {
   createTournamentMatch(event: Extract<TournamentEvent, { type: 'MatchScheduled' }>): Promise<void>;
   cancelTournamentMatch(matchId: string): Promise<void>;
@@ -22,7 +22,7 @@ export interface Env {
   DB: D1Database;
   ACCESS: Fetcher & AccessRpc;
   GAME: Fetcher & GameRpc;
-  ALLOWED_ORIGINS: string; // comma separated
+  ALLOWED_ORIGINS: string;
 }
 
 // the game-worker sends these through the queue match-events 

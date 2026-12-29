@@ -40,7 +40,7 @@ function matchSummary(game: GameData, stats: GameStatistics) {
       average: p.report.summary.average,
       sets: p.report.totals.setsWon,
       legs: p.report.totals.legsWon,
-      summary: p.report.summary, // inkl. 3DA-18DA für Verlaufs-Charts
+      summary: p.report.summary, // with 3DA-18DA for Chart in Dashboard
     })),
   };
 }
