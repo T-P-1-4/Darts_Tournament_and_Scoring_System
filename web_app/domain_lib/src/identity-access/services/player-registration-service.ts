@@ -8,9 +8,7 @@ import { PasswordHasher } from "../ports/password-hasher.js";
 import { Password } from "../value-objects/password.js";
 import { Username } from "../value-objects/username.js";
 
-/**
- * Ensures that a username is unique in the system.
- */
+// Ensures that a username is unique in the system
 export class PlayerRegistrationService {
   constructor(
     private readonly players: PlayerRepository,

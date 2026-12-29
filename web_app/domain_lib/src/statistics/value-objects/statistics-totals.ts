@@ -12,16 +12,11 @@ export interface StatisticsTotals {
   dartsThrown: number;
   pointsScored: number;
  
-  // points per visit index 0 = 1. Visit ... 5 = 6. Visit
-  pointsByVisit: number[];
-  // darts of visit same index 
-  dartsByVisit: number[];
  
-  // darts used in won legs
-  dartsInWonLegs: number;
-  // least amount on used darts for a leg win
-  bestLegDarts: number | null;
- 
+  pointsByVisit: number[];  // points per visit index 0 = 1. Visit ... 5 = 6. Visit
+  dartsByVisit: number[];   // darts of visit same index 
+  dartsInWonLegs: number;  // darts used in won legs
+  bestLegDarts: number | null; // least amount on used darts for a leg win
   highestVisit: number;
   highestCheckout: number;
  
@@ -34,7 +29,6 @@ export interface StatisticsTotals {
   scores40To59: number;
   scores20To39: number;
   scoresBelow20: number;
- 
   busts: number;
  
   // Highlights

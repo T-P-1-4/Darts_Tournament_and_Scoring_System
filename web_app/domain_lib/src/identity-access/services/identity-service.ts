@@ -11,10 +11,7 @@ export class InvalidCredentialsError extends Error {
   }
 }
 
-/**
- * Login and session checks. authenticate()/getRoles()/hasAnyRole() are what
- * other pages and sub-domain APIs call to find out whether a user is logged in.
- */
+// Login and session checks  
 export class IdentityService {
   private dummyHash: Promise<string> | null = null;
 
@@ -24,7 +21,7 @@ export class IdentityService {
     private readonly tokens: SessionTokenService
   ) { }
 
-  /** Returns a signed token to be stored in an HttpOnly cookie. */
+  // Returns a signed token to be stored in an HttpOnly cookie 
   public async login(usernameRaw: string, plain: string): Promise<string> {
     let username: Username;
     try {

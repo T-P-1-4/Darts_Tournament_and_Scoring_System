@@ -3,12 +3,10 @@ import assert from "node:assert/strict";
 import { MatchSession } from "../../backend/game-worker/src/match-session.ts";
 import type { Command } from "../../backend/game-worker/src/match-session.ts";
 
-/**
- * End-to-end test against the DEPLOYED app (Pages proxy -> access-worker + game-worker).
- * Creates two throw-away accounts and a challenge, cancels it and deletes everything again.
- * Register / login / delete are only set-up and clean-up here, they are covered by the access test.
- *
- */
+// End-to-end test against the DEPLOYED app (Pages proxy -> access-worker + game-worker)
+// Creates two throw-away accounts and a challenge, cancels it and deletes everything again
+// Register / login / delete are only set-up and clean-up here, they are covered by the access test
+
 
 const BASE_URL_ACCESS = (
   process.env.BASE_URL_ACCESS ?? "https://insight.darts-tournament-and-scoring-system.pages.dev/api/identity"
@@ -301,7 +299,7 @@ describe("Game Worker E2E", () => {
   });
 
   describe("Online Game Tests", () => {
-    // Best of 3 sets, best of 3 legs from 201: short legs, but sets and legs are really counted.
+    // Best of 3 sets, best of 3 legs from 201: short legs, but sets and legs are really counted
     // Planned course (leg: starter -> winner), legs are started alternately over the whole match:
     //   set 1:  1 alice -> alice,  2 bob -> alice                      sets 1:0
     //   set 2:  3 alice -> bob,    4 bob -> alice,   5 alice -> bob    sets 1:1

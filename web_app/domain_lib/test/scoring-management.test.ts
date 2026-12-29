@@ -1,6 +1,5 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-
 import {
     Leg,
     ScoringRuleService,
@@ -12,7 +11,6 @@ import {
 
 
 } from "../dist/index.js";
-
 
 
 const SISO = "BO5 Sets-BO3 Legs-SISO-501";

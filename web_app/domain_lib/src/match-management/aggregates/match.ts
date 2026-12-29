@@ -4,18 +4,14 @@ import {
   BoardId,
   TournamentId
 } from "../../shared/index.js";
-
 import { Participant } from "../entities/participant.js";
 import { MatchConfig } from "../../shared/value-objects/match-config.js";
 import { MatchStatus } from "../value-objects/match-status.js";
 import { MatchResult } from "../../shared/value-objects/match-result.js";
 import { LegOutcome } from "../../shared/value-objects/leg-outcome.js";
-
 import type { LegOutcomeData } from "../contracts/leg-outcome-data.js";
-// Import of domain Events
 import type { MatchStarted } from "../events/match-started.ts";
 import type { MatchFinished } from "../events/match-finished.ts";
-//import type { ChallengeAccepted } from "../events/challenge-accepted.js";
 
 export type MatchDomainEvent = MatchStarted | MatchFinished;
 
@@ -50,11 +46,7 @@ export class Match {
     this.domainEvents.push(event);
   }
 
-  /**
-   * create a new Match
-   *
-   * MatchId will created seperatly not within this aggregate
-   */
+  // create a new Match, MatchId will created seperatly 
   static create(params: {
     matchId: MatchId;
     tournamentId?: TournamentId | null;
@@ -113,20 +105,15 @@ export class Match {
 
   // Config
 
-  /**
-   * Only Change Config while Game in building (LOBBY status)
-   */
+  //Only Change Config while Game in building (LOBBY status)
   setConfig(config: MatchConfig): void {
     this.ensureLobby();
-
     this.config = config;
   }
 
   // Board
 
-  /**
-   * add a board while LOBBY status
-   */
+  // add a board while LOBBY status
   addBoard(boardId: BoardId): void {
     this.ensureLobby();
 
@@ -137,9 +124,7 @@ export class Match {
     this.boardIds.push(boardId);
   }
 
-  /**
-   * remove a board while Status is LOBBY
-   */
+  // remove a board while Status is LOBBY
   removeBoard(boardId: BoardId): void {
     this.ensureLobby();
 
@@ -154,9 +139,7 @@ export class Match {
 
   // Match lifecycle
 
-  /**
-   * start the match
-   */
+  // start the match
   start(): void {
     this.ensureLobby();
     this.status = MatchStatus.RUNNING;
@@ -171,10 +154,7 @@ export class Match {
 
   // Leg results
 
-  /**
-   * result of an ended Leg
-   * create own value object out of Data from Leg Context
-   */
+  // result of an ended Leg, own value object out of Data from Leg Context
   recordLegOutcome(data: LegOutcomeData): void {
     this.ensureRunning();
 
@@ -250,7 +230,6 @@ export class Match {
       );
 
       const legsToWin = this.config.legsToWin;
-
       if (winsA >= legsToWin) {
         this.finish(
           this.participantA.participantId,

@@ -8,7 +8,7 @@ import type { ChallengeCancelled } from "../events/challenge-cancelled.ts";
 
 export type ChallengeDomainEvent = ChallengeAccepted | ChallengeCancelled;
 
-/** Plain, JSON-safe representation used by repositories. */
+// Plain, JSON-safe representation used by repositories
 export interface ChallengeSnapshot {
   challengeId: string;
   challengerId: string;
@@ -16,14 +16,9 @@ export interface ChallengeSnapshot {
   status: ChallengeStatus;
 }
 
-/**
- * Aggregate Root: a public challenge to a game. Anyone with an account can accept it,
- * it can not be declined (only cancelled by the challenger).
- *
- * Local games are modelled as a challenge that the challenger accepts himself,
- * therefore accept() does NOT forbid acceptor === challenger. Online games must
- * reject that in the application service (see accept-challenge flow).
- */
+ // Aggregate Root: a public challenge to a game, anyone with an account can accept it
+ // It can be cancelled by the challenger
+ 
 export class Challenge {
   private _domainEvents: ChallengeDomainEvent[] = [];
  
@@ -47,7 +42,7 @@ export class Challenge {
     );
   }
  
-  /** Rebuilds the aggregate from storage. Records no events. */
+  // Rebuilds the aggregate from storage, Records no events
   static restore(snapshot: ChallengeSnapshot): Challenge {
     return new Challenge(
       ChallengeId.create(snapshot.challengeId),

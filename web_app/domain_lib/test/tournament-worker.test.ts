@@ -1,13 +1,12 @@
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 
-/**
- * End-to-end test against the DEPLOYED app (Pages proxy -> access-worker + tournament-worker + game-worker).
- * One tournament with group stage and KO stage: 8 participants (4 accounts, 4 guests), one of them is
- * removed during the group stage, 6 advance, then the tournament is finished. Every match is played
- * the board device of the tournament enters the visits in the game-worker, the result comes back to the
- * tournament-worker through the queue match-events. A second tournament is cancelled.
- */
+// End-to-end test against the DEPLOYED app (Pages proxy -> access-worker + tournament-worker + game-worker)
+// One tournament with group stage and KO stage: 8 participants (4 accounts, 4 guests), one of them is
+// removed during the group stage, 6 advance, then the tournament is finished
+// Every match is played, the board device of the tournament enters the visits in the game-worker, the result comes back to the
+// tournament-worker through the queue match-events. A second tournament is cancelled
+
 
 const BASE_URL_ACCESS = (
   process.env.BASE_URL_ACCESS ?? "https://insight.darts-tournament-and-scoring-system.pages.dev/api/identity"
@@ -57,7 +56,7 @@ class Client {
     try {
       data = text ? (JSON.parse(text) as ApiData) : null;
     } catch {
-      data = { raw: text.slice(0, 300) }; 
+      data = { raw: text.slice(0, 300) };
     }
 
     const setCookie = response.headers.getSetCookie().find((c) => c.startsWith("session="));
@@ -67,7 +66,7 @@ class Client {
   }
 }
 
-/** WebSocket of the board device: collects the messages, `command` sends a command and waits for the answer. */
+// WebSocket of the board device: collects the messages, `command` sends a command and waits for the answer
 class GameSocket {
   static all: GameSocket[] = [];
 
@@ -214,18 +213,10 @@ async function playMatch(match: any) {
 
   try {
     const sync = await socket.waitFor((m) => m.type === "sync");
-
-    // console.log("INITIAL SYNC MESSAGE:", JSON.stringify(sync, null, 2));
-
     assert.equal(sync.you, null, "the board device enters for both players");
     assert.equal(sync.tournamentId, MAIN);
-
-    // console.log("INPUT SEQUENCE:", winner, JSON.stringify(INPUTS[winner]));
-
     for (const input of INPUTS[winner]) {
       const answer = await socket.command(input);
-
-      // console.log("COMMAND RESULT:", JSON.stringify(answer, null, 2));
 
       if (answer.type !== "applied") {
         throw new Error(
@@ -243,7 +234,7 @@ async function playMatch(match: any) {
 }
 
 async function playAll(): Promise<any> {
-  for (;;) {
+  for (; ;) {
     const current = await view();
 
     const allMatches = matchesOf(current);
@@ -276,29 +267,14 @@ async function playAll(): Promise<any> {
 
     // all current available games
     for (const match of open) {
-      // console.log("PLAYING MATCH:", match.matchId);
-
       await playMatch(match);
-
       played.add(match.matchId);
-
-      // console.log("GAME FINISHED:", match.matchId);
     }
 
     // wait on response of tournament-worker
     await until(async () => {
       const updated = await view();
       const now = matchesOf(updated);
-
-      /* console.log(
-        "TOURNAMENT PROGRESS:",
-        now.map((m) => ({
-          id: m.matchId,
-          status: m.status,
-          board: m.boardNumber
-        }))
-      );*/
-
       return open.every(
         (m) =>
           now.find((x) => x.matchId === m.matchId)?.status === "CLOSED"

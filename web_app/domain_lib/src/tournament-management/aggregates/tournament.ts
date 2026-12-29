@@ -116,7 +116,7 @@ export class Tournament {
 
   //  Host Functions (Register) 
 
-  // Registration: everything can be changed. While running only the KO settings can be changed,
+  // Registration: everything can be changed, wwhile running only the KO settings can be changed
   // and only between the end of the group stage and the first KO draw
   updateSettings(actor: PlayerId, settings: TournamentSettings): void {
     this.assertHost(actor);
@@ -167,7 +167,7 @@ export class Tournament {
     this._maxParticipants = maxParticipants;
   }
 
-  // Everyone can join a tournament while the registration is open (not even registered players)
+  // Everyone can join a tournament while the registration is open 
   // After the start only the host can add a participant, and only while the group stage is running:
   // the participant joins the smallest group and plays against all of its members
   addParticipant(actor: PlayerId, participant: TournamentParticipant): void {
@@ -240,7 +240,7 @@ export class Tournament {
     if (this._status === TournamentStatus.RUNNING) this.scheduleMatches();
   }
 
-  // A device (e.g. tablet) asks to join as a board with a typed in number, the host has to accept it
+  // A device asks to join as a board with a typed in number, the host has to accept it
   requestBoard(boardId: BoardId, number: number): void {
     this.assertStatus(TournamentStatus.REGISTRATION, TournamentStatus.RUNNING);
     this.assertBoardFree(boardId, number);
@@ -277,9 +277,7 @@ export class Tournament {
     if (this._status === TournamentStatus.RUNNING) this.scheduleMatches();
   }
 
-
-
-  // The host sets or corrects the winner. Only the tournament is changed,
+  // The host sets or corrects the winner, only the tournament is changed,
   // the game in the match management stays untouched
   setMatchWinner(actor: PlayerId, matchId: MatchId, winner: ParticipantId): void {
     this.assertStatus(TournamentStatus.RUNNING);
@@ -352,8 +350,8 @@ export class Tournament {
     this.scheduleMatches();
   }
 
-  // The first KO draw after the group stage is started by the host (after checking the tables and settings
-  // Every following round is drawn automatically, see setMatchResult.
+  // The first KO draw after the group stage is started by the host 
+  // Every following round is drawn automatically
   startKnockoutStage(actor: PlayerId): void {
     this.assertHost(actor);
     this.assertStatus(TournamentStatus.RUNNING);
@@ -481,7 +479,8 @@ export class Tournament {
     };
   }
 
-  // ---------- Knockout stage ----------
+
+  //Knockout stage
 
   // Group stage is over, KO stage is part of the format but not drawn yet
   private isKnockoutPending(): boolean {
@@ -511,7 +510,7 @@ export class Tournament {
 
   // KO stage: winner 1st, everybody eliminated in the same round shares a place
   // (final 2nd, semifinal 3rd, quarterfinal 5th, ...). Players without KO place follow
-  // in the order of the group tables: all group winners, then all runners-up and so on.
+  // in the order of the group tables, all group winners, then all runners-up and so on.
   private computeStandings(): Map<ParticipantId, number> {
     const places = new Map<ParticipantId, number>();
 

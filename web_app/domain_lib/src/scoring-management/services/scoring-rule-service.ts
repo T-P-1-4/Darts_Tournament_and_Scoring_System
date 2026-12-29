@@ -36,21 +36,13 @@ export class ScoringRuleService {
   static readonly masterBogeyNumbers = this.calculateBogeyNumbers(this.threeDartScoresWithMaster);
 
 
-  /**
-   * Calculates remainingScore after a score was hit
-   * returns null if not valid
-   *
-   * @param config 
-   * @param score score or rest score if isRest is true
-   * @param currentRest current rest of player
-   * @param isRest true if rest mode is on
-   */
+  // Calculates remainingScore after a score was hit, returns null if not valid
   public static calculateRemainingScore(
-    config: MatchConfig,
-    score: number,
-    currentRest: number,
-    usedDarts: number,
-    isRest = false
+    config: MatchConfig,    // config of the game 
+    score: number,          // score or rest score if isRest is true
+    currentRest: number,    // current rest of player
+    usedDarts: number,      // number of used darts
+    isRest = false          // true if rest mode is on
   ): number | null {
     const thrownScore = isRest
       ? currentRest - score
@@ -72,9 +64,7 @@ export class ScoringRuleService {
     return remainingScore;
   }
 
-  /**
-   * checks if Score is Valid
-   */
+  // checks if Score is Valid
   private static isScoreValid(
     config: MatchConfig,
     score: number,
@@ -476,4 +466,3 @@ export class ScoringRuleService {
   }
 
 }
-

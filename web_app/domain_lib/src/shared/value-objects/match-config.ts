@@ -6,10 +6,7 @@ export class MatchConfig {
     public readonly setsToWin: number
   ) {}
 
-  /**
-   * Creates a new Match Configuration out of a String 
-   * @params String requireed form 'BO5 Sets-BO3 Legs-SIDO-501',
-   */
+  // Creates a new Match Configuration out of a String e.g.: 'BO5 Sets-BO3 Legs-SIDO-501'
   static create(params: {
     gameMode: string;
   }): MatchConfig {
@@ -48,7 +45,7 @@ export class MatchConfig {
   }
 
   static readValueLegsToWin(gameMode : String ): number{
-    // exmample game mode: 'BO5 Sets-BO3 Legs-SIDO-501';
+    // exmample game mode: 'BO5 Sets-BO3 Legs-SIDO-501'
     var info = gameMode.split("-")[1];
     info = info.replace("Legs", "").replace("BO", "").replace(" ", "").replace("-","");
     return Math.ceil(Number(info) / 2);
@@ -56,7 +53,7 @@ export class MatchConfig {
   }
 
   static readValueSetsToWin(gameMode : String ): number{
-    // exmample game mode: 'BO5 Sets-BO3 Legs-SIDO-501';
+    // exmample game mode: 'BO5 Sets-BO3 Legs-SIDO-501'
     var info = gameMode.split("-")[0];
     info = info.replace("Sets", "").replace("BO", "").replace(" ", "").replace("-","");
     return Math.ceil(Number(info) / 2);

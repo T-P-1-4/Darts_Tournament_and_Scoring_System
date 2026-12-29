@@ -16,7 +16,7 @@ import { calculateGameStatistics } from './game-statistics.js';
 export interface TournamentStatistics {
   tournamentId: string;
   name: string;
-  // for each participant all stats inc highlights
+  // for each participant all stats include highlights
   participants: ParticipantStatistics[];
 }
 

@@ -1,8 +1,6 @@
 import type { ParticipantId } from "../../shared/index.ts";
 
-/**
- * represents a visit within a leg
- */
+// represents a visit within a leg
 export class Visit {
   public readonly visitNumber: number;
   public readonly participantId: ParticipantId;
@@ -24,10 +22,7 @@ export class Visit {
     this.bust = bust;
   }
 
-  /**
-   * create a new visit
-   * called by Leg
-   */
+  // create a new visit, called by Leg
   public static create(params: {
     visitNumber: number;
     participantId: ParticipantId;

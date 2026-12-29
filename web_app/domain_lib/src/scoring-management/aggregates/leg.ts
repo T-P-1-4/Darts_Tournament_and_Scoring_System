@@ -14,9 +14,7 @@ import { ScoringRuleService } from '../services/scoring-rule-service.js';
 
 export type LegDomainEvent = VisitRecorded | LegFinished;
 
-/**
- * represents a leg within a match
- */
+// represents a leg within a match
 export class Leg {
   public readonly legId: LegId;
   public readonly matchId: MatchId;
@@ -108,7 +106,7 @@ export class Leg {
     return [...this.visitList];
   }
 
-  /** participant who has to throw next */
+  // participant who has to throw next 
   get _currentParticipant(): ParticipantId {
     const startersTurn = this.visitList.length % 2 === 0;
     return startersTurn
@@ -116,7 +114,7 @@ export class Leg {
       : this.opponentOf(this.startingParticipant);
   }
 
-  /** remaining score of a participant (start score if no visit yet) */
+  // remaining score of a participant (start score if no visit yet)
   remainingFor(participantId: ParticipantId): number {
     this.ensureParticipant(participantId);
 
@@ -156,12 +154,7 @@ export class Leg {
 
   // Visits
 
-  /**
-   * record the visit of the participant who is on turn
-   *
-   * @param score  total of the visit (0 = no score)
-   * @param dartsUsed  darts thrown in this visit; only relevant for the checkout visit
-   */
+  // record the visit of the participant who is on turn
   recordVisit(input: { score: number; dartsUsed?: number; isRest?: boolean }): void {
     this.ensureRunning();
 
@@ -231,7 +224,7 @@ export class Leg {
 
   // Domain events
 
-  /** hand over the recorded events and clear the internal list */
+  // hand over the recorded events and clear the internal list
   pullDomainEvents(): LegDomainEvent[] {
     return this.events.splice(0, this.events.length);
   }

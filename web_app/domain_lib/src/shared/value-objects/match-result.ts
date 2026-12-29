@@ -1,4 +1,4 @@
-// used in Tournement and Match-Management
+// used in Tournement- and Match-Management
 import type { ParticipantId } from "../ids/participant-id.ts";
 
 export class MatchResult {

@@ -1,10 +1,8 @@
 import { describe, test, after } from "node:test";
 import assert from "node:assert/strict";
 
-/**
- * End-to-end test against the DEPLOYED access-worker (or the Pages proxy).
- * Creates a throw-away account with a unique name and deletes it again.
- */
+// End-to-end test against the DEPLOYED access-worker (or the Pages proxy)
+// Creates a throw-away account with a unique name and deletes it again
 
 const BASE_URL = (
   process.env.BASE_URL ?? "https://insight.darts-tournament-and-scoring-system.pages.dev/api/identity"

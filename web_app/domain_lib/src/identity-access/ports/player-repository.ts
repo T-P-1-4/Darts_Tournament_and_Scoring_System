@@ -11,12 +11,10 @@ export class UsernameAlreadyTakenError extends Error {
 
 export interface PlayerRepository {
   findById(playerId: PlayerId): Promise<Player | null>;
-  /** Compares case-insensitive via Username.key. */
+  // Compares case-insensitive via Username.key
   findByUsername(username: Username): Promise<Player | null>;
   existsByUsername(username: Username): Promise<boolean>;
-  /**
-   * Has to throw ERROR on a violated unique constraint (lowercase username)
-   */
+  // Has to throw ERROR on a violated unique constraint (lowercase username)
   save(player: Player): Promise<void>;
   delete(playerId: PlayerId): Promise<void>;
 }

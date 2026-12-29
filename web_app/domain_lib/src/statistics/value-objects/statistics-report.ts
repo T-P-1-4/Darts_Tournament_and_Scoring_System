@@ -2,8 +2,7 @@ import { TRACKED_VISITS, type StatisticsTotals } from './statistics-totals.js';
 
 // calculated values / important for stats 
 export interface StatisticsSummary {
-  // 3 dart avg for all thrown darts
-  average: number;
+  average: number;                        // 3 dart avg for all thrown darts
   // avg for  3 / 6 / 9 / 12 / 15 / 18 Darts each leg (first 6 visits) 
   da3: number;
   da6: number;
@@ -11,14 +10,10 @@ export interface StatisticsSummary {
   da12: number;
   da15: number;
   da18: number;
-  // least darts used to win a leg
-  bestLeg: number | null;
-  // mean of darts per won leg
-  dartsPerWonLeg: number | null;
-  // leg win rate in percent
-  legWinRate: number;
-  // match win rate in percent
-  matchWinRate: number;
+  bestLeg: number | null;                 // least darts used to win a leg
+  dartsPerWonLeg: number | null;          // mean of darts per won leg
+  legWinRate: number;                     // leg win rate in percent
+  matchWinRate: number;                   // match win rate in percent
 }
 
 // Highlights of each player 

@@ -7,9 +7,7 @@ import { PasswordHasher } from "../ports/password-hasher.js";
 
 export type PlayerDomainEvent = PlayerDeleted;
 
-/**
- * represents a registered player account
- */
+// represents a registered player account
 export class Player {
   public readonly playerId: PlayerId;
 
@@ -31,7 +29,7 @@ export class Player {
     this.roles = roles;
   }
 
-  /** Creates a new player. Every player starts with the role PLAYER. */
+  // Creates a new player, every player starts with the role PLAYER
   public static create(params: {
     username: Username;
     password: Password;
@@ -44,7 +42,7 @@ export class Player {
     );
   }
 
-  /** Rebuilds a player from persistence. No validation of new state, no events. */
+  // Rebuilds a player from persistence No validation of new state, no events
   public static reconstitute(params: {
     playerId: PlayerId;
     username: Username;
@@ -100,7 +98,7 @@ export class Player {
     this.password = newPassword;
   }
 
-  /** Marks the account as deleted and records PlayerDeleted. */
+  // Marks the account as deleted and records PlayerDeleted
   public delete(): void {
     this.assertNotDeleted();
     this.deleted = true;

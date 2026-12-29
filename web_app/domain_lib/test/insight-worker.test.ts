@@ -1,11 +1,10 @@
 import { before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 
-/**
- * End-to-end test against the DEPLOYED app (Pages proxy -> insight-worker -> access-worker + D1 of game- and tournament-worker).
- * The test reads one existing, tournament and checks the statistics against each other: the participants
- * and players are taken from the tournament stats. 
- */
+//
+// End-to-end test against the DEPLOYED app (Pages proxy -> insight-worker -> access-worker + D1 of game- and tournament-worker)
+// The test reads one existing, tournament and checks the statistics against each other: the participants
+// and players are taken from the tournament stats
 
 const BASE_URL_INSIGHT = (
   process.env.BASE_URL_INSIGHT ?? "https://insight.darts-tournament-and-scoring-system.pages.dev/api/insight"

@@ -1,7 +1,6 @@
-/**
- * Username is case-insensitive unique: "User" and "user" are the same user.
- * The original spelling is kept for display, `key` is used for comparison.
- */
+// Username is case-insensitive unique: "User" and "user" are the same user
+// The original spelling is kept for display, `key` is used for comparison
+
 export class Username {
   private static readonly PATTERN = /^[A-Za-z0-9_-]{3,20}$/;
 

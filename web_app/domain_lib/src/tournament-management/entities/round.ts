@@ -18,8 +18,8 @@ export class Round {
     readonly byes: ParticipantId[],
   ) {}
 
-  // Pure KO: random pairs. The bracket is filled up to 2/4/8/16/... with free rounds,
-  // e.g. 6 participants -> bracket of 8: 2 random players get a bye, the other 4 play 2 matches.
+  // Pure KO: random pairs, the bracket is filled up to 2/4/8/16/... with free rounds
+  // e.g. 6 participants -> bracket of 8: 2 random players get a bye, the other 4 play 2 matches
   static drawFromParticipants(
     roundNumber: number,
     participantIds: ParticipantId[],
@@ -28,9 +28,9 @@ export class Round {
     return Round.build(roundNumber, shuffle(participantIds), config, false);
   }
 
-  // KO after a group stage: advancingCount players continue in total.
+  // KO after a group stage: advancingCount players continue in total
   // Every group sends the same number of players (advancingCount / groups, rounded down),
-  // the remaining spots go to the best next-placed players across all groups,
+  // the remaining spots go to the best next-placed players across all groups
   // e.g. 3 groups, 8 advancing: 1st + 2nd of each group and the two best 3rd places.
   // Seeds are ordered by place and strength
   static drawFromGroups(
@@ -76,9 +76,9 @@ export class Round {
     return Round.build(roundNumber, seeds, config, true);
   }
 
-  // Next stage out of a finished one. the free-round players and the winners advance
+  // Next stage out of a finished one, the free-round players and the winners advance
   // Order is byes first, then the winners in match order, the first plays against the last,
-  // so the best seed meets the winner of the weakest match.
+  // so the best seed meets the winner of the weakest match
   static drawNextRound(previous: Round, config: MatchConfig): Round {
     if (!previous.isFinished()) {
       throw new Error('All matches of the round must be finished');

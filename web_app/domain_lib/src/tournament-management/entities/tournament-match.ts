@@ -6,7 +6,7 @@ import { MatchResult } from '../../shared/value-objects/match-result.js';
 import type { MatchSnapshot } from '../contracts/tournament-snapshot.js';
 import { TournamentMatchStatus } from '../value-objects/tournament-match-status.js';
 
-// The game itself ant the actions within the leg leys in the match and scoring management
+// The game itself and the actions within the leg leys in the match and scoring management
 // States: OPEN -> NEXT (Board schedule) -> RUNNING -> CLOSED
 export class TournamentMatch {
   private constructor(
