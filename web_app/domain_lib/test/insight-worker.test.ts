@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 // and players are taken from the tournament stats
 
 const BASE_URL_INSIGHT = (
-  process.env.BASE_URL_INSIGHT ?? "https://insight.darts-tournament-and-scoring-system.pages.dev/api/insight"
+  process.env.BASE_URL_INSIGHT ?? "https://thesis-submission.darts-tournament-and-scoring-system.pages.dev/api/insight"
 ).replace(/\/$/, "");
 
 const TOURNAMENT_ID = "0c274caa-4f36-42d4-b461-fdede736779d"; //real tournament of a testaccount

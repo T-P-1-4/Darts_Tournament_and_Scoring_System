@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 // Creates a throw-away account with a unique name and deletes it again
 
 const BASE_URL = (
-  process.env.BASE_URL ?? "https://insight.darts-tournament-and-scoring-system.pages.dev/api/identity"
+  process.env.BASE_URL ?? "https://thesis-submission.darts-tournament-and-scoring-system.pages.dev/api/identity"
 ).replace(/\/$/, "");
 
 const UUID =

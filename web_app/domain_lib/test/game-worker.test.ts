@@ -9,11 +9,11 @@ import type { Command } from "../../backend/game-worker/src/match-session.ts";
 
 
 const BASE_URL_ACCESS = (
-  process.env.BASE_URL_ACCESS ?? "https://insight.darts-tournament-and-scoring-system.pages.dev/api/identity"
+  process.env.BASE_URL_ACCESS ?? "https://thesis-submission.darts-tournament-and-scoring-system.pages.dev/api/identity"
 ).replace(/\/$/, "");
 
 const BASE_URL_GAME = (
-  process.env.BASE_URL_GAME ?? "https://insight.darts-tournament-and-scoring-system.pages.dev/api"
+  process.env.BASE_URL_GAME ?? "https://thesis-submission.darts-tournament-and-scoring-system.pages.dev/api"
 ).replace(/\/$/, "");
 
 const WS_BASE = BASE_URL_GAME.replace(/^http/, "ws");
