@@ -4,7 +4,7 @@ export interface Env {
 
 const UUID = "[0-9a-f-]{36}";
 
-// Only these routes reach the game-worker (path after /api/).
+// Only these routes reach the game-worker (path after /api/)
 const ROUTES: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^challenges$/, methods: ["GET", "POST"] },
   { pattern: new RegExp(`^challenges/${UUID}$`, "i"), methods: ["DELETE"] },

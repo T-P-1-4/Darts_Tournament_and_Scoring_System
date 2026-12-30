@@ -17,7 +17,6 @@
 </template>
 
 <script>
-// @ is an alias to /src
 import ScoreBoard from '@/components/molecules/ScoreBoard.vue';
 import ScoringHistory from '../organisms/ScoringHistory.vue';
 import ScoringBoards from '../organisms/ScoringBoards.vue';

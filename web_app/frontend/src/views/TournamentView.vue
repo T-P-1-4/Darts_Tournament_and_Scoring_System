@@ -37,7 +37,6 @@
 <script>
 import { computed, defineComponent, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-
 import AppFooter from '@/components/atoms/AppFooter.vue'
 import DynamicTabs from '@/components/atoms/DynamicTabs.vue'
 import AppHeader from '@/components/molecules/AppHeader.vue';
@@ -268,7 +267,6 @@ setup() {
       session.value.loggedIn &&
       session.value.playerId === model.value.tournamentData.hostId
   );
-
 
   const reload = async () => {
     try {

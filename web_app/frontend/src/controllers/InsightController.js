@@ -2,7 +2,7 @@ import { reactive } from 'vue';
 import { calculateGameStatistics, prepareGame } from 'domain-lib';
 
 /**
- * Get Data via Insight worker (frontend proxy) ans polish to ussage in view
+ *  Get Data via Insight worker (frontend proxy) and polish to ussage in view
  *  Dashboard (Chart, game history, tournaments)
  *  Tabels of tournament like stats and highlights
  *
@@ -69,7 +69,7 @@ function toDashboardMatch(match, playerId) {
 
 function toDashboardStats(matches, playerId) {
   const stats = emptyStats();
-  const recent = matches.slice(0, CHART_GAMES).reverse(); // Liste kommt neueste zuerst
+  const recent = matches.slice(0, CHART_GAMES).reverse(); // latest first
   for (const match of recent) {
     const me = match.participants.find((p) => p.playerId === playerId);
     if (!me) continue;
@@ -142,7 +142,6 @@ function overlayRows(rows, insightRows, keys) {
 }
 
 // merge avg of games in greoup and ko stage
-// games set from host keep their data
 function overlayMatchAverages(results, matchAverages) {
   const fill = (match) => {
     const averages = matchAverages[match.matchId];
@@ -390,8 +389,8 @@ export const InsightController = {
             participantId: p.participantId,
             name: p.displayName,
             shortGames: p.report.highlights.shortGames,
-            highScores: p.report.highlights.visits170Plus, // Aufnahmen ab 170
-            highFinishes: p.report.highlights.checkouts100Plus, // Checkouts ab 100
+            highScores: p.report.highlights.visits170Plus, // Scores from 170
+            highFinishes: p.report.highlights.checkouts100Plus, // Checkouts from 100
           })),
           statistics: stats.participants.map(toStatisticsRow),
           matchAverages,

@@ -78,7 +78,6 @@ export default {
   },
 
 
-
   data() {
     return {
       isLoggedIn: false,
@@ -319,5 +318,3 @@ export default {
     width: 100%;
 }
 </style>
-
-

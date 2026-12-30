@@ -18,10 +18,8 @@ function clearSession() {
   cachedAt = 0;
 }
 
-/**
- * Single place for all calls to the Pages Function proxy.
- * Never throws: returns { ok, status, data } or { ok, status, error }.
- */
+// Single place for all calls to the Pages Function proxy
+// Never throws: returns { ok, status, data } or { ok, status, error }
 async function request(method, path, body) {
   try {
     const response = await fetch(`${BASE_URL}${path}`, {
@@ -47,9 +45,7 @@ async function request(method, path, body) {
 }
 
 export const identificationController = {
-  /**
-   * Registers a new player. Does NOT log in.
-   */
+  //Registers a new player, does NOT log in
   async register(username, password) {
     console.log("in register controller");
     try {
@@ -61,7 +57,7 @@ export const identificationController = {
     return request("POST", "/register", { username, password });
   },
 
-  /** Logs in. The backend sets the HttpOnly session cookie. */
+  // Logs in, the backend sets the HttpOnly session cookie
   async login(username, password) {
     console.log("in login controller");
     if (typeof username !== "string" || username.trim() === "" || !password) {
@@ -79,24 +75,22 @@ export const identificationController = {
     return result;
   },
 
-  /** Logs out and clears the cookie. */
+  // Logs out and clears the cookie
   async logout() {
     const result = await request("POST", "/logout");
     clearSession();
     return result;
   },
 
-  /** Deletes the own account (the backend publishes PlayerDeleted). */
+  // Deletes the own account (the backend publishes PlayerDeleted)
   async deleteAccount() {
     const result = await request("DELETE", "/me");
     if (result.ok) clearSession();
     return result;
   },
 
-  /**
-   * Current session { loggedIn, playerId, roles }.
-   * Only for the UI (show/hide things). The backend decides on real access.
-   */
+  // Current session { loggedIn, playerId, roles }
+  // Only for the UI (show/hide things). The backend decides on real access
   async getSession({ force = false } = {}) {
     const fresh = cachedSession && Date.now() - cachedAt < SESSION_CACHE_MS;
     if (!force && fresh) return cachedSession;
@@ -119,15 +113,12 @@ export const identificationController = {
     return (await this.getSession()).roles;
   },
 
-  /** Quick UI check based on the cached session. */
+  // Quick UI check based on the cached session
   async hasRole(role) {
     return (await this.getRoles()).includes(role);
   },
 
-  /**
-   * Auth check by the backend, for route guards.
-   * Without a role: is the user logged in? Returns false on any error.
-   */
+  // Auth check by the backend, for route guards, without a role: is the user logged in? Returns false on any error
   async hasAccess(role) {
     const query = role ? `?role=${encodeURIComponent(role)}` : "";
     const result = await request("GET", `/access${query}`);

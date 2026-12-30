@@ -65,7 +65,6 @@
 <script>
 import { ref, onMounted, watch, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-
 import ScoringInterfaceUnit from '@/components/templates/ScoringInterfaceUnit.vue';
 import AppFooter from '@/components/atoms/AppFooter.vue';
 import { useGameSession } from '@/controllers/GameController';
@@ -156,7 +155,7 @@ export default {
     // the opponent cancelled: tell the player, then back to the dashboard
     watch(cancelled, (value) => {
       if (value && !value.byMe) {
-        console.log('the opponent cancelled the game');   // or an overlay
+        console.log('the opponent cancelled the game');
         router.push(leavePath());
       }
     });
@@ -190,8 +189,6 @@ export default {
     }
 
     
-    
-
     async function handleSubmit(value) {
       clearBoardOnManualInput();
       console.log('in handleSubmit', value);
@@ -221,7 +218,7 @@ export default {
         return;
       } 
 
-      // Check if the entered score finishes the leg.
+      // Check if the entered score finishes the leg
       console.log(Number(value), Number(lastRow['score']));
 
       if (Number(value) === Number(lastRow['score'])) {

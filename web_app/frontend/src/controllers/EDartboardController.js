@@ -1,17 +1,14 @@
 import { ref, computed, onUnmounted } from 'vue';
 import { createSocket } from './socket.js';
 
-/**
- * E-Dartboard (ESP) connection of the scoring interface
- *
- * The ESP is a local input controller: it buffers up to 3 darts and sends its FULL state
- * on every change. This composable turns a complete recording (state INPUT_3) into ONE
- * visit score for the existing scoring input (handleSubmit in the view) and then confirms
- * the recording with clear { recordId }
- *
- * Exactly-once handling of a recording 
- * ESP protocol: see ScoringServer.h in the iot project
- */
+// E-Dartboard (ESP) connection of the scoring interface
+
+// The ESP is a local input controller: it buffers up to 3 darts and sends its FULL state on every change
+// This composable turns a complete recording (state INPUT_3) into ONE visit score for the existing scoring input 
+// and then confirms the recording with clear { recordId }
+ 
+// Exactly-once handling of a recording 
+// ESP protocol: see ScoringServer.h in the IoT project
 
 const DEVICES_KEY = 'edartboard:devices';
 const PROCESSED_KEY = 'edartboard:processed';
@@ -38,10 +35,8 @@ function writeStorage(key, value) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/**
- * Accepts "scoring-3456", "scoring-3456.local", "192.168.1.50", "192.168.1.50:81", "ws://scoring-3456.local:81/".
- * Only .local names and IPv4 literals are allowed
- */
+// Accepts "scoring-3456", "scoring-3456.local", "192.168.1.50", "192.168.1.50:81", "ws://scoring-3456.local:81/"
+// Only .local names and IPv4 literals are allowed
 export function parseDeviceAddress(raw) {
   let text = String(raw ?? '').trim().toLowerCase();
   text = text.replace(/^wss?:\/\//, '').replace(/\/.*$/, '');
@@ -127,7 +122,7 @@ export function useEDartboard() {
 
   function handleMessage(msg) {
     if (msg.type === 'hello') {
-      // on every (re)connect authenticate again and send the full state
+      // on every (re)connect authenticate again and send full state
       deviceInfo.value = msg;
       if (activeDevice && msg.name) saveDevice({ ...activeDevice, name: msg.name, deviceId: msg.deviceId });
       authenticate();
@@ -150,7 +145,7 @@ export function useEDartboard() {
     deviceInfo.value = null;
     processedKey.value = readStorage(PROCESSED_KEY, {})[deviceKey(device)] ?? null;
 
-    // must run inside the click handler, some browser asks for local network access here
+    // must run inside the click handler
     socket = createSocket(`ws://${device.host}:${device.port}`, {
       onMessage: handleMessage,
       onStatus: (isOpen) => {
@@ -259,7 +254,7 @@ export function useEDartboard() {
     }
   }
 
-  // manual dart from the browser through the same submitInput() path of the ESP
+  // manual input from the browser through the same submitInput() path of the ESP
   async function sendManualDart(segment, multiplier) {
     if (!socket || connection.value !== 'connected') throw new Error('E-Dartboard not connected');
     return socket.request({ type: 'input', segment, multiplier });

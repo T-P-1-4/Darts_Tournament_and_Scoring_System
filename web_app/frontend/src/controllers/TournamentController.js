@@ -1,7 +1,7 @@
-// TournamentController: interface between the frontend and the tournament-worker (/api/tournaments)
+// TournamentController is the interface between the frontend and the tournament-worker (/api/tournaments)
 // The data is kept in the worker, the controller only calls the api and maps the answer to the
 // structures the tournament components use (tournamentData, tournamentSettings, tournamentResults,
-// participants, highlights, statistics, standings).
+// participants, standings)
 
 const API = '/api/tournaments';
 
@@ -100,7 +100,7 @@ export function toViewModel(view) {
     withdrawn: p.withdrawn,
   }));
 
-  // averages come from the insight worker later
+  // averages come from the insight worker, the view calls the insight Controller
   const toMatch = (m) => ({
     matchId: m.matchId,
     playerIdA: idOf.get(m.a.participantId),
@@ -222,7 +222,7 @@ export function toViewModel(view) {
       number: p.standing,
     }));
 
-  // the same rules as in the domain: what the host can do next
+  // the same rules as in the domain, what the host can do next
   const groupDone = view.groups.length > 0 && view.groups.every((g) => g.matches.every(isDone));
   const lastRound = view.rounds[view.rounds.length - 1];
   const finalDone =
@@ -281,7 +281,7 @@ export function toViewModel(view) {
   };
 }
 
-// api 
+// api calls
 
 export const TournamentController = {
   // the controller creates the id, the caller redirects to /tournament/<id>

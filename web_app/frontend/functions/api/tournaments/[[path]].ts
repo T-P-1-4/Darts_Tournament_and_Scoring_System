@@ -4,7 +4,7 @@ interface Env {
   };
 }
 
-// Only these routes reach the tournament-worker.
+// Only these routes reach the tournament-worker
 const ALLOWED = [
   { pattern: /^\/tournaments$/, methods: ["POST"] },
   { pattern: /^\/tournaments\/[^/]+$/, methods: ["GET", "PUT"] },
@@ -54,7 +54,7 @@ export const onRequest = async (context: {
 
   const search = new URL(request.url).search;
 
-  // Cookie and origin are forwarded, the worker checks session and origin.
+  // Cookie and origin are forwarded, the worker checks session and origin
   return env.TOURNAMENT.fetch(
     new Request(`https://tournament-worker${path}${search}`, request)
   );

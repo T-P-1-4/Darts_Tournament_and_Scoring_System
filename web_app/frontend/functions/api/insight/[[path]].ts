@@ -4,7 +4,7 @@ interface Env {
   };
 }
 
-// Only these routes reach the insight-worker. All of them are read only.
+// Only these routes reach the insight-worker. All of them are read only
 const ALLOWED = [
   // one match: all stats (tournament matches public, other matches only for the players)
   { pattern: /^\/insight\/matches\/[^/]+$/, methods: ["GET"] },
@@ -52,7 +52,7 @@ export const onRequest = async (context: {
 
   const search = new URL(request.url).search;
 
-  // Cookie and origin are forwarded, the worker checks session and origin.
+  // Cookie and origin are forwarded, the worker checks session and origin
   return env.INSIGHT.fetch(
     new Request(`https://insight-worker${path}${search}`, request)
   );

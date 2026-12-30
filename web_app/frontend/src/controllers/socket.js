@@ -7,10 +7,8 @@ export function wsUrl(path) {
   return `${protocol}//${location.host}/api${path}`;
 }
 
-/**
- * Thin WebSocket wrapper: JSON messages, auto reconnect, request/answer by requestId.
- * onMessage receives EVERY message (also the answer to a request) before the
- */
+// WebSocket wrapper: JSON messages, auto reconnect, request/answer by requestId.
+// onMessage receives EVERY message (also the answer to a request) before the
 export function createSocket(url, { onMessage, onStatus = () => {} }) {
   let ws = null;
   let stopped = false;

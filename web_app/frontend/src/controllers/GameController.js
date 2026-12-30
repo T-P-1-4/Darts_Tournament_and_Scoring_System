@@ -20,9 +20,8 @@ const rules = {
     scoringRuleService.evaluateVisit(gameMode, remaining, score) // 'INVALID' | 'BUST' | 'CHECKOUT' | 'OK'
 };
 
-//************************************************************************ */
-// 2. Resolver: URL-params ->  MatchSetup (async, for each mode)
-//************************************************************************ */
+
+// Resolver: URL-params ->  MatchSetup (async, for each mode)
 
 const DEFAULT_CONFIG = { gameMode: "BO1 Sets-BO5 Legs-SIDO-501" };
 
@@ -49,7 +48,6 @@ function buildConfig(p) {
      * participantIDB
      * referee: participantID
      * BotLevel (number, if exist player2 is a bot)
-     * 
      */
 
     const gameMode = String(`BO${p.sets} Sets-BO${p.legs} Legs-${p.startMode}${p.endMode}-${p.startScore}`);
@@ -87,28 +85,27 @@ const resolvers = {
   local: resolveLocal
 };
 
-// Modes whose match lives on the game-worker (one Durable Object per match, same route
-// for challenge and tournament games). The server holds the state: this client only sends
-// commands and applies what the server confirms.
-// Tournament games are played the same way: the board device connects with ?boardId=<its secret id> and enters for both players (you: null).
-//
-//   WS /api/games/:matchId/ws
-//   client -> server  { type: 'command', requestId, command }
-//                     { type: 'cancel', requestId }                  any player, on turn or not
-//                     command = { type:'visit', score, usedDarts, isRest } | { type:'undo' } | { type:'switchPlayer' }
-//   server -> client  { type: 'sync', matchId, config: { gameMode }, participantA, participantB,
-//                       you, commands: [{ seq, command }] }   full state on every (re)connect;
-//                       participantX = { participantId, playerId, displayName };
-//                       you = my participantId, or null = may enter for both (referee / shared device)
-//                     { type: 'applied', seq, command, requestId? }   to everybody
-//                     { type: 'rejected', requestId, reason }         to the sender only
-//                     { type: 'error', reason }                       fatal
-//                     { type: 'cancelled', by, requestId? }           a player cancelled, to everybody
+// Modes whose match lives on the game-worker (one Durable Object per match, same routefor challenge and tournament games) 
+// The server holds the state: this client only sends commands and applies what the server confirms
+// Tournament games are played the same way: the board device connects and enters for both players (you: null)
+
+/**
+ *   WS /api/games/:matchId/ws
+ *   client -> server  { type: 'command', requestId, command }
+ *                     { type: 'cancel', requestId }                  any player, on turn or not
+ *                     command = { type:'visit', score, usedDarts, isRest } | { type:'undo' } | { type:'switchPlayer' }
+ *   server -> client  { type: 'sync', matchId, config: { gameMode }, participantA, participantB,
+ *                       you, commands: [{ seq, command }] }   full state on every (re)connect;
+ *                       participantX = { participantId, playerId, displayName };
+ *                       you = my participantId, or null = may enter for both (referee / shared device)
+ *                     { type: 'applied', seq, command, requestId? }   to everybody
+ *                     { type: 'rejected', requestId, reason }         to the sender only
+ *                     { type: 'error', reason }                       fatal
+ *                     { type: 'cancelled', by, requestId? }           a player cancelled, to everybody
+ */
 const REMOTE_MODES = new Set(['online', 'tournament']);
 
-//************************************************************************ */
-// 3. Sync: MatchSetup -> Match, create Leg, Interface-Data
-//************************************************************************ */
+// Sync: MatchSetup -> Match, create Leg, Interface-Data
 
 function buildMatch(setup) {
   const match = Match.create({
@@ -229,9 +226,7 @@ function toInterfaceData(match, leg, boardNumber = null) {
 const toParticipant = p =>
   Participant.create({ participantId: p.participantId, playerId: p.playerId, displayName: p.displayName });
 
-//************************************************************************ */
-// 4. Composable for the View
-//************************************************************************ */
+// Composable for the View
 
 export function useGameSession(params) {
   const router = useRouter();
@@ -252,7 +247,6 @@ export function useGameSession(params) {
   const cancelled = ref(null);        // match cancelled: { by: participantId, byMe: boolean }
   let socket = null;
   let lastSeq = 0;                    // last server command applied
-
   const boardNumber = ref(null);      // tournament games: number of the board, comes with the sync
 
   // quick / local only, commands of the whole match (all legs) 
@@ -273,7 +267,7 @@ export function useGameSession(params) {
           onMessage: handleMessage,
           onStatus: s => { connected.value = s; }
         });
-        await socket.open();       // status becomes 'ready' with the first 'sync'
+        await socket.open();       // status becomes ready with the first sync
         return;
       }
 
@@ -303,7 +297,7 @@ export function useGameSession(params) {
   }
 
   const interfaceData = computed(() => {
-    version.value;   // match / leg are shallowRefs and get mutated in place: version triggers the update
+    version.value;   // match / leg are shallowRefs and get mutated in place, version triggers the update
     return match.value && leg.value
       ? toInterfaceData(match.value, leg.value, boardNumber.value)
       : null;
@@ -326,7 +320,7 @@ export function useGameSession(params) {
   });
 
 
-  // quick / local: log a command
+  // quick / local: log a command for local stats calculation
   function logCommand(command) {
     if (localSetup) localCommands.push(command);
   }
@@ -451,7 +445,7 @@ export function useGameSession(params) {
     }
   }
 
-  // somebody (me or the opponent) cancelled the match: nothing can be entered any more
+  // somebody cancelled the match: nothing can be entered any more
   function handleCancelled(msg) {
     cancelled.value = { by: msg.by, byMe: msg.by === myParticipantId.value };
     inputError.value = null;
@@ -459,7 +453,6 @@ export function useGameSession(params) {
     socket.close();
   }
 
-  // both players may cancel at any time, whoever is on turn, resolves true when the match is cancelled
   // (the view then goes back to the dashboard), the opponent is informed through cancelled
   async function cancelGame() {
     if (!remote || cancelled.value) return true;   // quick / local: nothing on a server to cancel

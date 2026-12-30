@@ -1,4 +1,3 @@
-
 <template>
     <h1 style="color: var(--color-primary)">Impressum</h1>
 

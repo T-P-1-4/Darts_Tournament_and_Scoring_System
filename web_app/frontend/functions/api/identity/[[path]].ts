@@ -2,7 +2,7 @@ interface Env {
   ACCESS: { fetch(request: Request): Promise<Response> };
 }
 
-// Only these routes reach the access-worker.
+// Only these routes reach the access-worker
 const ALLOWED = new Map<string, string[]>([
   ["register", ["POST"]],
   ["login", ["POST"]],
@@ -36,6 +36,6 @@ export const onRequest = async (context: {
   }
 
   const search = new URL(request.url).search;
-  // Host name is irrelevant for a service binding, only the path matters.
+  // Host name is irrelevant for a service binding, only the path matters
   return env.ACCESS.fetch(new Request(`https://access-worker/${path}${search}`, request));
 };

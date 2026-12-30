@@ -64,12 +64,10 @@
 
 <script>
 import { defineComponent } from 'vue';
-
 import AppFooter from '@/components/atoms/AppFooter.vue';
 import BaseButton from '@/components/atoms/BaseButton.vue';
 import BaseInput from '@/components/atoms/BaseInput.vue';
 import LoadingOverlay from '@/components/molecules/LoadingOverlay.vue';
-
 import TournamentController from '@/controllers/TournamentController';
 import { BoardId } from 'domain-lib';
 import MatchPopup from '@/components/molecules/MatchPopup.vue';
@@ -78,7 +76,7 @@ const APPROVAL_POLL_MS = 30 * 1000;
 const APPROVAL_TIMEOUT_MS = 5 * 60 * 1000;
 const MATCH_POLL_MS = 60 * 1000;
 
-// Keep boardId and board number per tournament on this device.
+// Keep boardId and board number per tournament on this device
 const storageKey = (tournamentId) =>
   `tournament-board:${tournamentId}`;
 
@@ -122,7 +120,7 @@ export default defineComponent({
     this.finishedMatchId = this.$route.query.finished ?? null;
     this.finishedPopupVisible = !!this.finishedMatchId;
 
-    // Restore this device's board for the current tournament
+    // Restore this devices board for the current tournament
     const saved = this.readSaved();
 
     if (!saved) return;
@@ -185,7 +183,6 @@ export default defineComponent({
 
     async requestBoard() {
       const number = Number(this.boardNumber);
-
       if (!this.tournamentId) {
         this.message = 'Tournament is missing.';
         return;
@@ -195,7 +192,6 @@ export default defineComponent({
         this.message = 'Please enter a valid board number.';
         return;
       }
-
       this.loading = true;
       this.message = '';
 
@@ -211,14 +207,11 @@ export default defineComponent({
         );
 
         this.save();
-
         this.waitingForApproval = true;
-
         this.message = 'Board request sent.';
 
         // Host devices may already be accepted
         await this.checkBoardStatus();
-
         if (this.waitingForApproval) {
           this.startApprovalPolling();
         }

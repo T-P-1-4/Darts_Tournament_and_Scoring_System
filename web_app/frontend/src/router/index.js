@@ -11,10 +11,7 @@ const routes = [
   {
     path: '/about',
     name: 'about',
-    // route level code-splitting
-    // this generates a separate chunk (about.[hash].js) for this route
-    // which is lazy-loaded when the route is visited.
-    component: () => import(/* webpackChunkName: "about" */ '../views/HomeView.vue')
+    component: () => import('../views/HomeView.vue') // TODO build about Page
   },
   {
     path: '/imprint',
@@ -59,11 +56,6 @@ const routes = [
     name: 'create-tournament',
     component: () => import('../views/TournamentCreationView.vue')
   },
-  /*{
-   path: '/tournament/register',
-    name: 'register-tournament',
-    component: () => import('../views/TournamentRegisterView.vue')
-  },*/
   {
    path: '/tournament/:tournamentId/register',
     name: 'register-tournament',

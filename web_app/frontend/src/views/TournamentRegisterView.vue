@@ -72,12 +72,12 @@ export default {
         return false;
       }
 
-      // Logged-in players register their account.
+      // Logged-in players register their account
       if (this.isLoggedIn) {
         return true;
       }
 
-      // Guests need to enter a player name.
+      // Guests need to enter a player name
       return this.name.trim().length > 0;
     }
   },

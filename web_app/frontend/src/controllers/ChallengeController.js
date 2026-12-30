@@ -1,11 +1,8 @@
 import { createSocket, wsUrl } from './socket.js';
 import { reactive } from 'vue';
 
-//************************************************************************ */
-// Challenges are always online games. This controller only talks to the
-// Game-Worker (REST + one WebSocket while waiting).
-// The challenger always comes from the session, never from the request body.
-//************************************************************************ */
+// Challenges are always online games, this controller only talks to the Game-Worker (REST + one WebSocket while waiting)
+// The challenger always comes from the session, never from the request body
 
 const log = (...args) => console.log('[ChallengeController]', ...args);
 
@@ -23,7 +20,7 @@ async function http(method, path, body) {
   return res.status === 204 ? null : res.json();
 }
 
-// status: idle | creating | waiting | accepted | cancelled | error   (an overlay can use this later)
+// status: idle | creating | waiting | accepted | cancelled | error  
 const state = reactive({ status: 'idle', challengeId: null, matchId: null, error: null, open: [] });
 
 let socket = null;
@@ -49,7 +46,7 @@ function onPageHide() {
   }
 }
 
-// ends the waiting. closes the socket, sets the final status, resolves create()
+// ends the waiting and closes the socket, sets the final status, resolves create()
 function settle(status, { matchId = null, error = null } = {}) {
   closeSocket();
   setStatus(status, { matchId, error, challengeId: null });
@@ -57,10 +54,8 @@ function settle(status, { matchId = null, error = null } = {}) {
   finish = null;
 }
 
-/**
- * Creates a challenge and waits until somebody accepts it.
- * Resolves with the matchId, or null if it was cancelled / failed 
- */
+// Creates a challenge and waits until somebody accepts it
+// Resolves with the matchId, or null if it was cancelled / failed 
 async function create(config) {
   if (state.status === 'creating' || state.status === 'waiting') {
     log('create ignored, a challenge is already running');
@@ -98,7 +93,7 @@ async function create(config) {
   }
 }
 
-// Cancels my waiting challenge (until there is an overlay: ChallengeController.cancel() in the console)
+// Cancels waiting challenge
 async function cancel({ auto = false } = {}) {
   if (state.status !== 'waiting' || !state.challengeId) {
     log('nothing to cancel');
